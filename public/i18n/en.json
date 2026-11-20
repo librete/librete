@@ -8,7 +8,8 @@
     "settings": "Settings",
     "signOut": "Sign out",
     "sync": "Sync",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "search": "Search"
   },
   "common": {
     "search": "Search",
@@ -373,6 +374,11 @@
     }
   },
   "search": {
-    "title": "Search"
+    "title": "Search",
+    "placeholder": "Search events, notes, tasks and categories",
+    "hint": "Type at least {count} characters to search.",
+    "onDevice": "On this device: the server is unreachable, so only the items stored on this device were searched.",
+    "noResults": "Nothing found for “{query}”.",
+    "showMore": "Show {count} more"
   }
 }

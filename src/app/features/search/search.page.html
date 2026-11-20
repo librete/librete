@@ -1,0 +1,76 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>{{ 'search.title' | translate }}</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      [value]="query()"
+      [placeholder]="'search.placeholder' | translate"
+      [debounce]="300"
+      (ionInput)="setQuery($any($event).detail.value ?? '')"
+    />
+    @if (loading()) {
+      <ion-progress-bar type="indeterminate" />
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-narrow">
+    @if (tooShort()) {
+      <p class="hint">{{ 'search.hint' | translate: { count: minLength } }}</p>
+    } @else if (results(); as results) {
+      @if (results.local) {
+        <p class="local-notice" role="note">
+          <ion-icon name="cloud-offline-outline" aria-hidden="true" />
+          {{ 'search.onDevice' | translate }}
+        </p>
+      }
+      @if (empty()) {
+        <p class="hint">{{ 'search.noResults' | translate: { query: results.query } }}</p>
+      }
+      @for (group of groups(); track group.type) {
+        <ion-list [attr.aria-label]="'menu.' + group.type | translate" class="group">
+          <ion-list-header>
+            <ion-label>{{ 'menu.' + group.type | translate }}</ion-label>
+            <ion-badge color="light">{{ group.count }}</ion-badge>
+          </ion-list-header>
+          @for (row of group.rows; track row.id) {
+            <ion-item
+              [routerLink]="row.link"
+              [button]="true"
+              [class.finished]="row.finished"
+              [class.colored]="!!row.color"
+              [style.--category-color]="row.color"
+            >
+              <ion-icon
+                slot="start"
+                [name]="row.icon"
+                [color]="row.color ? undefined : 'primary'"
+                [style.color]="row.color"
+                aria-hidden="true"
+              />
+              <ion-label>
+                <h2><app-highlight [text]="row.title" [query]="shownQuery()" /></h2>
+                @if (row.date) {
+                  <p class="date">{{ row.date | localDate: 'short' }}</p>
+                }
+                @if (row.snippet) {
+                  <p><app-highlight [text]="row.snippet" [query]="shownQuery()" /></p>
+                }
+              </ion-label>
+            </ion-item>
+          }
+          @if (group.count > group.rows.length) {
+            <ion-button fill="clear" size="small" (click)="showMore(group.type)">
+              {{ 'search.showMore' | translate: { count: group.count - group.rows.length } }}
+            </ion-button>
+          }
+        </ion-list>
+      }
+    }
+  </div>
+</ion-content>

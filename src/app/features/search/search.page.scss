@@ -1,0 +1,40 @@
+ion-searchbar {
+  padding-bottom: 4px;
+}
+
+.hint,
+.local-notice {
+  margin: 16px;
+  color: var(--ion-color-medium);
+}
+
+.local-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+ion-list-header ion-badge {
+  margin-inline-end: 16px;
+}
+
+ion-item p {
+  white-space: normal;
+}
+
+ion-item.colored::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--category-color);
+  z-index: 1;
+}
+
+.finished h2 {
+  text-decoration: line-through;
+  color: var(--ion-color-medium);
+}

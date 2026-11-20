@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonCard } from '@ionic/angular/ion-card';
 import { IonCardContent } from '@ionic/angular/ion-card-content';
@@ -36,6 +37,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
 @Component({
   selector: 'app-home',
   imports: [
+    IonButton,
     IonButtons,
     IonCard,
     IonCardContent,

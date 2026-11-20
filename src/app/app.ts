@@ -89,6 +89,7 @@ export class App {
     { title: 'menu.notes', url: '/notes', icon: 'document-text-outline' },
     { title: 'menu.tasks', url: '/tasks', icon: 'checkbox-outline' },
     { title: 'menu.categories', url: '/categories', icon: 'apps-outline' },
+    { title: 'menu.search', url: '/search', icon: 'search-outline' },
     { title: 'menu.sync', url: '/sync', icon: 'sync-outline' },
     { title: 'menu.settings', url: '/settings', icon: 'settings-outline' },
   ];

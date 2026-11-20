@@ -11,6 +11,8 @@ Angular + Ionic code base. Backend: [librete-api](https://github.com/librete/lib
   Capacitor **8** (app id `eu.librete.app`), Angular service worker (PWA)
 - ngx-translate 18 + `ngx-translate-messageformat-compiler` (ICU plurals); `public/i18n/`
 - Chart.js 4 (direct, no wrapper), `@capacitor/preferences`, `@aparajita/capacitor-secure-storage`
+- FullCalendar **7** (`@fullcalendar/angular` + `fullcalendar`, exact versions, peer
+  `temporal-polyfill`): only in the lazy calendar route
 - Tests: Vitest via `ng test` (jsdom), Playwright e2e. ESLint (angular-eslint), Prettier
 
 ## Commands
@@ -49,6 +51,8 @@ src/app/
     conflicts.service.ts  conflicts stored on the device + resolution actions (Sync page)
     sync.service.ts   delta sync from /api/sync/ (cursor in the device DB), syncAll()
     sync-markers.service.ts  per-item "not synced yet" / "conflict" markers
+    search.service.ts global search: GET /api/search/ (grouped by type, items cached in the
+                      stores), or the device data (localPage `search=`) when unreachable
     tabs.ts           TAB_LOCK (Web Locks) and TAB_CHANNEL (BroadcastChannel) for PWA tabs
     stores.ts         Events/Notes/Tasks/Categories stores (cascades, local category counts)
     network.service.ts  online signal (offline banner, quiet load errors, reload on reconnect)
@@ -62,11 +66,15 @@ src/app/
     native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
     language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
   shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
-                      EmptyState, ActivityChart, LocalDatePipe, dates, validators
-  features/           auth, home, events, notes, tasks, categories, settings
+                      EmptyState, ActivityChart, LocalDatePipe, dates, validators,
+                      colors (category palette, contrast), ColorPicker (form control),
+                      Highlight (safe match marking, excerpt)
+  features/           auth, home, events, notes, tasks, categories, settings, sync,
+                      calendar (/calendar), search (/search)
                       (<entity>-list/-detail/-form.page.ts; form handles create + edit)
+src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
 public/i18n/          en.json, bg.json (must have identical keys)
-e2e/                  auth.spec, organizer.spec, smoke.spec, helpers
+e2e/                  auth, organizer, sync, reminders, calendar, search, smoke specs; helpers
 android/              Capacitor project (committed)
 resources/            icon.png / splash.png sources (placeholder icon, scripts/make-icons.py)
 ```
@@ -122,6 +130,22 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   injection tokens (`LOCAL_NOTIFICATIONS`, `NATIVE_PLUGINS`, `SwPush`) so unit tests use
   fakes (Angular's Vitest builder does not support `vi.mock`).
 
+- Category colours: `Category.color` is `#rrggbb` (lower-case) or null; use
+  `categoryColor(category)` (validates) and `contrastColor` for text on it. Rows show it with
+  `SwipeItem [color]` (stripe), chips with `.category-chip.colored`.
+- Calendar (`features/calendar`): FullCalendar is imported only there (keep it out of the
+  initial bundle). Its CSS is the non-injected `calendar` style bundle in angular.json
+  (skeleton + classic theme + `src/theme/calendar.scss`), loaded by the page with a `<link>`.
+  Each visible range is one `EventsStore` query built by `rangeParams()` (add `expand: 1`
+  there for recurring events) and loaded in full (`loadRange`); drags/resizes go through
+  `rescheduleEvent` → `EventsStore.update`. View/date/"show tasks" are kept in Preferences
+  (`calendar`). Plugins come from `@fullcalendar/angular/<plugin>`, locales from
+  `fullcalendar/locales/<code>` (the Angular package's locale paths are broken in 7.1.5).
+- Search (`/search`, toolbar icon on list pages, home and calendar, menu): minimum 2
+  characters; device results are labelled "on this device". Show matched text only through
+  `<app-highlight>` / `highlight()` (text nodes, never `innerHTML`).
+- New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
+
 ## Gotchas
 - `E2E_API_DIR` points the e2e tests at another API checkout (e.g. a `git worktree` at a
   given commit) when `../librete-api` is being edited.
@@ -129,6 +153,11 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   data) — e.g. forms load categories with `.catch(ui.loadError)` before applying
   `?category=`.
 - ion-button with `routerLink` renders as a **link** (role `link`), not a button.
+- Toolbars (`ion-header`) are outside `getByRole('main')`; scope header buttons by page
+  (`page.locator('app-home').getByRole('link', { name: 'Search' })`). Click segment buttons
+  with `page.locator('ion-segment-button', { hasText })` (role `tab` clicks are intercepted).
+- FullCalendar DOM in e2e: entries are `.entry-event` / `.entry-task` (our class names; its
+  own classes are hashed), slots have `data-time`, day columns `[role=cell][data-date]`.
 - Service worker: registers 3 s after start; offline readiness needs one more load and a
   finished precache (see `waitForOfflineReady` in `e2e/smoke.spec.ts`). Chrome refuses
   service workers on untrusted certificates (local Caddy) unless launched with

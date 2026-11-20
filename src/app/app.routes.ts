@@ -56,6 +56,7 @@ export const routes: Routes = [
           () => import('./features/categories/category-form.page'),
         ),
       },
+      { path: 'search', loadComponent: () => import('./features/search/search.page') },
       { path: 'settings', loadComponent: () => import('./features/settings/settings.page') },
       { path: 'sync', loadComponent: () => import('./features/sync/sync.page') },
     ],

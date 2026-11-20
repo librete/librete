@@ -4,6 +4,11 @@
       <ion-menu-button />
     </ion-buttons>
     <ion-title>{{ 'menu.home' | translate }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/search" [attr.aria-label]="'search.title' | translate">
+        <ion-icon slot="icon-only" name="search-outline" />
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 

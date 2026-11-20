@@ -1,5 +1,6 @@
 import { Component, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonFab } from '@ionic/angular/ion-fab';
@@ -32,6 +33,7 @@ import { EmptyState } from './empty-state';
 @Component({
   selector: 'app-entity-list',
   imports: [
+    IonButton,
     IonButtons,
     IonContent,
     IonFab,
@@ -78,6 +80,11 @@ import { EmptyState } from './empty-state';
           <ion-menu-button />
         </ion-buttons>
         <ion-title>{{ title() | translate }}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button routerLink="/search" [attr.aria-label]="'search.title' | translate">
+            <ion-icon slot="icon-only" name="search-outline" />
+          </ion-button>
+        </ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-searchbar
