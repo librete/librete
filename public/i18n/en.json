@@ -107,9 +107,15 @@
         "past": "No past events."
       }
     },
-    "detail": { "title": "Event" },
-    "create": { "title": "New event" },
-    "edit": { "title": "Edit event" },
+    "detail": {
+      "title": "Event"
+    },
+    "create": {
+      "title": "New event"
+    },
+    "edit": {
+      "title": "Edit event"
+    },
     "fields": {
       "start": "Starts",
       "end": "Ends",
@@ -126,10 +132,18 @@
       "title": "Notes",
       "empty": "No notes yet. Tap + to write one."
     },
-    "detail": { "title": "Note" },
-    "create": { "title": "New note" },
-    "edit": { "title": "Edit note" },
-    "fields": { "text": "Text" },
+    "detail": {
+      "title": "Note"
+    },
+    "create": {
+      "title": "New note"
+    },
+    "edit": {
+      "title": "Edit note"
+    },
+    "fields": {
+      "text": "Text"
+    },
     "delete": {
       "title": "Delete note?",
       "message": "“{name}” will be deleted permanently.",
@@ -150,8 +164,12 @@
       "title": "Task",
       "subtasks": "Subtasks"
     },
-    "create": { "title": "New task" },
-    "edit": { "title": "Edit task" },
+    "create": {
+      "title": "New task"
+    },
+    "edit": {
+      "title": "Edit task"
+    },
     "fields": {
       "priority": "Priority",
       "status": "Status",
@@ -177,7 +195,8 @@
       "message": "“{name}” will be deleted permanently.",
       "messageWithSubtasks": "“{name}” and its {count, plural, one{subtask} other{# subtasks}} will be deleted permanently.",
       "done": "Task deleted"
-    }
+    },
+    "markFinished": "Finished"
   },
   "categories": {
     "list": {
@@ -190,8 +209,12 @@
       "noNotes": "No notes in this category.",
       "noTasks": "No tasks in this category."
     },
-    "create": { "title": "New category" },
-    "edit": { "title": "Edit category" },
+    "create": {
+      "title": "New category"
+    },
+    "edit": {
+      "title": "Edit category"
+    },
     "needOne": "Items belong to a category. Create a category first.",
     "delete": {
       "title": "Delete category?",
@@ -202,7 +225,9 @@
   },
   "settings": {
     "language": "Language",
-    "profile": { "title": "Profile" },
+    "profile": {
+      "title": "Profile"
+    },
     "password": {
       "title": "Change password",
       "current": "Current password",

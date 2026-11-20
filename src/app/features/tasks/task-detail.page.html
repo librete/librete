@@ -39,7 +39,7 @@
             [checked]="task.status === 'finished'"
             (ionChange)="toggle(task)"
           >
-            {{ 'tasks.statuses.' + task.status | translate }}
+            {{ 'tasks.markFinished' | translate }}
           </ion-checkbox>
         </ion-item>
         @if (parent(); as parent) {
