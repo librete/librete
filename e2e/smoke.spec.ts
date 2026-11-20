@@ -76,4 +76,52 @@ test.describe('@smoke', () => {
     await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
     await page.context().setOffline(false);
   });
+
+  test('push reminders are shown and open the event', async ({ page, context, browserName }) => {
+    test.skip(!process.env['E2E_BASE_URL'], 'needs a production build with the service worker');
+    test.skip(browserName !== 'chromium', 'uses the Chrome DevTools Protocol');
+    test.setTimeout(90_000);
+    await context.grantPermissions(['notifications']);
+    await page.goto('/');
+    await waitForOfflineReady(page);
+
+    // Deliver a push message in the exact format the API sends (send_reminders).
+    const payload = {
+      notification: {
+        title: 'Dentist',
+        body: 'Starts 18:00 · Sofia',
+        icon: '/icons/icon-192x192.png',
+        tag: 'event-42-15',
+        data: {
+          eventId: 42,
+          onActionClick: {
+            default: { operation: 'navigateLastFocusedOrOpen', url: '/events/42' },
+          },
+        },
+      },
+    };
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('ServiceWorker.enable');
+    const registrationId = await new Promise<string>((resolve) => {
+      cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+        const registration = registrations.find((r) => !r.isDeleted);
+        if (registration) resolve(registration.registrationId);
+      });
+    });
+    await cdp.send('ServiceWorker.deliverPushMessage', {
+      origin: new URL(page.url()).origin,
+      registrationId,
+      data: JSON.stringify(payload),
+    });
+
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration();
+          const notifications = (await registration?.getNotifications()) ?? [];
+          return notifications.map((n) => [n.title, n.body, n.tag]);
+        }),
+      )
+      .toEqual([['Dentist', 'Starts 18:00 · Sofia', 'event-42-15']]);
+  });
 });
