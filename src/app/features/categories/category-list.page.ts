@@ -39,7 +39,7 @@ export default class CategoryListPage {
     try {
       await this.store.load(force);
     } catch (error) {
-      await this.ui.error(error);
+      await this.ui.loadError(error);
     }
   }
 

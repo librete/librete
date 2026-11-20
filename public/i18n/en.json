@@ -35,7 +35,8 @@
   },
   "errors": {
     "network": "Cannot reach the server. Check your internet connection.",
-    "unexpected": "Something went wrong. Please try again."
+    "unexpected": "Something went wrong. Please try again.",
+    "offlineSave": "You’re offline. Your changes were not saved."
   },
   "forms": {
     "errors": {
@@ -241,5 +242,8 @@
       "note": "Deleting your account removes all of your data from Librete.",
       "done": "Your account was deleted."
     }
+  },
+  "offline": {
+    "banner": "You’re offline. Showing saved data."
   }
 }

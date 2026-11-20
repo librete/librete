@@ -44,4 +44,10 @@
     </ion-menu>
     <ion-router-outlet id="main" />
   </ion-split-pane>
+  @if (!network.online()) {
+    <div class="offline-banner" role="status">
+      <ion-icon name="cloud-offline-outline" aria-hidden="true" />
+      {{ 'offline.banner' | translate }}
+    </div>
+  }
 </ion-app>

@@ -56,7 +56,7 @@ export default class CategoryFormPage implements OnInit {
     try {
       this.form.patchValue(await this.store.get(Number(id)));
     } catch (error) {
-      await this.ui.error(error);
+      await this.ui.loadError(error);
     }
   }
 

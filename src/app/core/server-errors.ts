@@ -18,8 +18,13 @@ export function parseServerErrors(error: unknown): ServerErrors {
     result.general.push(String((error as Error)?.message ?? error));
     return result;
   }
+  if (error.status === 0) {
+    // No response at all (offline, DNS, CORS): the body is a ProgressEvent, not JSON.
+    result.general.push('errors.network');
+    return result;
+  }
   const body = error.error;
-  if (body && typeof body === 'object') {
+  if (body && typeof body === 'object' && !(body instanceof ProgressEvent)) {
     if (Array.isArray(body.errors)) {
       for (const item of body.errors as { message: string; param?: string }[]) {
         if (item.param) {
@@ -40,11 +45,7 @@ export function parseServerErrors(error: unknown): ServerErrors {
     }
     return result;
   }
-  if (error.status === 0) {
-    result.general.push('errors.network');
-  } else {
-    result.general.push('errors.unexpected');
-  }
+  result.general.push('errors.unexpected');
   return result;
 }
 

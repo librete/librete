@@ -91,7 +91,7 @@ export default class TaskListPage {
     try {
       await Promise.all([this.store.load(force), this.categories.load(force)]);
     } catch (error) {
-      await this.ui.error(error);
+      await this.ui.loadError(error);
     }
   }
 

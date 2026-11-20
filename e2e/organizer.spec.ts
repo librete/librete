@@ -127,3 +127,34 @@ test('switch the language to Bulgarian', async ({ page }) => {
   await page.reload();
   await expect(page.locator('ion-title', { hasText: 'Настройки' }).first()).toBeVisible();
 });
+
+test('offline: banner, cached data, no error toasts, refresh when back online', async ({
+  page,
+  context,
+}) => {
+  // Without a service worker (ng serve) lazy pages must be opened once while online.
+  await navigate(page, 'Categories');
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
+
+  await context.setOffline(true);
+  const banner = page.locator('.offline-banner');
+  await expect(banner).toContainText('You’re offline');
+
+  // Pages backed by loaded data still work; failed loads stay silent.
+  await navigate(page, 'Home');
+  await navigate(page, 'Categories');
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
+  await expect(page.locator('ion-toast')).toHaveCount(0);
+
+  // Saving says clearly that nothing was saved.
+  await context.setOffline(false);
+  await page.goto('/categories/new');
+  await expect(page.getByLabel('Name').first()).toBeVisible();
+  await context.setOffline(true);
+  await fill(page, 'Name', 'Offline category');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('ion-toast')).toContainText('Your changes were not saved');
+
+  await context.setOffline(false);
+  await expect(banner).toHaveCount(0);
+});

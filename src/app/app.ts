@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp } from '@ionic/angular/ion-app';
 import { IonContent } from '@ionic/angular/ion-content';
@@ -19,6 +19,8 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from './core/auth.service';
+import { NetworkService } from './core/network.service';
+import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './core/stores';
 import { registerIcons } from './icons';
 
 registerIcons();
@@ -51,7 +53,14 @@ registerIcons();
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  protected readonly network = inject(NetworkService);
   private readonly router = inject(Router);
+  private readonly stores = [
+    inject(CategoriesStore),
+    inject(EventsStore),
+    inject(NotesStore),
+    inject(TasksStore),
+  ];
 
   protected readonly pages = [
     { title: 'menu.home', url: '/home', icon: 'home-outline' },
@@ -61,6 +70,27 @@ export class App {
     { title: 'menu.categories', url: '/categories', icon: 'apps-outline' },
     { title: 'menu.settings', url: '/settings', icon: 'settings-outline' },
   ];
+
+  constructor() {
+    // Back online: refresh whatever was loaded while the data may have been stale.
+    let wasOnline = this.network.online();
+    effect(() => {
+      const online = this.network.online();
+      if (online && !wasOnline) {
+        untracked(() => this.refreshLoaded());
+      }
+      wasOnline = online;
+    });
+  }
+
+  private refreshLoaded() {
+    if (!this.auth.isAuthenticated()) return;
+    for (const store of this.stores) {
+      if (store.loaded()) {
+        store.load(true).catch(() => undefined);
+      }
+    }
+  }
 
   protected async signOut() {
     await this.auth.logout();

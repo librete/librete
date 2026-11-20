@@ -128,7 +128,7 @@ export default class HomePage {
       ]);
       this.stats.set(stats);
     } catch (error) {
-      await this.ui.error(error);
+      await this.ui.loadError(error);
     }
   }
 

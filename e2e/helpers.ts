@@ -52,11 +52,17 @@ export async function signUp(page: Page, firstName = 'Jane'): Promise<string> {
 
 /** Opens a page from the side menu (works on phone and desktop layouts). */
 export async function navigate(page: Page, name: string) {
-  const item = page.locator('ion-menu ion-item', { hasText: name }).first();
-  if (!(await item.isVisible())) {
-    // Phone layout: the menu is a drawer. Detail pages show a back button instead of the
-    // menu button, so open the drawer directly.
-    await page.evaluate(() => document.querySelector('ion-menu')?.open());
-  }
-  await item.click();
+  // Phone layout: the menu is a drawer (and detail pages have no menu button), so open it
+  // directly. Right after a navigation the drawer is still closing while `isOpen()` reports
+  // true, so first wait until it is closed, then open it (`open()` resolves once the
+  // animation ends). On desktop the split pane always shows the menu.
+  await page.evaluate(async () => {
+    const menu = document.querySelector('ion-menu');
+    if (!menu || menu.classList.contains('menu-pane-visible')) return;
+    for (let i = 0; i < 50 && (await menu.isOpen()); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    await menu.open();
+  });
+  await page.locator('ion-menu ion-item', { hasText: name }).first().click();
 }

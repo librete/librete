@@ -74,7 +74,7 @@ export default class CategoryDetailPage {
         this.eventsStore.load(),
         this.notesStore.load(),
         this.tasksStore.load(),
-      ]).catch((error) => this.ui.error(error));
+      ]).catch((error) => this.ui.loadError(error));
     });
   }
 

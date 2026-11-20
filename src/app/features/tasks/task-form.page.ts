@@ -116,7 +116,7 @@ export default class TaskFormPage implements OnInit {
         });
       }
     } catch (error) {
-      await this.ui.error(error);
+      await this.ui.loadError(error);
     }
   }
 

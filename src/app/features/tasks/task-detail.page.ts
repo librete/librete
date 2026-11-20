@@ -78,7 +78,7 @@ export default class TaskDetailPage {
       // All tasks are loaded so that subtasks and the parent can be shown.
       void Promise.all([this.store.load(), this.categories.load()])
         .then(() => this.store.get(id))
-        .catch((error) => this.ui.error(error));
+        .catch((error) => this.ui.loadError(error));
     });
   }
 

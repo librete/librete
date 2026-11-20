@@ -56,7 +56,7 @@ export default class NoteDetailPage {
     effect(() => {
       const id = Number(this.id());
       void Promise.all([this.store.get(id), this.categories.load()]).catch((error) =>
-        this.ui.error(error),
+        this.ui.loadError(error),
       );
     });
   }

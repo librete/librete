@@ -30,6 +30,11 @@ describe('parseServerErrors', () => {
     });
   });
 
+  it('treats a failed connection as a network error, whatever the body', () => {
+    const offline = new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') });
+    expect(parseServerErrors(offline)).toEqual({ fields: {}, general: ['errors.network'] });
+  });
+
   it('maps network and unknown errors to translation keys', () => {
     expect(parseServerErrors(httpError(0, null)).general).toEqual(['errors.network']);
     expect(parseServerErrors(httpError(500, null)).general).toEqual(['errors.unexpected']);

@@ -74,7 +74,7 @@ export default class NoteFormPage implements OnInit {
         this.form.patchValue({ category: this.categories.items()[0].id });
       }
     } catch (error) {
-      await this.ui.error(error);
+      await this.ui.loadError(error);
     }
   }
 
