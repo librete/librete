@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { Preferences } from '@capacitor/preferences';
 import { Subject, firstValueFrom } from 'rxjs';
 
 import { AUTH_PATH } from './api';
@@ -13,6 +14,9 @@ interface AuthResponse {
   data?: { flows?: { id: string; is_pending?: boolean }[] };
   meta?: { is_authenticated?: boolean; session_token?: string };
 }
+
+/** The signed-in user's profile, saved for starting while the server is unreachable. */
+const PROFILE_KEY = 'profile';
 
 export type AuthResult = { status: 'authenticated' } | { status: 'pending'; flow: string };
 
@@ -53,14 +57,19 @@ export class AuthService {
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         await this.clearSession();
+        return;
       }
-      // Other errors (e.g. offline): keep the token and try again later.
+      // Offline or server down: keep the token and use the profile saved on the device.
+      const { value } = await Preferences.get({ key: PROFILE_KEY }).catch(() => ({ value: null }));
+      if (value) {
+        this._user.set(JSON.parse(value) as User);
+      }
     }
   }
 
   async refreshUser(): Promise<User> {
     const user = await firstValueFrom(this.http.get<User>('/api/users/me/'));
-    this._user.set(user);
+    this.setUser(user);
     return user;
   }
 
@@ -106,7 +115,7 @@ export class AuthService {
     >,
   ) {
     const user = await firstValueFrom(this.http.patch<User>('/api/users/me/', changes));
-    this._user.set(user);
+    this.setUser(user);
     return user;
   }
 
@@ -172,7 +181,13 @@ export class AuthService {
     await this.refreshUser();
   }
 
+  private setUser(user: User): void {
+    this._user.set(user);
+    void Preferences.set({ key: PROFILE_KEY, value: JSON.stringify(user) }).catch(() => undefined);
+  }
+
   private async clearSession(): Promise<void> {
+    await Preferences.remove({ key: PROFILE_KEY }).catch(() => undefined);
     this._token.set(null);
     this._user.set(null);
     this.pendingToken = null;

@@ -4,9 +4,12 @@ import { Entity, Page } from './models';
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
+/** A page of results; `local` when it comes from the device because the API is unreachable. */
+export type QueryPage<T> = Page<T> & { local?: boolean };
+
 /** What a PagedQuery needs from its store. */
 export interface QuerySource<T> {
-  fetchPage(params: QueryParams, page: number, pageSize: number): Promise<Page<T>>;
+  fetchPage(params: QueryParams, page: number, pageSize: number): Promise<QueryPage<T>>;
   cacheItems(items: T[]): void;
 }
 
@@ -19,6 +22,7 @@ export class PagedQuery<T extends Entity> {
   private readonly _items = signal<T[]>([]);
   private readonly _hasMore = signal(false);
   private readonly _loaded = signal(false);
+  private readonly _local = signal(false);
   private page = 0;
   /** Ignores responses of requests superseded by a newer reload. */
   private generation = 0;
@@ -26,6 +30,8 @@ export class PagedQuery<T extends Entity> {
   readonly items = this._items.asReadonly();
   readonly hasMore = this._hasMore.asReadonly();
   readonly loaded = this._loaded.asReadonly();
+  /** The results come from the device (the server was unreachable). */
+  readonly local = this._local.asReadonly();
   readonly empty = computed(() => this._loaded() && this._items().length === 0);
 
   constructor(
@@ -43,6 +49,7 @@ export class PagedQuery<T extends Entity> {
     if (generation !== this.generation) return;
     this.source.cacheItems(response.results);
     this.page = 1;
+    this._local.set(!!response.local);
     this._items.set(response.results);
     this._hasMore.set(response.next !== null);
     this._loaded.set(true);

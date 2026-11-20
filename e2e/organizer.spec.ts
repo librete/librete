@@ -278,3 +278,31 @@ test('server down: saves are kept on the device and synced when it is back', asy
   ).json();
   expect(notes.results.map((n: { name: string }) => n.name)).toEqual(['Written during the outage']);
 });
+
+test('cold start with the server down shows the data stored on the device', async ({ page }) => {
+  // Create a note and open the lists once, so they are stored on the device.
+  await page.goto('/notes/new');
+  await fill(page, 'Name', 'Stored note');
+  await page.locator('ion-select[formcontrolname="category"]').click();
+  await page.getByRole('radio', { name: 'Home' }).click();
+  await page.locator('ion-textarea[formcontrolname="text"] textarea').fill('stored');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Stored note' })).toBeVisible();
+  await navigate(page, 'Categories');
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  // The API goes down and the app is restarted.
+  await page.route('**/api/**', (route) => route.fulfill({ status: 503, body: 'down' }));
+  await page.route('**/_allauth/**', (route) => route.fulfill({ status: 503, body: 'down' }));
+  await page.reload();
+
+  // Still signed in, with the categories and notes from the device.
+  await expect(page.locator('.offline-banner')).toContainText('Server unavailable');
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
+  await navigate(page, 'Notes');
+  const notes = page.locator('app-note-list');
+  await expect(notes.locator('.local-notice')).toContainText('stored on this device');
+  await expect(notes.locator('app-swipe-item', { hasText: 'Stored note' })).toBeVisible();
+  await page.unrouteAll();
+});

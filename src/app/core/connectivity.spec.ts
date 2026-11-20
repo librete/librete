@@ -9,7 +9,6 @@ import { REQUEST_TIMEOUT } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { ConnectivityService, FIRST_RETRY_MS, MAX_RETRY_MS } from './connectivity.service';
 import { OutboxService, isTemporaryId } from './outbox.service';
-import { parseServerErrors } from './server-errors';
 import { NotesStore } from './stores';
 
 function setDeviceOnline(online: boolean) {

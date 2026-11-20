@@ -5,6 +5,8 @@ import { Subject, firstValueFrom } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Entity, Page } from './models';
 import { ConnectivityService } from './connectivity.service';
+import { LOCAL_DB } from './local-db';
+import { runLocalQuery } from './local-query';
 import {
   OutboxPath,
   OutboxService,
@@ -12,14 +14,18 @@ import {
   isConnectionError,
   isTemporaryId,
 } from './outbox.service';
-import { PagedQuery, QueryParams, QuerySource } from './paged-query';
+import { PagedQuery, QueryPage, QueryParams, QuerySource } from './paged-query';
 
 const PAGE_SIZE = 100;
 
 /**
- * In-memory cache of one REST collection (`/api/<path>/`) of the signed-in user, exposed as
- * signals, with server-side paged queries and offline support: while offline (or while older
- * offline changes are still queued) changes are applied locally and queued in the outbox.
+ * One REST collection (`/api/<path>/`) of the signed-in user, exposed as signals, with
+ * server-side paged queries and offline support:
+ * - every item the app receives is also stored on the device (IndexedDB, write-through) and
+ *   loaded from there at start-up, so data is available while the server is unreachable;
+ * - lists and lookups fall back to the device data when the API cannot be reached;
+ * - changes made while it is unreachable (or while older changes are still queued) are
+ *   applied locally and queued in the outbox.
  */
 @Injectable()
 export abstract class ResourceStore<T extends Entity, TInput>
@@ -28,16 +34,26 @@ export abstract class ResourceStore<T extends Entity, TInput>
   protected readonly http = inject(HttpClient);
   protected readonly outbox = inject(OutboxService);
   private readonly connectivity = inject(ConnectivityService);
+  protected readonly db = inject(LOCAL_DB);
   protected abstract readonly path: OutboxPath;
+  /** Fields searched by `?search=` (same as the API's `search_fields`). */
+  protected abstract readonly searchFields: readonly (keyof T)[];
 
   private readonly _items = signal<T[]>([]);
   private readonly _loaded = signal(false);
   private readonly _loading = signal(false);
+  /** Loaded from the server in this session (not only from the device). */
+  private readonly _fresh = signal(false);
   private pending: Promise<void> | null = null;
+  /** Device database writes, in order. */
+  private writes: Promise<void> = Promise.resolve();
   private readonly queries = new Set<PagedQuery<T>>();
 
   readonly items = this._items.asReadonly();
+  /** Data is available (from the server or from the device). */
   readonly loaded = this._loaded.asReadonly();
+  /** Data comes from the server in this session (else possibly stale device data). */
+  readonly fresh = this._fresh.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly byId = computed(() => new Map(this._items().map((item) => [item.id, item])));
   /** Emits after any local change to the data (create, update, delete, sync). */
@@ -95,9 +111,47 @@ export abstract class ResourceStore<T extends Entity, TInput>
     return Promise.all([...this.queries].map((query) => query.reload()));
   }
 
-  async fetchPage(params: QueryParams, page: number, pageSize: number): Promise<Page<T>> {
-    const response = await this.requestPage(params, page, pageSize);
-    return { ...response, results: this.overlay(response.results, page === 1) };
+  /** Loads what is stored on the device (at start-up, before the server answers). */
+  async hydrate(): Promise<void> {
+    const rows = await this.table.toArray().catch(() => [] as T[]);
+    if (rows.length) {
+      const known = new Set(this._items().map((item) => item.id));
+      this._items.update((items) => [...items, ...rows.filter((row) => !known.has(row.id))]);
+    }
+    // The device holds the whole collection once it has been loaded in full before.
+    const complete = await this.db.meta.get(this.completeKey).catch(() => undefined);
+    if (complete?.value) {
+      this._loaded.set(true);
+    }
+  }
+
+  /** Waits for pending device database writes (tests, sign-out). */
+  whenPersisted(): Promise<void> {
+    return this.writes;
+  }
+
+  /** Removes device data outside the retention window (see subclasses). */
+  async prune(): Promise<void> {
+    // Kept in full by default.
+  }
+
+  async fetchPage(params: QueryParams, page: number, pageSize: number): Promise<QueryPage<T>> {
+    if (this.connectivity.reachable()) {
+      try {
+        const response = await this.requestPage(params, page, pageSize);
+        return { ...response, results: this.overlay(response.results, page === 1) };
+      } catch (error) {
+        if (!isConnectionError(error)) throw error;
+      }
+    }
+    return this.localPage(params, page, pageSize);
+  }
+
+  /** The same query run on the data stored on this device. */
+  async localPage(params: QueryParams, page: number, pageSize: number): Promise<QueryPage<T>> {
+    await this.writes;
+    const rows = await this.table.toArray();
+    return { ...runLocalQuery(rows, params, page, pageSize, this.searchFields), local: true };
   }
 
   /** All items matching server-side filters (every page), with queued local changes. */
@@ -124,14 +178,17 @@ export abstract class ResourceStore<T extends Entity, TInput>
     if (this.pending) {
       return this.pending;
     }
-    if (this._loaded() && !force) {
+    if (this._fresh() && !force) {
       return Promise.resolve();
     }
     this._loading.set(true);
     this.pending = this.fetchAll()
       .then((items) => {
-        this._items.set(this.overlay(items, true));
+        const all = this.overlay(items, true);
+        this._items.set(all);
         this._loaded.set(true);
+        this._fresh.set(true);
+        this.persistAll(all);
       })
       .finally(() => {
         this._loading.set(false);
@@ -147,12 +204,21 @@ export abstract class ResourceStore<T extends Entity, TInput>
       return cached;
     }
     id = this.outbox.resolve(id);
-    if (isTemporaryId(id)) {
-      throw new Error(`Unknown local item ${id}`);
+    if (!isTemporaryId(id) && this.connectivity.reachable()) {
+      try {
+        const item = await firstValueFrom(this.http.get<T>(`${this.url}${id}/`));
+        this.upsert(item);
+        return item;
+      } catch (error) {
+        if (!isConnectionError(error)) throw error;
+      }
     }
-    const item = await firstValueFrom(this.http.get<T>(`${this.url}${id}/`));
-    this.upsert(item);
-    return item;
+    const stored = await this.table.get(id).catch(() => undefined);
+    if (!stored) {
+      throw new Error(`Item ${id} is not available on this device`);
+    }
+    this.upsert(stored, false);
+    return stored;
   }
 
   async create(input: TInput): Promise<T> {
@@ -160,6 +226,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
       try {
         const item = await firstValueFrom(this.http.post<T>(this.url, input));
         this._items.update((items) => [...items, item]);
+        this.persist([item]);
         // Where a new item belongs in a sorted, paged list is known only to the server.
         for (const query of this.queries) {
           query.reload().catch(() => undefined);
@@ -180,6 +247,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
     } as unknown as T;
     this.queue('create', item, input as Record<string, unknown>);
     this._items.update((items) => [...items, item]);
+    this.persist([item]);
     for (const query of this.queries) {
       query.itemCreatedLocally(item);
     }
@@ -229,7 +297,12 @@ export abstract class ResourceStore<T extends Entity, TInput>
 
   /** Drops cached items, e.g. ones deleted on the server by a cascade. */
   removeWhere(predicate: (item: T) => boolean): void {
+    const removed = this._items().filter(predicate);
     this._items.update((items) => items.filter((item) => !predicate(item)));
+    this.persist(
+      [],
+      removed.map((item) => item.id),
+    );
     for (const query of this.queries) {
       query.itemsRemoved(predicate);
     }
@@ -239,6 +312,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
   reset(): void {
     this._items.set([]);
     this._loaded.set(false);
+    this._fresh.set(false);
     for (const query of this.queries) {
       query.clear();
     }
@@ -252,6 +326,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
       this._items.update((items) =>
         items.map((existing) => (existing.id === id ? synced : existing)),
       );
+      this.persist([synced], [id]);
       for (const query of this.queries) {
         query.itemReplaced(id, synced);
       }
@@ -271,12 +346,52 @@ export abstract class ResourceStore<T extends Entity, TInput>
     void to;
   }
 
-  protected upsert(item: T): void {
+  protected upsert(item: T, store = true): void {
     this._items.update((items) =>
       items.some((existing) => existing.id === item.id)
         ? items.map((existing) => (existing.id === item.id ? item : existing))
         : [...items, item],
     );
+    if (store) {
+      this.persist([item]);
+    }
+  }
+
+  protected get table() {
+    return this.db.table_<T>(this.path);
+  }
+
+  /** Ids with queued changes: always kept on the device, whatever their age. */
+  protected pendingIds(): Set<number> {
+    return new Set(this.outbox.pending(this.path).map((change) => this.outbox.resolve(change.id)));
+  }
+
+  private get completeKey(): string {
+    return `complete:${this.path}`;
+  }
+
+  /** Writes items to the device database (in order with other writes; errors ignored). */
+  private persist(put: T[], remove: number[] = []): void {
+    if (!put.length && !remove.length) return;
+    this.writes = this.writes
+      .then(async () => {
+        if (remove.length) await this.table.bulkDelete(remove);
+        if (put.length) await this.table.bulkPut(put);
+      })
+      .catch(() => undefined);
+  }
+
+  /** Replaces the stored collection after a full load. */
+  private persistAll(items: T[]): void {
+    this.writes = this.writes
+      .then(async () => {
+        await this.db.transaction('rw', this.table, this.db.meta, async () => {
+          await this.table.clear();
+          await this.table.bulkPut(items);
+          await this.db.meta.put({ key: this.completeKey, value: true });
+        });
+      })
+      .catch(() => undefined);
   }
 
   /** Replaces a reference field (e.g. `category`) holding `from` with `to` in cached items. */

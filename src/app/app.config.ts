@@ -24,6 +24,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { LanguageService } from './core/language.service';
+import { LocalDataService } from './core/local-data.service';
 import { NativeService } from './core/native.service';
 import { OutboxService } from './core/outbox.service';
 
@@ -44,11 +45,14 @@ export const appConfig: ApplicationConfig = {
       const auth = inject(AuthService);
       const native = inject(NativeService);
       const outbox = inject(OutboxService);
+      const localData = inject(LocalDataService);
       const injector = inject(Injector);
       try {
         await language.init();
         await auth.restore();
         await outbox.restore();
+        // Data saved on the device: available at once, also with the server down.
+        await localData.init();
       } finally {
         // The splash screen stays up until here (launchAutoHide: false).
         await native.init();

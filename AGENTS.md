@@ -38,7 +38,13 @@ src/app/
     resource-store.ts generic signal store for one REST collection: `load()` fetches all
                       pages (categories, tasks), `watchQuery(params)` returns a server-side
                       filtered/sorted PagedQuery (events, notes) kept in sync with local edits
-    paged-query.ts    PagedQuery: items/hasMore/loadMore/setParams, stale-response guard
+    paged-query.ts    PagedQuery: items/hasMore/loadMore/setParams, stale-response guard,
+                      `local()` when results come from the device
+    local-db.ts       Dexie (IndexedDB) database: categories, events, notes, tasks, meta
+    local-query.ts    runs API list params (filters/search/ordering/paging) on device rows
+    local-data.service.ts  hydrate stores at start-up, prune to the retention window, owner
+                      check, wipe on sign-out
+    connectivity.service.ts  online / offline / unavailable (server down) + backoff probing
     stores.ts         Events/Notes/Tasks/Categories stores (cascades, local category counts)
     network.service.ts  online signal (offline banner, quiet load errors, reload on reconnect)
     outbox.service.ts offline queue: changes made offline (or while a backlog exists) are
@@ -66,13 +72,20 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   re-render a child — see `FormError`, which subscribes to `control.events`.
 - **Import Ionic components from per-component entry points**
   (`@ionic/angular/ion-button`), never from the `@ionic/angular` barrel — the barrel pulls
-  every component into the initial bundle (it was 1.4 MB). Budget: warn 1 MB, error 1.5 MB.
+  every component into the initial bundle (it was 1.4 MB). Budget: warn 1.15 MB (Dexie is
+  needed at start-up for local-first data), error 1.5 MB. Load services used only after
+  start-up (toasts/dialogs, reminders, push) with dynamic `import()` in the app shell.
 - Icons must be registered in `src/app/icons.ts` (standalone Ionic doesn't load by name).
 - API field names are used as form control names, so `applyServerErrors(form, error)` maps
   DRF/allauth errors onto controls automatically.
 - Events and notes can grow without bound: list them with `store.watchQuery(...)` (server-side
   search/filter/ordering, infinite scroll via `EntityList`), never `store.load()` +
   `items()`. Categories and tasks are small and fully loaded.
+- Stores are **local-first**: every item entering a store is written to IndexedDB, stores
+  hydrate from it at start-up (`loaded()` = data available, `fresh()` = loaded from the
+  server this session), and `fetchPage`/`get` fall back to the device when the API is
+  unreachable. Retention: categories/tasks in full, events -30…+90 days, notes updated in
+  90 days or opened in 30, plus anything pending (OFFLINE_PLAN decision 1).
 - Mutate only through store methods (`create/update/remove`): they update category counts,
   every active query and, offline, the outbox. Items created offline have **negative ids**
   until synced; look items up with `store.find(id)` (resolves synced temporary ids), and
@@ -84,7 +97,10 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   `npm run check:i18n`. No literal apostrophes in ICU strings (use ’ and “ ”).
 - Pages are `export default class XxxPage` (for `loadComponent`), route params arrive as
   inputs (`id = input<string>()`), query params too (`?category=`, `?parent=`).
-- Tests: unit tests use `setup()` from `src/app/testing.ts` (HttpTestingController,
+- Use `ConnectivityService.reachable()` (not the device network state) to decide whether to
+  call the API; 0/502/503/504 and timeouts mean "server unavailable".
+- Tests: unit tests use `setup()` from `src/app/testing.ts` (gives each test its own
+  in-memory IndexedDB via fake-indexeddb) (HttpTestingController,
   FakeTokenStorage, interceptor). E2E: use role/label locators; on the phone layout the
   menu is a hidden drawer — scope to `getByRole('main')`, use `navigate()` helper.
 

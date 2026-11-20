@@ -293,6 +293,7 @@
     "unavailableRetry": "Server unavailable. Retrying in {seconds} s.",
     "unavailableChecking": "Server unavailable. Checking…",
     "showingSaved": "Showing data saved on this device.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "localResults": "Showing items stored on this device — the server is unreachable."
   }
 }

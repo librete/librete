@@ -64,6 +64,12 @@ import { EmptyState } from './empty-state';
       flex-direction: column;
       height: 100%;
     }
+
+    .local-notice {
+      margin: 8px 16px 0;
+      font-size: 0.85rem;
+      color: var(--ion-color-medium);
+    }
   `,
   template: `
     <ion-header>
@@ -88,6 +94,9 @@ import { EmptyState } from './empty-state';
         <ion-refresher-content />
       </ion-refresher>
 
+      @if (local()) {
+        <p class="local-notice" role="note">{{ 'sync.localResults' | translate }}</p>
+      }
       <ion-list>
         <ng-content select="[list-header]" />
         @if (!loaded()) {
@@ -128,6 +137,8 @@ export class EntityList {
   readonly createUrl = input.required<string>();
   readonly createLabel = input('');
   readonly hasMore = input(false);
+  /** The results come from the device because the server is unreachable. */
+  readonly local = input(false);
   /** Called by pull to refresh. */
   readonly refresh = input<() => Promise<void>>(async () => undefined);
   /** Called by infinite scroll while `hasMore` is true. */

@@ -16,6 +16,15 @@ import { ResourceStore } from './resource-store';
 
 type CountField = 'events_count' | 'notes_count' | 'tasks_count';
 
+const DAY = 24 * 60 * 60 * 1000;
+/** Device retention (OFFLINE_PLAN decision 1): events from 30 days ago to 90 days ahead. */
+export const EVENTS_KEPT_BEFORE_DAYS = 30;
+export const EVENTS_KEPT_AFTER_DAYS = 90;
+/** Notes updated in the last 90 days, or opened in the last 30 days (at most 200). */
+export const NOTES_KEPT_UPDATED_DAYS = 90;
+export const NOTES_KEPT_OPENED_DAYS = 30;
+export const NOTES_KEPT_OPENED_MAX = 200;
+
 /**
  * A store of items that belong to a category. Keeps the category's item count in the
  * CategoriesStore up to date locally instead of reloading the categories after each change.
@@ -76,6 +85,22 @@ abstract class CategorizedStore<
 export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventInput> {
   protected readonly path = 'events';
   protected readonly countField = 'events_count';
+  protected readonly searchFields = ['name', 'location', 'description'] as const;
+
+  /** Keeps events from 30 days ago to 90 days ahead (and any with queued changes). */
+  override async prune(now = Date.now()): Promise<void> {
+    const from = now - EVENTS_KEPT_BEFORE_DAYS * DAY;
+    const until = now + EVENTS_KEPT_AFTER_DAYS * DAY;
+    const pending = this.pendingIds();
+    const stale = (await this.table.toArray())
+      .filter((event) => !pending.has(event.id))
+      .filter(
+        (event) =>
+          new Date(event.end_date).getTime() < from || new Date(event.start_date).getTime() > until,
+      )
+      .map((event) => event.id);
+    await this.table.bulkDelete(stale);
+  }
 
   protected override defaults(): Partial<CalendarEvent> {
     return { location: '', description: '', reminders: [] };
@@ -86,12 +111,42 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
 export class NotesStore extends CategorizedStore<Note, NoteInput> {
   protected readonly path = 'notes';
   protected readonly countField = 'notes_count';
+  protected readonly searchFields = ['name', 'text'] as const;
+
+  /** Remembers that a note was opened, so it stays available on the device. */
+  async markOpened(id: number, now = Date.now()): Promise<void> {
+    await this.db.notesOpened
+      .put({ id: this.outbox.resolve(id), openedAt: now })
+      .catch(() => undefined);
+  }
+
+  /** Keeps notes updated in the last 90 days or opened in the last 30 (and pending ones). */
+  override async prune(now = Date.now()): Promise<void> {
+    const opened = await this.db.notesOpened
+      .where('openedAt')
+      .aboveOrEqual(now - NOTES_KEPT_OPENED_DAYS * DAY)
+      .reverse()
+      .sortBy('openedAt');
+    const keepOpened = new Set(opened.slice(0, NOTES_KEPT_OPENED_MAX).map((row) => row.id));
+    const pending = this.pendingIds();
+    const updatedSince = now - NOTES_KEPT_UPDATED_DAYS * DAY;
+    const stale = (await this.table.toArray())
+      .filter((note) => !pending.has(note.id) && !keepOpened.has(note.id))
+      .filter((note) => new Date(note.updated_at).getTime() < updatedSince)
+      .map((note) => note.id);
+    await this.table.bulkDelete(stale);
+    await this.db.notesOpened
+      .where('openedAt')
+      .below(now - NOTES_KEPT_OPENED_DAYS * DAY)
+      .delete();
+  }
 }
 
 @Injectable({ providedIn: 'root' })
 export class TasksStore extends CategorizedStore<Task, TaskInput> {
   protected readonly path = 'tasks';
   protected readonly countField = 'tasks_count';
+  protected readonly searchFields = ['name', 'description'] as const;
 
   protected override defaults(): Partial<Task> {
     return {
@@ -133,6 +188,7 @@ export class TasksStore extends CategorizedStore<Task, TaskInput> {
 @Injectable({ providedIn: 'root' })
 export class CategoriesStore extends ResourceStore<Category, CategoryInput> {
   protected readonly path = 'categories';
+  protected readonly searchFields = ['name', 'description'] as const;
   private readonly events = inject(EventsStore);
   private readonly notes = inject(NotesStore);
   private readonly tasks = inject(TasksStore);

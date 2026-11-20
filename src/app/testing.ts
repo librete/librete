@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 
 import { API_URL } from './core/api';
 import { authInterceptor } from './core/auth.interceptor';
+import { LOCAL_DB, LibreteDatabase } from './core/local-db';
 import { TokenStorage } from './core/token-storage';
 
 export const API = 'http://api.test';
@@ -23,6 +24,8 @@ export class FakeTokenStorage {
   };
 }
 
+let databases = 0;
+
 export function setup(extra: (Provider | EnvironmentProviders)[] = []) {
   const storage = new FakeTokenStorage();
   TestBed.configureTestingModule({
@@ -33,6 +36,8 @@ export function setup(extra: (Provider | EnvironmentProviders)[] = []) {
       provideTranslateService({ fallbackLang: 'en' }),
       { provide: API_URL, useValue: API },
       { provide: TokenStorage, useValue: storage },
+      // A separate in-memory IndexedDB database per test.
+      { provide: LOCAL_DB, useFactory: () => new LibreteDatabase(`test-${++databases}`) },
       ...extra,
     ],
   });
