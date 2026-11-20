@@ -24,7 +24,9 @@ import { LANGUAGES, LanguageService } from '../../core/language.service';
 import { Language } from '../../core/models';
 import { applyServerErrors } from '../../core/server-errors';
 import { OutboxService } from '../../core/outbox.service';
+import { PushService } from '../../core/push.service';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
+import { IonToggle } from '@ionic/angular/ion-toggle';
 import { UiService } from '../../core/ui.service';
 import { confirmSignOut } from '../../shared/confirm-sign-out';
 import { FormError } from '../../shared/form-error';
@@ -59,6 +61,7 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
     FormError,
     IonSelect,
     IonSelectOption,
+    IonToggle,
     ReminderPipe,
     ReactiveFormsModule,
     TranslatePipe,
@@ -73,6 +76,8 @@ export default class SettingsPage {
   private readonly ui = inject(UiService);
   private readonly outbox = inject(OutboxService);
   protected readonly reminders = inject(ReminderScheduler);
+  protected readonly push = inject(PushService);
+  protected readonly pushBusy = signal(false);
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly languages = LANGUAGES;
@@ -106,6 +111,21 @@ export default class SettingsPage {
       await this.auth.updateProfile({ language });
     } catch {
       // Not critical: the device setting is already saved.
+    }
+  }
+
+  async togglePush(on: boolean) {
+    this.pushBusy.set(true);
+    try {
+      await (on ? this.push.enable() : this.push.disable());
+    } catch (error) {
+      await this.ui.error(error, [
+        error instanceof Error && error.message === 'push.notConfigured'
+          ? 'reminders.push.notConfigured'
+          : 'reminders.push.failed',
+      ]);
+    } finally {
+      this.pushBusy.set(false);
     }
   }
 

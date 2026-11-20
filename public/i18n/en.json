@@ -277,6 +277,13 @@
     "exact": {
       "off": "Reminders may arrive a few minutes late. Allow exact timing to get them on time.",
       "allow": "Allow exact timing"
+    },
+    "push": {
+      "toggle": "Reminders in this browser",
+      "denied": "Notifications are blocked for this site. Allow them in the browser’s site settings.",
+      "hint": "Reminders are off in this browser. Turn them on in Settings.",
+      "notConfigured": "Reminders are not available on this server yet.",
+      "failed": "Could not turn on reminders. Please try again."
     }
   }
 }

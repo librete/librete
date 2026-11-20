@@ -7,6 +7,7 @@ import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonInput } from '@ionic/angular/ion-input';
+import { IonNote } from '@ionic/angular/ion-note';
 import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
@@ -17,6 +18,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/auth.service';
+import { PushService } from '../../core/push.service';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { applyServerErrors } from '../../core/server-errors';
 import { CategoriesStore, EventsStore } from '../../core/stores';
@@ -47,6 +49,7 @@ function nextFullHour(offsetHours = 0): string {
     IonContent,
     IonHeader,
     IonInput,
+    IonNote,
     IonRouterLink,
     IonSelect,
     IonSelectOption,
@@ -70,6 +73,7 @@ export default class EventFormPage implements OnInit {
   private readonly ui = inject(UiService);
   private readonly auth = inject(AuthService);
   private readonly reminders = inject(ReminderScheduler);
+  protected readonly push = inject(PushService);
   protected readonly reminderOptions = REMINDER_OPTIONS;
 
   /** Route parameter; absent when creating. */

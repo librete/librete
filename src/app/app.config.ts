@@ -25,6 +25,7 @@ import { AuthService } from './core/auth.service';
 import { LanguageService } from './core/language.service';
 import { NativeService } from './core/native.service';
 import { OutboxService } from './core/outbox.service';
+import { PushService } from './core/push.service';
 import { ReminderScheduler } from './core/reminder-scheduler.service';
 
 export const appConfig: ApplicationConfig = {
@@ -45,6 +46,7 @@ export const appConfig: ApplicationConfig = {
       const native = inject(NativeService);
       const outbox = inject(OutboxService);
       const reminders = inject(ReminderScheduler);
+      const push = inject(PushService);
       try {
         await language.init();
         await auth.restore();
@@ -55,6 +57,8 @@ export const appConfig: ApplicationConfig = {
       }
       // In the background: schedules event reminders on the device (Android app).
       void reminders.init();
+      // In the browser: whether server-sent reminders are on.
+      void push.init().catch(() => undefined);
     }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

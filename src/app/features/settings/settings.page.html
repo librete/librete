@@ -43,6 +43,20 @@
         <ion-select-option [value]="minutes">{{ minutes | reminder }}</ion-select-option>
       }
     </ion-select>
+    @if (push.supported) {
+      <ion-item lines="none" class="push">
+        <ion-toggle
+          [checked]="push.state() === 'on'"
+          [disabled]="pushBusy() || push.state() === 'denied'"
+          (ionChange)="togglePush($any($event).detail.checked)"
+        >
+          {{ 'reminders.push.toggle' | translate }}
+        </ion-toggle>
+      </ion-item>
+      @if (push.state() === 'denied') {
+        <ion-note class="notice">{{ 'reminders.push.denied' | translate }}</ion-note>
+      }
+    }
     @if (reminders.available) {
       @if (reminders.permission() !== 'granted') {
         <ion-note class="notice">{{ 'reminders.permission.off' | translate }}</ion-note>
