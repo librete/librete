@@ -1,64 +1,29 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { IonButtons } from '@ionic/angular/ion-buttons';
-import { IonContent } from '@ionic/angular/ion-content';
-import { IonFab } from '@ionic/angular/ion-fab';
-import { IonFabButton } from '@ionic/angular/ion-fab-button';
-import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
-import { IonItem } from '@ionic/angular/ion-item';
-import { IonItemOption } from '@ionic/angular/ion-item-option';
-import { IonItemOptions } from '@ionic/angular/ion-item-options';
-import { IonItemSliding } from '@ionic/angular/ion-item-sliding';
 import { IonLabel } from '@ionic/angular/ion-label';
-import { IonList } from '@ionic/angular/ion-list';
-import { IonMenuButton } from '@ionic/angular/ion-menu-button';
-import { IonRefresher } from '@ionic/angular/ion-refresher';
-import { IonRefresherContent } from '@ionic/angular/ion-refresher-content';
-import { IonRouterLink } from '@ionic/angular/ion-router-link';
-import { IonSearchbar } from '@ionic/angular/ion-searchbar';
 import { IonSegment } from '@ionic/angular/ion-segment';
 import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
-import { IonSkeletonText } from '@ionic/angular/ion-skeleton-text';
-import { IonTitle } from '@ionic/angular/ion-title';
-import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CalendarEvent } from '../../core/models';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
-import { EmptyState } from '../../shared/empty-state';
+import { confirmDelete } from '../../shared/confirm-delete';
+import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { SwipeItem } from '../../shared/swipe-item';
 import { matchesSearch } from '../search';
 
 @Component({
   selector: 'app-event-list',
   imports: [
-    IonButtons,
-    IonContent,
-    IonFab,
-    IonFabButton,
-    IonHeader,
     IonIcon,
-    IonItem,
-    IonItemOption,
-    IonItemOptions,
-    IonItemSliding,
     IonLabel,
-    IonList,
-    IonMenuButton,
-    IonRefresher,
-    IonRefresherContent,
-    IonRouterLink,
-    IonSearchbar,
     IonSegment,
     IonSegmentButton,
-    IonSkeletonText,
-    IonTitle,
-    IonToolbar,
-    EmptyState,
+    EntityList,
     LocalDatePipe,
-    RouterLink,
+    SwipeItem,
     TranslatePipe,
   ],
   templateUrl: './event-list.page.html',
@@ -87,6 +52,8 @@ export default class EventListPage {
       });
   });
 
+  protected readonly refresh = () => this.load(true);
+
   constructor() {
     void this.load();
   }
@@ -99,25 +66,7 @@ export default class EventListPage {
     }
   }
 
-  async refresh(event: CustomEvent) {
-    await this.load(true);
-    await (event.target as HTMLIonRefresherElement).complete();
-  }
-
-  async remove(event: CalendarEvent, sliding: IonItemSliding) {
-    await sliding.close();
-    const confirmed = await this.ui.confirm({
-      header: 'events.delete.title',
-      message: 'events.delete.message',
-      params: { name: event.name },
-    });
-    if (!confirmed) return;
-    try {
-      await this.store.remove(event.id);
-      void this.categories.refresh();
-      await this.ui.toast('events.delete.done');
-    } catch (error) {
-      await this.ui.error(error);
-    }
+  remove(event: CalendarEvent) {
+    return confirmDelete(this.ui, 'events', event, () => this.store.remove(event.id));
   }
 }

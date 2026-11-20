@@ -1,34 +1,18 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { IonButtons } from '@ionic/angular/ion-buttons';
-import { IonContent } from '@ionic/angular/ion-content';
-import { IonFab } from '@ionic/angular/ion-fab';
-import { IonFabButton } from '@ionic/angular/ion-fab-button';
-import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
-import { IonItemOption } from '@ionic/angular/ion-item-option';
-import { IonItemOptions } from '@ionic/angular/ion-item-options';
-import { IonItemSliding } from '@ionic/angular/ion-item-sliding';
 import { IonLabel } from '@ionic/angular/ion-label';
-import { IonList } from '@ionic/angular/ion-list';
-import { IonMenuButton } from '@ionic/angular/ion-menu-button';
-import { IonRefresher } from '@ionic/angular/ion-refresher';
-import { IonRefresherContent } from '@ionic/angular/ion-refresher-content';
-import { IonRouterLink } from '@ionic/angular/ion-router-link';
-import { IonSearchbar } from '@ionic/angular/ion-searchbar';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
-import { IonSkeletonText } from '@ionic/angular/ion-skeleton-text';
-import { IonTitle } from '@ionic/angular/ion-title';
-import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Note } from '../../core/models';
 import { CategoriesStore, NotesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
-import { EmptyState } from '../../shared/empty-state';
+import { confirmDelete } from '../../shared/confirm-delete';
+import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { SwipeItem } from '../../shared/swipe-item';
 import { matchesSearch } from '../search';
 
 type Order = 'newest' | 'oldest' | 'updated' | 'name';
@@ -36,31 +20,14 @@ type Order = 'newest' | 'oldest' | 'updated' | 'name';
 @Component({
   selector: 'app-note-list',
   imports: [
-    IonButtons,
-    IonContent,
-    IonFab,
-    IonFabButton,
-    IonHeader,
     IonIcon,
     IonItem,
-    IonItemOption,
-    IonItemOptions,
-    IonItemSliding,
     IonLabel,
-    IonList,
-    IonMenuButton,
-    IonRefresher,
-    IonRefresherContent,
-    IonRouterLink,
-    IonSearchbar,
     IonSelect,
     IonSelectOption,
-    IonSkeletonText,
-    IonTitle,
-    IonToolbar,
-    EmptyState,
+    EntityList,
     LocalDatePipe,
-    RouterLink,
+    SwipeItem,
     TranslatePipe,
   ],
   templateUrl: './note-list.page.html',
@@ -94,6 +61,8 @@ export default class NoteListPage {
       });
   });
 
+  protected readonly refresh = () => this.load(true);
+
   constructor() {
     void this.load();
   }
@@ -106,25 +75,7 @@ export default class NoteListPage {
     }
   }
 
-  async refresh(event: CustomEvent) {
-    await this.load(true);
-    await (event.target as HTMLIonRefresherElement).complete();
-  }
-
-  async remove(note: Note, sliding: IonItemSliding) {
-    await sliding.close();
-    const confirmed = await this.ui.confirm({
-      header: 'notes.delete.title',
-      message: 'notes.delete.message',
-      params: { name: note.name },
-    });
-    if (!confirmed) return;
-    try {
-      await this.store.remove(note.id);
-      void this.categories.refresh();
-      await this.ui.toast('notes.delete.done');
-    } catch (error) {
-      await this.ui.error(error);
-    }
+  remove(note: Note) {
+    return confirmDelete(this.ui, 'notes', note, () => this.store.remove(note.id));
   }
 }

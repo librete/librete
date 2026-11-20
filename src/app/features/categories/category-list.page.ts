@@ -1,63 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { IonBadge } from '@ionic/angular/ion-badge';
-import { IonButtons } from '@ionic/angular/ion-buttons';
-import { IonContent } from '@ionic/angular/ion-content';
-import { IonFab } from '@ionic/angular/ion-fab';
-import { IonFabButton } from '@ionic/angular/ion-fab-button';
-import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
-import { IonItem } from '@ionic/angular/ion-item';
-import { IonItemOption } from '@ionic/angular/ion-item-option';
-import { IonItemOptions } from '@ionic/angular/ion-item-options';
-import { IonItemSliding } from '@ionic/angular/ion-item-sliding';
 import { IonLabel } from '@ionic/angular/ion-label';
-import { IonList } from '@ionic/angular/ion-list';
-import { IonMenuButton } from '@ionic/angular/ion-menu-button';
-import { IonRefresher } from '@ionic/angular/ion-refresher';
-import { IonRefresherContent } from '@ionic/angular/ion-refresher-content';
-import { IonRouterLink } from '@ionic/angular/ion-router-link';
-import { IonSearchbar } from '@ionic/angular/ion-searchbar';
-import { IonSkeletonText } from '@ionic/angular/ion-skeleton-text';
-import { IonTitle } from '@ionic/angular/ion-title';
-import { IonToolbar } from '@ionic/angular/ion-toolbar';
-import { TranslatePipe } from '@ngx-translate/core';
 
 import { Category } from '../../core/models';
 import { CategoriesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
-import { EmptyState } from '../../shared/empty-state';
+import { EntityList } from '../../shared/entity-list';
+import { SwipeItem } from '../../shared/swipe-item';
 import { matchesSearch } from '../search';
 import { confirmCategoryDelete } from './confirm-delete';
 
 @Component({
   selector: 'app-category-list',
-  imports: [
-    IonBadge,
-    IonButtons,
-    IonContent,
-    IonFab,
-    IonFabButton,
-    IonHeader,
-    IonIcon,
-    IonItem,
-    IonItemOption,
-    IonItemOptions,
-    IonItemSliding,
-    IonLabel,
-    IonList,
-    IonMenuButton,
-    IonRefresher,
-    IonRefresherContent,
-    IonRouterLink,
-    IonSearchbar,
-    IonSkeletonText,
-    IonTitle,
-    IonToolbar,
-    EmptyState,
-    RouterLink,
-    TranslatePipe,
-  ],
+  imports: [IonBadge, IonIcon, IonLabel, EntityList, SwipeItem],
   templateUrl: './category-list.page.html',
   styleUrl: '../list-page.scss',
 })
@@ -73,6 +29,8 @@ export default class CategoryListPage {
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
 
+  protected readonly refresh = () => this.load(true);
+
   constructor() {
     void this.load();
   }
@@ -85,13 +43,7 @@ export default class CategoryListPage {
     }
   }
 
-  async refresh(event: CustomEvent) {
-    await this.load(true);
-    await (event.target as HTMLIonRefresherElement).complete();
-  }
-
-  async remove(category: Category, sliding: IonItemSliding) {
-    await sliding.close();
+  async remove(category: Category) {
     if (!(await confirmCategoryDelete(this.ui, category))) return;
     try {
       await this.store.remove(category.id);

@@ -1,38 +1,22 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { IonBadge } from '@ionic/angular/ion-badge';
-import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonCheckbox } from '@ionic/angular/ion-checkbox';
-import { IonContent } from '@ionic/angular/ion-content';
-import { IonFab } from '@ionic/angular/ion-fab';
-import { IonFabButton } from '@ionic/angular/ion-fab-button';
-import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
-import { IonItemOption } from '@ionic/angular/ion-item-option';
-import { IonItemOptions } from '@ionic/angular/ion-item-options';
-import { IonItemSliding } from '@ionic/angular/ion-item-sliding';
 import { IonLabel } from '@ionic/angular/ion-label';
-import { IonList } from '@ionic/angular/ion-list';
-import { IonMenuButton } from '@ionic/angular/ion-menu-button';
-import { IonRefresher } from '@ionic/angular/ion-refresher';
-import { IonRefresherContent } from '@ionic/angular/ion-refresher-content';
-import { IonRouterLink } from '@ionic/angular/ion-router-link';
-import { IonSearchbar } from '@ionic/angular/ion-searchbar';
 import { IonSegment } from '@ionic/angular/ion-segment';
 import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
-import { IonSkeletonText } from '@ionic/angular/ion-skeleton-text';
-import { IonTitle } from '@ionic/angular/ion-title';
-import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Task } from '../../core/models';
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
-import { EmptyState } from '../../shared/empty-state';
+import { confirmDelete } from '../../shared/confirm-delete';
+import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { SwipeItem } from '../../shared/swipe-item';
 import { matchesSearch } from '../search';
 import { comparePriority, priorityColor, toggleTask } from './task-status';
 
@@ -43,34 +27,17 @@ type Order = 'newest' | 'oldest' | 'priority' | 'start' | 'name';
   selector: 'app-task-list',
   imports: [
     IonBadge,
-    IonButtons,
     IonCheckbox,
-    IonContent,
-    IonFab,
-    IonFabButton,
-    IonHeader,
     IonIcon,
     IonItem,
-    IonItemOption,
-    IonItemOptions,
-    IonItemSliding,
     IonLabel,
-    IonList,
-    IonMenuButton,
-    IonRefresher,
-    IonRefresherContent,
-    IonRouterLink,
-    IonSearchbar,
     IonSegment,
     IonSegmentButton,
     IonSelect,
     IonSelectOption,
-    IonSkeletonText,
-    IonTitle,
-    IonToolbar,
-    EmptyState,
+    EntityList,
     LocalDatePipe,
-    RouterLink,
+    SwipeItem,
     TranslatePipe,
   ],
   templateUrl: './task-list.page.html',
@@ -110,6 +77,8 @@ export default class TaskListPage {
       });
   });
 
+  protected readonly refresh = () => this.load(true);
+
   constructor() {
     void this.load();
   }
@@ -126,30 +95,12 @@ export default class TaskListPage {
     }
   }
 
-  async refresh(event: CustomEvent) {
-    await this.load(true);
-    await (event.target as HTMLIonRefresherElement).complete();
-  }
-
   toggle(task: Task, event: Event) {
     event.stopPropagation();
     void toggleTask(task, this.store, this.ui);
   }
 
-  async remove(task: Task, sliding: IonItemSliding) {
-    await sliding.close();
-    const confirmed = await this.ui.confirm({
-      header: 'tasks.delete.title',
-      message: 'tasks.delete.message',
-      params: { name: task.name },
-    });
-    if (!confirmed) return;
-    try {
-      await this.store.remove(task.id);
-      void this.categories.refresh();
-      await this.ui.toast('tasks.delete.done');
-    } catch (error) {
-      await this.ui.error(error);
-    }
+  remove(task: Task) {
+    return confirmDelete(this.ui, 'tasks', task, () => this.store.remove(task.id));
   }
 }

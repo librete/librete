@@ -1,80 +1,26 @@
-<ion-header>
-  <ion-toolbar color="primary">
-    <ion-buttons slot="start">
-      <ion-menu-button />
-    </ion-buttons>
-    <ion-title>{{ 'categories.list.title' | translate }}</ion-title>
-  </ion-toolbar>
-  <ion-toolbar>
-    <ion-searchbar
-      [placeholder]="'common.search' | translate"
-      [debounce]="150"
-      (ionInput)="search.set($any($event).detail.value ?? '')"
-    />
-  </ion-toolbar>
-</ion-header>
-
-<ion-content>
-  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
-    <ion-refresher-content />
-  </ion-refresher>
-
-  @if (!store.loaded()) {
-    <ion-list>
-      @for (i of [1, 2, 3]; track i) {
-        <ion-item
-          ><ion-label><ion-skeleton-text animated style="width: 60%" /></ion-label
-        ></ion-item>
-      }
-    </ion-list>
-  } @else if (categories().length === 0) {
-    <app-empty-state icon="apps-outline" message="categories.list.empty" />
-  } @else {
-    <ion-list>
-      @for (category of categories(); track category.id) {
-        <ion-item-sliding #sliding>
-          <ion-item [routerLink]="['/categories', category.id]" button>
-            <ion-icon slot="start" name="folder-outline" color="primary" aria-hidden="true" />
-            <ion-label>
-              <h2>{{ category.name }}</h2>
-              @if (category.description) {
-                <p>{{ category.description }}</p>
-              }
-            </ion-label>
-            <ion-badge slot="end" color="light">
-              {{ category.events_count + category.notes_count + category.tasks_count }}
-            </ion-badge>
-          </ion-item>
-          <ion-item-options side="end">
-            <ion-item-option
-              [routerLink]="['/categories', category.id, 'edit']"
-              (click)="sliding.close()"
-            >
-              <ion-icon
-                slot="icon-only"
-                name="create-outline"
-                [attr.aria-label]="'common.edit' | translate"
-              />
-            </ion-item-option>
-            <ion-item-option color="danger" (click)="remove(category, sliding)">
-              <ion-icon
-                slot="icon-only"
-                name="trash-outline"
-                [attr.aria-label]="'common.delete' | translate"
-              />
-            </ion-item-option>
-          </ion-item-options>
-        </ion-item-sliding>
-      }
-    </ion-list>
+<app-entity-list
+  title="categories.list.title"
+  createUrl="/categories/new"
+  createLabel="categories.create.title"
+  emptyIcon="apps-outline"
+  emptyMessage="categories.list.empty"
+  [loaded]="store.loaded()"
+  [empty]="categories().length === 0"
+  [refresh]="refresh"
+  (searchChange)="search.set($event)"
+>
+  @for (category of categories(); track category.id) {
+    <app-swipe-item [link]="['/categories', category.id]" (delete)="remove(category)">
+      <ion-icon slot="start" name="folder-outline" color="primary" aria-hidden="true" />
+      <ion-label>
+        <h2>{{ category.name }}</h2>
+        @if (category.description) {
+          <p>{{ category.description }}</p>
+        }
+      </ion-label>
+      <ion-badge slot="end" color="light">
+        {{ category.events_count + category.notes_count + category.tasks_count }}
+      </ion-badge>
+    </app-swipe-item>
   }
-
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button
-      routerLink="/categories/new"
-      [attr.aria-label]="'categories.create.title' | translate"
-    >
-      <ion-icon name="add" />
-    </ion-fab-button>
-  </ion-fab>
-</ion-content>
+</app-entity-list>
