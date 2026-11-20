@@ -23,6 +23,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { LanguageService } from './core/language.service';
+import { NativeService } from './core/native.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -39,8 +40,14 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const language = inject(LanguageService);
       const auth = inject(AuthService);
-      await language.init();
-      await auth.restore();
+      const native = inject(NativeService);
+      try {
+        await language.init();
+        await auth.restore();
+      } finally {
+        // The splash screen stays up until here (launchAutoHide: false).
+        await native.init();
+      }
     }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

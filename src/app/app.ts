@@ -1,4 +1,4 @@
-import { Component, effect, inject, untracked } from '@angular/core';
+import { Component, effect, inject, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp } from '@ionic/angular/ion-app';
 import { IonContent } from '@ionic/angular/ion-content';
@@ -19,6 +19,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from './core/auth.service';
+import { NativeService } from './core/native.service';
 import { NetworkService } from './core/network.service';
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './core/stores';
 import { registerIcons } from './icons';
@@ -71,7 +72,10 @@ export class App {
     { title: 'menu.settings', url: '/settings', icon: 'settings-outline' },
   ];
 
+  private readonly outlet = viewChild.required(IonRouterOutlet);
+
   constructor() {
+    inject(NativeService).handleBackButton(() => this.outlet().canGoBack());
     // Back online: refresh whatever was loaded while the data may have been stale.
     let wasOnline = this.network.online();
     effect(() => {

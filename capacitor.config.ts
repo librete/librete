@@ -18,7 +18,10 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1000,
+      // Hidden by the app once it has started (NativeService.init), with a 3 s safety net.
+      launchAutoHide: true,
+      launchShowDuration: 3000,
+      launchFadeOutDuration: 200,
       backgroundColor: '#2f5977',
       showSpinner: false,
     },
