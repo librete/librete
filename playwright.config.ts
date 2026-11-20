@@ -9,6 +9,8 @@ import { resolve } from 'node:path';
 const apiDir = resolve(process.env['E2E_API_DIR'] ?? '../librete-api');
 export const mailDir = resolve('e2e/.mail');
 const database = resolve('e2e/.e2e.sqlite3');
+/** Set to test an existing deployment: only the @smoke tests run and no servers start. */
+const deployment = process.env['E2E_BASE_URL'];
 
 export default defineConfig({
   testDir: './e2e',
@@ -16,8 +18,15 @@ export default defineConfig({
   workers: 1,
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
+  grep: deployment ? /@smoke/ : undefined,
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL: deployment ?? 'http://localhost:4200',
+    // A local Caddy uses its own CA. Chromium refuses service workers with untrusted
+    // certificates unless certificate errors are ignored at launch.
+    ignoreHTTPSErrors: !!deployment?.startsWith('https://localhost'),
+    launchOptions: deployment?.startsWith('https://localhost')
+      ? { args: ['--ignore-certificate-errors'] }
+      : undefined,
     trace: 'off',
     locale: 'en-GB',
   },
@@ -25,31 +34,33 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: [
-    {
-      command:
-        `rm -rf "${mailDir}" "${database}" && mkdir -p "${mailDir}" && ` +
-        `cd "${apiDir}" && uv run python manage.py migrate -v0 && ` +
-        'uv run python manage.py runserver 127.0.0.1:8000 --noreload',
-      url: 'http://127.0.0.1:8000/api/health/',
-      reuseExistingServer: false,
-      timeout: 120_000,
-      env: {
-        PATH: `${process.env['HOME']}/.local/bin:${process.env['PATH']}`,
-        DEBUG: '1',
-        DATABASE_URL: `sqlite:///${database}`,
-        EMAIL_URL: `filemail:///${mailDir}`,
-        ACCOUNT_EMAIL_VERIFICATION: 'mandatory',
-        THROTTLE_ANON: '10000/minute',
-        THROTTLE_USER: '10000/minute',
-        CORS_ALLOWED_ORIGINS: 'http://localhost:4200',
-      },
-    },
-    {
-      command: 'npx ng serve --port 4200',
-      url: 'http://localhost:4200',
-      reuseExistingServer: !process.env['CI'],
-      timeout: 180_000,
-    },
-  ],
+  webServer: deployment
+    ? undefined
+    : [
+        {
+          command:
+            `rm -rf "${mailDir}" "${database}" && mkdir -p "${mailDir}" && ` +
+            `cd "${apiDir}" && uv run python manage.py migrate -v0 && ` +
+            'uv run python manage.py runserver 127.0.0.1:8000 --noreload',
+          url: 'http://127.0.0.1:8000/api/health/',
+          reuseExistingServer: false,
+          timeout: 120_000,
+          env: {
+            PATH: `${process.env['HOME']}/.local/bin:${process.env['PATH']}`,
+            DEBUG: '1',
+            DATABASE_URL: `sqlite:///${database}`,
+            EMAIL_URL: `filemail:///${mailDir}`,
+            ACCOUNT_EMAIL_VERIFICATION: 'mandatory',
+            THROTTLE_ANON: '10000/minute',
+            THROTTLE_USER: '10000/minute',
+            CORS_ALLOWED_ORIGINS: 'http://localhost:4200',
+          },
+        },
+        {
+          command: 'npx ng serve --port 4200',
+          url: 'http://localhost:4200',
+          reuseExistingServer: !process.env['CI'],
+          timeout: 180_000,
+        },
+      ],
 });

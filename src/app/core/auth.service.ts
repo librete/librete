@@ -171,5 +171,24 @@ export class AuthService {
     this._user.set(null);
     this.pendingToken = null;
     await this.storage.clear();
+    await clearApiCache();
+  }
+}
+
+/**
+ * Deletes the service worker's cached API responses (see `ngsw-config.json`), so the next
+ * user of this device cannot see them offline.
+ */
+async function clearApiCache(): Promise<void> {
+  if (typeof caches === 'undefined') {
+    return;
+  }
+  try {
+    const names = await caches.keys();
+    await Promise.all(
+      names.filter((name) => name.includes(':data:')).map((name) => caches.delete(name)),
+    );
+  } catch {
+    // Cache storage is not available (e.g. private browsing).
   }
 }

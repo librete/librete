@@ -8,11 +8,11 @@
       "resources": {
         "files": [
           "/favicon.ico",
-          "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "/i18n/*.json"
         ]
       }
     },
@@ -24,5 +24,18 @@
         "files": ["/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
       }
     }
-  ]
+  ],
+  "dataGroups": [
+    {
+      "name": "api",
+      "urls": ["/api/**"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "timeout": "8s",
+        "maxSize": 500,
+        "maxAge": "14d"
+      }
+    }
+  ],
+  "navigationUrls": ["/**", "!/**/*.*", "!/api/**", "!/_allauth/**", "!/admin/**", "!/static/**"]
 }

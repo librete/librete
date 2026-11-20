@@ -26,7 +26,7 @@ export class LanguageService {
   readonly current = this._current.asReadonly();
 
   async init(): Promise<void> {
-    const { value } = await Preferences.get({ key: KEY });
+    const { value } = await Preferences.get({ key: KEY }).catch(() => ({ value: null }));
     const browser = this.document.defaultView?.navigator.language?.slice(0, 2);
     const language = isLanguage(value) ? value : isLanguage(browser) ? browser : 'en';
     await this.apply(language);
@@ -41,6 +41,11 @@ export class LanguageService {
   private async apply(language: Language): Promise<void> {
     this._current.set(language);
     this.document.documentElement.lang = language;
-    await firstValueFrom(this.translate.use(language));
+    try {
+      await firstValueFrom(this.translate.use(language));
+    } catch {
+      // Translations could not be loaded (e.g. offline without a cached copy); the app
+      // still starts and retries on the next language change.
+    }
   }
 }
