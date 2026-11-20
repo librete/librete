@@ -77,12 +77,18 @@ test.describe('@smoke', () => {
     await page.context().setOffline(false);
   });
 
-  test('push reminders are shown and open the event', async ({ page, context, browserName }) => {
+  test('push reminders in the API format are shown', async ({
+    page,
+    context,
+    browserName,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Chromium does not display notifications in mobile emulation');
     test.skip(!process.env['E2E_BASE_URL'], 'needs a production build with the service worker');
     test.skip(browserName !== 'chromium', 'uses the Chrome DevTools Protocol');
     test.setTimeout(90_000);
-    await context.grantPermissions(['notifications']);
     await page.goto('/');
+    await context.grantPermissions(['notifications'], { origin: new URL(page.url()).origin });
     await waitForOfflineReady(page);
 
     // Deliver a push message in the exact format the API sends (send_reminders).

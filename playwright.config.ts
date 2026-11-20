@@ -27,6 +27,9 @@ export default defineConfig({
     launchOptions: deployment?.startsWith('https://localhost')
       ? { args: ['--ignore-certificate-errors'] }
       : undefined,
+    // Deployment checks use full Chromium (new headless mode): the default headless shell
+    // does not display notifications, which the push test needs.
+    channel: deployment ? 'chromium' : undefined,
     trace: 'off',
     locale: 'en-GB',
   },
