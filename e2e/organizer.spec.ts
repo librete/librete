@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { fill, navigate, signUp } from './helpers';
+import { API_URL, fill, navigate, sessionToken, signUp } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await signUp(page);
@@ -157,4 +157,34 @@ test('offline: banner, cached data, no error toasts, refresh when back online', 
 
   await context.setOffline(false);
   await expect(banner).toHaveCount(0);
+});
+
+test('notes load page by page and search on the server', async ({ page }) => {
+  const headers = { 'X-Session-Token': await sessionToken(page) };
+  const categories = await (
+    await page.request.get(`${API_URL}/api/categories/`, { headers })
+  ).json();
+  const category = categories.results[0].id;
+  for (let i = 1; i <= 30; i++) {
+    const name = `Bulk note ${String(i).padStart(2, '0')}`;
+    const response = await page.request.post(`${API_URL}/api/notes/`, {
+      headers,
+      data: { name, category, text: `text ${i}` },
+    });
+    expect(response.ok()).toBe(true);
+  }
+
+  await navigate(page, 'Notes');
+  const items = page.locator('app-note-list app-swipe-item');
+  await expect(items).toHaveCount(25);
+  await expect(items.first()).toContainText('Bulk note 30'); // newest first
+
+  await page
+    .locator('app-note-list ion-content')
+    .evaluate((content: HTMLIonContentElement) => content.scrollToBottom(0));
+  await expect(items).toHaveCount(30);
+
+  await page.locator('app-note-list ion-searchbar input').fill('Bulk note 07');
+  await expect(items).toHaveCount(1);
+  await expect(items).toContainText('Bulk note 07');
 });

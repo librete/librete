@@ -4,12 +4,14 @@
   createLabel="events.create.title"
   emptyIcon="calendar-outline"
   [emptyMessage]="'events.list.empty.' + when()"
-  [loaded]="store.loaded()"
-  [empty]="events().length === 0"
+  [loaded]="query.loaded()"
+  [empty]="query.empty()"
+  [hasMore]="query.hasMore()"
   [refresh]="refresh"
-  (searchChange)="search.set($event)"
+  [loadMore]="loadMore"
+  (searchChange)="setSearch($event)"
 >
-  <ion-segment toolbar [value]="when()" (ionChange)="when.set($any($event).detail.value)">
+  <ion-segment toolbar [value]="when()" (ionChange)="setWhen($any($event).detail.value)">
     <ion-segment-button value="upcoming">
       <ion-label>{{ 'events.list.upcoming' | translate }}</ion-label>
     </ion-segment-button>
@@ -18,7 +20,7 @@
     </ion-segment-button>
   </ion-segment>
 
-  @for (event of events(); track event.id) {
+  @for (event of query.items(); track event.id) {
     <app-swipe-item [link]="['/events', event.id]" (delete)="remove(event)">
       <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
       <ion-label>

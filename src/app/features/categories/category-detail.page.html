@@ -30,7 +30,7 @@
             {{ 'common.add' | translate }}
           </ion-button>
         </ion-list-header>
-        @for (event of events(); track event.id) {
+        @for (event of events.items(); track event.id) {
           <ion-item [routerLink]="['/events', event.id]" button>
             <ion-icon slot="start" name="calendar-outline" aria-hidden="true" />
             <ion-label>{{ event.name }}</ion-label>
@@ -48,7 +48,7 @@
             {{ 'common.add' | translate }}
           </ion-button>
         </ion-list-header>
-        @for (note of notes(); track note.id) {
+        @for (note of notes.items(); track note.id) {
           <ion-item [routerLink]="['/notes', note.id]" button>
             <ion-icon slot="start" name="document-text-outline" aria-hidden="true" />
             <ion-label>{{ note.name }}</ion-label>

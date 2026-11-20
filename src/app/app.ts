@@ -89,6 +89,7 @@ export class App {
       if (store.loaded()) {
         store.load(true).catch(() => undefined);
       }
+      store.reloadQueries().catch(() => undefined);
     }
   }
 

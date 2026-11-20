@@ -66,3 +66,18 @@ export async function navigate(page: Page, name: string) {
   });
   await page.locator('ion-menu ion-item', { hasText: name }).first().click();
 }
+
+export const API_URL = 'http://127.0.0.1:8000';
+
+/** The signed-in user's session token, read from the app's storage. */
+export async function sessionToken(page: Page): Promise<string> {
+  const raw = await page.evaluate(
+    () => Object.entries(localStorage).find(([key]) => key.includes('session_token'))?.[1] ?? '',
+  );
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'string' ? parsed : raw;
+  } catch {
+    return raw;
+  }
+}

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonSegment } from '@ionic/angular/ion-segment';
@@ -6,13 +6,23 @@ import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CalendarEvent } from '../../core/models';
+import { QueryParams } from '../../core/paged-query';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SwipeItem } from '../../shared/swipe-item';
-import { matchesSearch } from '../search';
+
+type When = 'upcoming' | 'past';
+
+/** Server-side filter and order for upcoming (ongoing or future) and past events. */
+export function eventParams(when: When, search = '', now = new Date()): QueryParams {
+  const iso = now.toISOString();
+  return when === 'upcoming'
+    ? { end_date__gte: iso, end_date__lte: null, ordering: 'start_date', search }
+    : { end_date__gte: null, end_date__lte: iso, ordering: '-start_date', search };
+}
 
 @Component({
   selector: 'app-event-list',
@@ -30,29 +40,21 @@ import { matchesSearch } from '../search';
   styleUrl: '../list-page.scss',
 })
 export default class EventListPage {
-  protected readonly store = inject(EventsStore);
+  private readonly store = inject(EventsStore);
   protected readonly categories = inject(CategoriesStore);
   private readonly ui = inject(UiService);
 
-  protected readonly when = signal<'upcoming' | 'past'>('upcoming');
-  protected readonly search = signal('');
-
-  protected readonly events = computed(() => {
-    const now = Date.now();
-    const upcoming = this.when() === 'upcoming';
-    return this.store
-      .items()
-      .filter((event) => new Date(event.end_date).getTime() >= now === upcoming)
-      .filter((event) =>
-        matchesSearch(this.search(), event.name, event.location, event.description),
-      )
-      .sort((a, b) => {
-        const diff = new Date(a.start_date).getTime() - new Date(b.start_date).getTime();
-        return upcoming ? diff : -diff;
-      });
-  });
+  protected readonly when = signal<When>('upcoming');
+  private search = '';
+  protected readonly query = this.store.watchQuery(eventParams('upcoming'), 25, (event) =>
+    this.when() === 'upcoming'
+      ? new Date(event.end_date) >= new Date()
+      : new Date(event.end_date) < new Date(),
+  );
 
   protected readonly refresh = () => this.load(true);
+  protected readonly loadMore = () =>
+    this.query.loadMore().catch((error) => this.ui.loadError(error));
 
   constructor() {
     void this.load();
@@ -60,10 +62,23 @@ export default class EventListPage {
 
   async load(force = false) {
     try {
-      await Promise.all([this.store.load(force), this.categories.load(force)]);
+      await Promise.all([
+        this.query.setParams(eventParams(this.when(), this.search)),
+        this.categories.load(force),
+      ]);
     } catch (error) {
       await this.ui.loadError(error);
     }
+  }
+
+  setWhen(when: When) {
+    this.when.set(when);
+    void this.load();
+  }
+
+  setSearch(search: string) {
+    this.search = search;
+    void this.load();
   }
 
   remove(event: CalendarEvent) {

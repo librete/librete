@@ -55,7 +55,7 @@
       </ion-card-header>
       <ion-card-content>
         <ion-list lines="none">
-          @for (event of upcomingEvents(); track event.id) {
+          @for (event of upcomingEvents.items(); track event.id) {
             <ion-item [routerLink]="['/events', event.id]" button>
               <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
               <ion-label>{{ event.name }}</ion-label>

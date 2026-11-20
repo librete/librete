@@ -56,12 +56,8 @@ export default class CategoryDetailPage {
   readonly id = input.required<string>();
 
   protected readonly category = computed(() => this.store.byId().get(Number(this.id())));
-  protected readonly events = computed(() =>
-    this.eventsStore.items().filter((event) => event.category === Number(this.id())),
-  );
-  protected readonly notes = computed(() =>
-    this.notesStore.items().filter((note) => note.category === Number(this.id())),
-  );
+  protected readonly events = this.eventsStore.watchQuery({ ordering: '-start_date' }, 20);
+  protected readonly notes = this.notesStore.watchQuery({ ordering: '-created_at' }, 20);
   protected readonly tasks = computed(() =>
     this.tasksStore.items().filter((task) => task.category === Number(this.id())),
   );
@@ -71,11 +67,15 @@ export default class CategoryDetailPage {
       const id = Number(this.id());
       void Promise.all([
         this.store.get(id),
-        this.eventsStore.load(),
-        this.notesStore.load(),
+        this.events.setParams({ category: id }),
+        this.notes.setParams({ category: id }),
         this.tasksStore.load(),
       ]).catch((error) => this.ui.loadError(error));
     });
+  }
+
+  showMore(query: { loadMore(): Promise<void> }) {
+    query.loadMore().catch((error) => this.ui.loadError(error));
   }
 
   async remove() {

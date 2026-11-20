@@ -31,7 +31,8 @@
       "name": "Name",
       "category": "Category",
       "description": "Description"
-    }
+    },
+    "showMore": "Show more"
   },
   "errors": {
     "network": "Cannot reach the server. Check your internet connection.",

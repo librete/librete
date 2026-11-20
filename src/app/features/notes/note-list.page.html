@@ -4,17 +4,19 @@
   createLabel="notes.create.title"
   emptyIcon="document-text-outline"
   emptyMessage="notes.list.empty"
-  [loaded]="store.loaded()"
-  [empty]="notes().length === 0"
+  [loaded]="query.loaded()"
+  [empty]="query.empty()"
+  [hasMore]="query.hasMore()"
   [refresh]="refresh"
-  (searchChange)="search.set($event)"
+  [loadMore]="loadMore"
+  (searchChange)="setSearch($event)"
 >
   <ion-item list-header lines="none">
     <ion-select
       interface="popover"
       [label]="'common.sortBy' | translate"
       [value]="order()"
-      (ionChange)="order.set($any($event).detail.value)"
+      (ionChange)="setOrder($any($event).detail.value)"
     >
       <ion-select-option value="newest">{{ 'common.order.newest' | translate }}</ion-select-option>
       <ion-select-option value="oldest">{{ 'common.order.oldest' | translate }}</ion-select-option>
@@ -25,7 +27,7 @@
     </ion-select>
   </ion-item>
 
-  @for (note of notes(); track note.id) {
+  @for (note of query.items(); track note.id) {
     <app-swipe-item [link]="['/notes', note.id]" (delete)="remove(note)">
       <ion-icon slot="start" name="document-text-outline" color="primary" aria-hidden="true" />
       <ion-label>

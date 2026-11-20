@@ -35,10 +35,15 @@ src/app/
     auth.service.ts   allauth headless flows, session token, user signal
     auth.interceptor.ts  prefixes API origin for '/api/…' and '/_allauth/…', adds
                       X-Session-Token + Accept-Language, ends session on API 401
-    resource-store.ts generic signal store for one REST collection (loads all pages)
-    stores.ts         Events/Notes/Tasks/Categories stores (cascade handling)
+    resource-store.ts generic signal store for one REST collection: `load()` fetches all
+                      pages (categories, tasks), `watchQuery(params)` returns a server-side
+                      filtered/sorted PagedQuery (events, notes) kept in sync with local edits
+    paged-query.ts    PagedQuery: items/hasMore/loadMore/setParams, stale-response guard
+    stores.ts         Events/Notes/Tasks/Categories stores (cascades, local category counts)
+    network.service.ts  online signal (offline banner, quiet load errors, reload on reconnect)
     language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
-  shared/             FormError, EmptyState, ActivityChart, LocalDatePipe, dates, validators
+  shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
+                      EmptyState, ActivityChart, LocalDatePipe, dates, validators
   features/           auth, home, events, notes, tasks, categories, settings
                       (<entity>-list/-detail/-form.page.ts; form handles create + edit)
 public/i18n/          en.json, bg.json (must have identical keys)
@@ -57,8 +62,12 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 - Icons must be registered in `src/app/icons.ts` (standalone Ionic doesn't load by name).
 - API field names are used as form control names, so `applyServerErrors(form, error)` maps
   DRF/allauth errors onto controls automatically.
-- Use `ResourceStore` methods (immutable signal updates); call `categories.refresh()` after
-  creating/deleting items so category counts stay right.
+- Events and notes can grow without bound: list them with `store.watchQuery(...)` (server-side
+  search/filter/ordering, infinite scroll via `EntityList`), never `store.load()` +
+  `items()`. Categories and tasks are small and fully loaded.
+- Mutate only through store methods (`create/update/remove`): they update category counts and
+  every active query. Use `ui.loadError` for failed loads (silent offline) and `ui.error`
+  for failed saves.
 - Dates: forms use `<ion-input type="datetime-local">`; convert with `toLocalInput` /
   `fromLocalInput` (`shared/dates.ts`). Display with the `localDate` pipe.
 - Every user-visible string goes through translate; add keys to **both** JSON files and run

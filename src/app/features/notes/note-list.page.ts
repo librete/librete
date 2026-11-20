@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
@@ -13,9 +13,15 @@ import { confirmDelete } from '../../shared/confirm-delete';
 import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SwipeItem } from '../../shared/swipe-item';
-import { matchesSearch } from '../search';
 
 type Order = 'newest' | 'oldest' | 'updated' | 'name';
+
+export const NOTE_ORDERING: Record<Order, string> = {
+  newest: '-created_at',
+  oldest: 'created_at',
+  updated: '-updated_at',
+  name: 'name',
+};
 
 @Component({
   selector: 'app-note-list',
@@ -34,34 +40,17 @@ type Order = 'newest' | 'oldest' | 'updated' | 'name';
   styleUrl: '../list-page.scss',
 })
 export default class NoteListPage {
-  protected readonly store = inject(NotesStore);
+  private readonly store = inject(NotesStore);
   protected readonly categories = inject(CategoriesStore);
   private readonly ui = inject(UiService);
 
-  protected readonly search = signal('');
   protected readonly order = signal<Order>('newest');
-
-  protected readonly notes = computed(() => {
-    const order = this.order();
-    const time = (value: string) => new Date(value).getTime();
-    return this.store
-      .items()
-      .filter((note) => matchesSearch(this.search(), note.name, note.text))
-      .sort((a, b) => {
-        switch (order) {
-          case 'oldest':
-            return time(a.created_at) - time(b.created_at);
-          case 'updated':
-            return time(b.updated_at) - time(a.updated_at);
-          case 'name':
-            return a.name.localeCompare(b.name);
-          default:
-            return time(b.created_at) - time(a.created_at);
-        }
-      });
-  });
+  private search = '';
+  protected readonly query = this.store.watchQuery({ ordering: NOTE_ORDERING.newest });
 
   protected readonly refresh = () => this.load(true);
+  protected readonly loadMore = () =>
+    this.query.loadMore().catch((error) => this.ui.loadError(error));
 
   constructor() {
     void this.load();
@@ -69,10 +58,23 @@ export default class NoteListPage {
 
   async load(force = false) {
     try {
-      await Promise.all([this.store.load(force), this.categories.load(force)]);
+      await Promise.all([
+        this.query.setParams({ ordering: NOTE_ORDERING[this.order()], search: this.search }),
+        this.categories.load(force),
+      ]);
     } catch (error) {
       await this.ui.loadError(error);
     }
+  }
+
+  setOrder(order: Order) {
+    this.order.set(order);
+    void this.load();
+  }
+
+  setSearch(search: string) {
+    this.search = search;
+    void this.load();
   }
 
   remove(note: Note) {

@@ -30,6 +30,7 @@ import { StatsService } from '../../core/stats.service';
 import { EventsStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { ActivityChart, ChartSeries } from '../../shared/activity-chart';
+import { eventParams } from '../events/event-list.page';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 
 @Component({
@@ -75,14 +76,12 @@ export default class HomePage {
 
   protected readonly stats = signal<Stats | null>(null);
 
-  protected readonly upcomingEvents = computed(() => {
-    const now = Date.now();
-    return this.events
-      .items()
-      .filter((event) => new Date(event.end_date).getTime() >= now)
-      .sort((a, b) => a.start_date.localeCompare(b.start_date))
-      .slice(0, 5);
-  });
+  /** The next five ongoing or future events, from the server. */
+  protected readonly upcomingEvents = this.events.watchQuery(
+    eventParams('upcoming'),
+    5,
+    (event) => new Date(event.end_date) >= new Date(),
+  );
 
   protected readonly openTasks = computed(() =>
     this.tasks
@@ -123,7 +122,7 @@ export default class HomePage {
     try {
       const [stats] = await Promise.all([
         this.statsService.get(),
-        this.events.load(force),
+        this.upcomingEvents.setParams(eventParams('upcoming')),
         this.tasks.load(force),
       ]);
       this.stats.set(stats);
