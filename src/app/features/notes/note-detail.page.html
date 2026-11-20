@@ -31,7 +31,15 @@
           <ion-label>{{ category.name }}</ion-label>
         </ion-chip>
       }
-      <p class="description">{{ note.text }}</p>
+      @if (progress(); as progress) {
+        <p class="progress">{{ 'markdown.progress' | translate: progress }}</p>
+      }
+      <app-markdown
+        class="description"
+        style="white-space: normal"
+        [text]="note.text"
+        (taskToggle)="toggleTask($event)"
+      />
 
       <p class="timestamps">
         {{ 'common.created' | translate: { date: (note.created_at | localDate) } }}<br />

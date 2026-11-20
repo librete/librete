@@ -41,14 +41,55 @@
     </ion-select>
     <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
 
+    <div class="editor-bar">
+      <ion-segment class="mode" [value]="mode()" (ionChange)="mode.set($any($event).detail.value)">
+        <ion-segment-button value="edit">
+          <ion-label>{{ 'markdown.edit' | translate }}</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="preview">
+          <ion-label>{{ 'markdown.preview' | translate }}</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+      @if (mode() === 'edit') {
+        <div class="toolbar" role="toolbar" [attr.aria-label]="'markdown.toolbar' | translate">
+          @for (tool of tools; track tool.format) {
+            <ion-button
+              fill="clear"
+              size="small"
+              [attr.aria-label]="tool.label | translate"
+              [title]="tool.label | translate"
+              (mousedown)="$event.preventDefault()"
+              (click)="format(tool.format)"
+            >
+              @if (tool.icon) {
+                <ion-icon slot="icon-only" [name]="tool.icon" />
+              } @else {
+                <span class="glyph" [class]="tool.format" aria-hidden="true">{{ tool.glyph }}</span>
+              }
+            </ion-button>
+          }
+        </div>
+      }
+    </div>
+
     <ion-textarea
       formControlName="text"
       fill="outline"
       labelPlacement="floating"
+      [hidden]="mode() === 'preview'"
       [autoGrow]="true"
       [rows]="8"
       [label]="'notes.fields.text' | translate"
     />
+    @if (mode() === 'preview') {
+      <div class="preview">
+        @if (form.controls.text.value.trim()) {
+          <app-markdown [text]="form.controls.text.value" [interactive]="false" />
+        } @else {
+          <ion-text color="medium">{{ 'markdown.nothingToPreview' | translate }}</ion-text>
+        }
+      </div>
+    }
     <app-form-error [control]="form.controls.text" [submitted]="submitted()" />
 
     <ion-button type="submit" expand="block" [disabled]="busy()">

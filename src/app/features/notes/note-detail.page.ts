@@ -17,6 +17,8 @@ import { CategoriesStore, NotesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { taskProgress, toggleTask } from '../../shared/markdown/markdown';
+import { MarkdownView } from '../../shared/markdown/markdown-view';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 
 @Component({
@@ -34,6 +36,7 @@ import { SyncMarkerNote } from '../../shared/sync-marker-note';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    MarkdownView,
     SyncMarkerNote,
     RouterLink,
     TranslatePipe,
@@ -56,6 +59,13 @@ export default class NoteDetailPage {
     return note ? this.categories.byId().get(note.category) : undefined;
   });
 
+  /** "2 of 5 done" for notes with a checklist. */
+  protected readonly progress = computed(() => {
+    const note = this.note();
+    const progress = note ? taskProgress(note.text) : null;
+    return progress?.total ? progress : null;
+  });
+
   constructor() {
     effect(() => {
       const id = Number(this.id());
@@ -64,6 +74,17 @@ export default class NoteDetailPage {
         this.ui.loadError(error),
       );
     });
+  }
+
+  /** Ticks or unticks a checklist item: rewrites only its line (works offline). */
+  async toggleTask(index: number) {
+    const note = this.note();
+    if (!note) return;
+    try {
+      await this.store.update(note.id, { text: toggleTask(note.text, index) });
+    } catch (error) {
+      await this.ui.error(error);
+    }
   }
 
   async remove() {

@@ -28,6 +28,16 @@
       }}</ion-select-option>
       <ion-select-option value="name">{{ 'common.order.name' | translate }}</ion-select-option>
     </ion-select>
+    <ion-button
+      slot="end"
+      fill="clear"
+      size="small"
+      routerLink="/notes/new"
+      [queryParams]="{ checklist: 1 }"
+    >
+      <ion-icon slot="start" name="checkbox-outline" aria-hidden="true" />
+      {{ 'markdown.newChecklist' | translate }}
+    </ion-button>
   </ion-item>
 
   @for (note of query.items(); track note.id) {

@@ -1,7 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { IonButton } from '@ionic/angular/ion-button';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
+import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -29,14 +32,17 @@ export const NOTE_ORDERING: Record<Order, string> = {
 @Component({
   selector: 'app-note-list',
   imports: [
+    IonButton,
     IonIcon,
     IonItem,
     IonLabel,
+    IonRouterLink,
     IonSelect,
     IonSelectOption,
     EntityList,
     LocalDatePipe,
     QuickAdd,
+    RouterLink,
     SwipeItem,
     TranslatePipe,
   ],
