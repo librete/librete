@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 
 import { AUTH_PATH } from './api';
 import { Language, User } from './models';
@@ -38,6 +38,8 @@ export class AuthService {
   readonly token = this._token.asReadonly();
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => this._token() !== null);
+  /** Emits after the session ended (sign-out, expiry, account deletion). */
+  readonly signedOut = new Subject<void>();
 
   /** Restores the session saved on the device, if it is still valid. */
   async restore(): Promise<void> {
@@ -172,6 +174,7 @@ export class AuthService {
     this.pendingToken = null;
     await this.storage.clear();
     await clearApiCache();
+    this.signedOut.next();
   }
 }
 

@@ -47,7 +47,12 @@
   @if (!network.online()) {
     <div class="offline-banner" role="status">
       <ion-icon name="cloud-offline-outline" aria-hidden="true" />
-      {{ 'offline.banner' | translate }}
+      <span>
+        {{ 'offline.banner' | translate }}
+        @if (outbox.count(); as count) {
+          <br />{{ 'offline.pending' | translate: { count } }}
+        }
+      </span>
     </div>
   }
 </ion-app>

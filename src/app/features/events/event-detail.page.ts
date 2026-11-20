@@ -51,7 +51,7 @@ export default class EventDetailPage {
   /** Route parameter. */
   readonly id = input.required<string>();
 
-  protected readonly event = computed(() => this.store.byId().get(Number(this.id())));
+  protected readonly event = computed(() => this.store.find(Number(this.id())));
   protected readonly category = computed(() => {
     const event = this.event();
     return event ? this.categories.byId().get(event.category) : undefined;

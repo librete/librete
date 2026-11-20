@@ -41,6 +41,9 @@ src/app/
     paged-query.ts    PagedQuery: items/hasMore/loadMore/setParams, stale-response guard
     stores.ts         Events/Notes/Tasks/Categories stores (cascades, local category counts)
     network.service.ts  online signal (offline banner, quiet load errors, reload on reconnect)
+    outbox.service.ts offline queue: changes made offline (or while a backlog exists) are
+                      applied locally with temporary negative ids, persisted per user in
+                      Preferences and sent in order on reconnect (ids and references remapped)
     language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
   shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
                       EmptyState, ActivityChart, LocalDatePipe, dates, validators
@@ -65,8 +68,10 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 - Events and notes can grow without bound: list them with `store.watchQuery(...)` (server-side
   search/filter/ordering, infinite scroll via `EntityList`), never `store.load()` +
   `items()`. Categories and tasks are small and fully loaded.
-- Mutate only through store methods (`create/update/remove`): they update category counts and
-  every active query. Use `ui.loadError` for failed loads (silent offline) and `ui.error`
+- Mutate only through store methods (`create/update/remove`): they update category counts,
+  every active query and, offline, the outbox. Items created offline have **negative ids**
+  until synced; look items up with `store.find(id)` (resolves synced temporary ids), and
+  never send a negative id to the API yourself. Use `ui.saved()` for the save toast. Use `ui.loadError` for failed loads (silent offline) and `ui.error`
   for failed saves.
 - Dates: forms use `<ion-input type="datetime-local">`; convert with `toLocalInput` /
   `fromLocalInput` (`shared/dates.ts`). Display with the `localDate` pipe.
@@ -79,6 +84,9 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   menu is a hidden drawer — scope to `getByRole('main')`, use `navigate()` helper.
 
 ## Gotchas
+- Code that runs on page open must tolerate failed loads while offline (fall back to cached
+  data) — e.g. forms load categories with `.catch(ui.loadError)` before applying
+  `?category=`.
 - ion-button with `routerLink` renders as a **link** (role `link`), not a button.
 - Service worker: registers 3 s after start; offline readiness needs one more load and a
   finished precache (see `waitForOfflineReady` in `e2e/smoke.spec.ts`). Chrome refuses

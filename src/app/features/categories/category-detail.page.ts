@@ -17,6 +17,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from '../../core/stores';
+import { OutboxService, isTemporaryId } from '../../core/outbox.service';
 import { UiService } from '../../core/ui.service';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { confirmCategoryDelete } from './confirm-delete';
@@ -51,24 +52,28 @@ export default class CategoryDetailPage {
   private readonly notesStore = inject(NotesStore);
   private readonly tasksStore = inject(TasksStore);
   private readonly router = inject(Router);
+  private readonly outbox = inject(OutboxService);
   private readonly ui = inject(UiService);
 
   readonly id = input.required<string>();
 
-  protected readonly category = computed(() => this.store.byId().get(Number(this.id())));
+  protected readonly category = computed(() => this.store.find(Number(this.id())));
   protected readonly events = this.eventsStore.watchQuery({ ordering: '-start_date' }, 20);
   protected readonly notes = this.notesStore.watchQuery({ ordering: '-created_at' }, 20);
-  protected readonly tasks = computed(() =>
-    this.tasksStore.items().filter((task) => task.category === Number(this.id())),
-  );
+  protected readonly tasks = computed(() => {
+    const id = this.category()?.id;
+    return this.tasksStore.items().filter((task) => id !== undefined && task.category === id);
+  });
 
   constructor() {
     effect(() => {
-      const id = Number(this.id());
+      const id = this.outbox.resolve(Number(this.id()));
+      // A category created offline has no items on the server yet.
+      const local = isTemporaryId(id);
       void Promise.all([
         this.store.get(id),
-        this.events.setParams({ category: id }),
-        this.notes.setParams({ category: id }),
+        local ? undefined : this.events.setParams({ category: id }),
+        local ? undefined : this.notes.setParams({ category: id }),
         this.tasksStore.load(),
       ]).catch((error) => this.ui.loadError(error));
     });

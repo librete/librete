@@ -64,7 +64,8 @@ export default class NoteFormPage implements OnInit {
 
   async ngOnInit() {
     try {
-      await this.categories.load();
+      // Offline, the cached categories are used.
+      await this.categories.load().catch((error) => this.ui.loadError(error));
       const id = this.id();
       if (id) {
         this.form.patchValue(await this.store.get(Number(id)));
@@ -90,7 +91,7 @@ export default class NoteFormPage implements OnInit {
     try {
       const id = this.id();
       const note = id ? await this.store.update(Number(id), input) : await this.store.create(input);
-      await this.ui.toast('common.saved');
+      await this.ui.saved();
       await this.router.navigate(['/notes', note.id], { replaceUrl: true });
     } catch (error) {
       const messages = applyServerErrors(this.form, error);

@@ -1,4 +1,5 @@
 import { Component, effect, inject, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp } from '@ionic/angular/ion-app';
 import { IonContent } from '@ionic/angular/ion-content';
@@ -21,6 +22,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from './core/auth.service';
 import { NativeService } from './core/native.service';
 import { NetworkService } from './core/network.service';
+import { OutboxService } from './core/outbox.service';
+import { UiService } from './core/ui.service';
+import { confirmSignOut } from './shared/confirm-sign-out';
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './core/stores';
 import { registerIcons } from './icons';
 
@@ -55,6 +59,8 @@ registerIcons();
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly network = inject(NetworkService);
+  protected readonly outbox = inject(OutboxService);
+  private readonly ui = inject(UiService);
   private readonly router = inject(Router);
   private readonly stores = [
     inject(CategoriesStore),
@@ -76,19 +82,37 @@ export class App {
 
   constructor() {
     inject(NativeService).handleBackButton(() => this.outlet().canGoBack());
-    // Back online: refresh whatever was loaded while the data may have been stale.
+    // Back online: send changes made offline, then refresh data that may be stale.
     let wasOnline = this.network.online();
     effect(() => {
       const online = this.network.online();
       if (online && !wasOnline) {
-        untracked(() => this.refreshLoaded());
+        untracked(() => void this.syncAndRefresh());
       }
       wasOnline = online;
     });
+    // Changes left from an earlier session (stores register with the outbox first).
+    queueMicrotask(() => {
+      if (this.network.online() && this.outbox.count()) {
+        void this.outbox.flush();
+      }
+    });
+    this.outbox.results.pipe(takeUntilDestroyed()).subscribe(({ synced, failures }) => {
+      if (synced) {
+        void this.ui.toast('offline.synced', { count: synced });
+      }
+      for (const failure of failures) {
+        void this.ui.error(null, [
+          this.ui.translate('offline.syncFailed', { name: failure.name }),
+          ...failure.messages,
+        ]);
+      }
+    });
   }
 
-  private refreshLoaded() {
+  private async syncAndRefresh() {
     if (!this.auth.isAuthenticated()) return;
+    await this.outbox.flush().catch(() => undefined);
     for (const store of this.stores) {
       if (store.loaded()) {
         store.load(true).catch(() => undefined);
@@ -98,6 +122,7 @@ export class App {
   }
 
   protected async signOut() {
+    if (!(await confirmSignOut(this.ui, this.outbox))) return;
     await this.auth.logout();
     await this.router.navigateByUrl('/sign-in', { replaceUrl: true });
   }

@@ -245,6 +245,14 @@
     }
   },
   "offline": {
-    "banner": "You’re offline. Showing saved data."
+    "banner": "You’re offline. Showing saved data.",
+    "pending": "{count, plural, one{# change} other{# changes}} will sync when you’re back online.",
+    "savedLocally": "Saved on this device. It will sync when you’re back online.",
+    "synced": "{count, plural, one{# offline change} other{# offline changes}} synced.",
+    "syncFailed": "“{name}” could not be saved:",
+    "signOut": {
+      "title": "Sign out?",
+      "message": "{count, plural, one{# change has} other{# changes have}} not been synced yet and will be lost."
+    }
   }
 }

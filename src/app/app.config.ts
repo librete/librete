@@ -24,6 +24,7 @@ import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { LanguageService } from './core/language.service';
 import { NativeService } from './core/native.service';
+import { OutboxService } from './core/outbox.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -41,9 +42,11 @@ export const appConfig: ApplicationConfig = {
       const language = inject(LanguageService);
       const auth = inject(AuthService);
       const native = inject(NativeService);
+      const outbox = inject(OutboxService);
       try {
         await language.init();
         await auth.restore();
+        await outbox.restore();
       } finally {
         // The splash screen stays up until here (launchAutoHide: false).
         await native.init();

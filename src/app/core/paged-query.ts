@@ -79,6 +79,20 @@ export class PagedQuery<T extends Entity> {
     );
   }
 
+  /** Called by the store for an item created offline (its position is unknown: first). */
+  itemCreatedLocally(item: T): void {
+    if (!this._loaded() || (this.matches && !this.matches(item))) return;
+    if (this._items().some((existing) => existing.id === item.id)) return;
+    this._items.update((items) => [item, ...items]);
+  }
+
+  /** Called by the store when an item created offline got its real id. */
+  itemReplaced(temporaryId: number, item: T): void {
+    this._items.update((items) =>
+      items.map((existing) => (existing.id === temporaryId ? item : existing)),
+    );
+  }
+
   /** Called by the store when items were deleted. */
   itemsRemoved(predicate: (item: T) => boolean): void {
     this._items.update((items) => items.filter((item) => !predicate(item)));

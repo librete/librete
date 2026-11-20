@@ -128,10 +128,7 @@ test('switch the language to Bulgarian', async ({ page }) => {
   await expect(page.locator('ion-title', { hasText: 'Настройки' }).first()).toBeVisible();
 });
 
-test('offline: banner, cached data, no error toasts, refresh when back online', async ({
-  page,
-  context,
-}) => {
+test('offline: banner, cached data, no error toasts', async ({ page, context }) => {
   // Without a service worker (ng serve) lazy pages must be opened once while online.
   await navigate(page, 'Categories');
   await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
@@ -145,15 +142,6 @@ test('offline: banner, cached data, no error toasts, refresh when back online', 
   await navigate(page, 'Categories');
   await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
   await expect(page.locator('ion-toast')).toHaveCount(0);
-
-  // Saving says clearly that nothing was saved.
-  await context.setOffline(false);
-  await page.goto('/categories/new');
-  await expect(page.getByLabel('Name').first()).toBeVisible();
-  await context.setOffline(true);
-  await fill(page, 'Name', 'Offline category');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.locator('ion-toast')).toContainText('Your changes were not saved');
 
   await context.setOffline(false);
   await expect(banner).toHaveCount(0);
@@ -187,4 +175,67 @@ test('notes load page by page and search on the server', async ({ page }) => {
   await page.locator('app-note-list ion-searchbar input').fill('Bulk note 07');
   await expect(items).toHaveCount(1);
   await expect(items).toContainText('Bulk note 07');
+});
+
+test('offline edits are queued and synced when back online', async ({ page, context }) => {
+  const headers = { 'X-Session-Token': await sessionToken(page) };
+  const categories = await (
+    await page.request.get(`${API_URL}/api/categories/`, { headers })
+  ).json();
+  const existing = await (
+    await page.request.post(`${API_URL}/api/notes/`, {
+      headers,
+      data: { name: 'Existing note', category: categories.results[0].id, text: 'x' },
+    })
+  ).json();
+
+  // Without a service worker (ng serve) lazy pages must be opened once while online.
+  for (const url of [`/notes/${existing.id}`, '/notes/new', '/categories/new']) {
+    await page.goto(url);
+    await expect(page.locator('ion-title').last()).toBeVisible();
+  }
+  await page.goto(`/categories/${categories.results[0].id}`);
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Personal' })).toBeVisible();
+  await page.goto('/categories/new');
+  await expect(page.getByLabel('Name').first()).toBeVisible();
+
+  await context.setOffline(true);
+  const banner = page.locator('.offline-banner');
+
+  // A new category, saved on the device.
+  await fill(page, 'Name', 'Trip');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('ion-toast')).toContainText('Saved on this device');
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Trip' })).toBeVisible();
+  await expect(banner).toContainText('1 change will sync');
+
+  // A note inside the new category (which has only a temporary id so far).
+  await page
+    .locator('ion-list-header', { hasText: 'Notes' })
+    .getByRole('link', { name: 'Add' })
+    .click();
+  await fill(page, 'Name', 'Packing list');
+  await page.locator('ion-textarea[formcontrolname="text"] textarea').fill('socks');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Packing list' })).toBeVisible();
+  await expect(page.getByRole('main').locator('ion-chip')).toContainText('Trip');
+  await expect(banner).toContainText('2 changes will sync');
+
+  await context.setOffline(false);
+  await expect(page.locator('ion-toast').last()).toContainText('2 offline changes synced');
+  await expect(banner).toHaveCount(0);
+
+  // On the server: the note belongs to the category's real id.
+  const notes = await (
+    await page.request.get(`${API_URL}/api/notes/?search=Packing`, { headers })
+  ).json();
+  const trip = (
+    await (await page.request.get(`${API_URL}/api/categories/?search=Trip`, { headers })).json()
+  ).results[0];
+  expect(trip.name).toBe('Trip');
+  expect(notes.results).toHaveLength(1);
+  expect(notes.results[0].category).toBe(trip.id);
+
+  // The page opened with the temporary id keeps working after the sync.
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Packing list' })).toBeVisible();
 });

@@ -17,17 +17,27 @@ function isOfflineError(error: unknown): boolean {
 export class UiService {
   private readonly toasts = inject(ToastController);
   private readonly alerts = inject(AlertController);
-  private readonly translate = inject(TranslateService);
+  private readonly translate_ = inject(TranslateService);
   private readonly network = inject(NetworkService);
 
   async toast(key: string, params?: object, color: 'success' | 'danger' = 'success') {
     const toast = await this.toasts.create({
-      message: this.translate.instant(key, params),
+      message: this.translate_.instant(key, params),
       duration: 2500,
       position: 'bottom',
       color,
     });
     await toast.present();
+  }
+
+  /** Translates a key (for composing messages). */
+  translate(key: string, params?: object): string {
+    return this.translate_.instant(key, params);
+  }
+
+  /** "Saved" toast; offline it says the change will be synced later. */
+  saved() {
+    return this.toast(this.network.online() ? 'common.saved' : 'offline.savedLocally');
   }
 
   /**
@@ -51,7 +61,7 @@ export class UiService {
       ...Object.values(parseServerErrors(error).fields).flat(),
     ];
     const text = (lines.length ? lines : ['errors.unexpected'])
-      .map((line) => this.translate.instant(line))
+      .map((line) => this.translate_.instant(line))
       .join(' ');
     const toast = await this.toasts.create({
       message: text,
@@ -70,7 +80,7 @@ export class UiService {
     confirm?: string;
     destructive?: boolean;
   }): Promise<boolean> {
-    const t = (key: string) => this.translate.instant(key, options.params);
+    const t = (key: string) => this.translate_.instant(key, options.params);
     const alert = await this.alerts.create({
       header: t(options.header),
       message: t(options.message),
@@ -90,7 +100,7 @@ export class UiService {
 
   /** Asks for the account password; resolves to null if cancelled. */
   async promptPassword(header: string, message: string): Promise<string | null> {
-    const t = (key: string) => this.translate.instant(key);
+    const t = (key: string) => this.translate_.instant(key);
     const alert = await this.alerts.create({
       header: t(header),
       message: t(message),

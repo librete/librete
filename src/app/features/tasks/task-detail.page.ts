@@ -59,7 +59,7 @@ export default class TaskDetailPage {
   readonly id = input.required<string>();
   protected readonly priorityColor = priorityColor;
 
-  protected readonly task = computed(() => this.store.byId().get(Number(this.id())));
+  protected readonly task = computed(() => this.store.find(Number(this.id())));
   protected readonly category = computed(() => {
     const task = this.task();
     return task ? this.categories.byId().get(task.category) : undefined;
@@ -68,9 +68,10 @@ export default class TaskDetailPage {
     const task = this.task();
     return task?.parent ? this.store.byId().get(task.parent) : undefined;
   });
-  protected readonly subtasks = computed(() =>
-    this.store.items().filter((task) => task.parent === Number(this.id())),
-  );
+  protected readonly subtasks = computed(() => {
+    const id = this.task()?.id;
+    return this.store.items().filter((task) => id !== undefined && task.parent === id);
+  });
 
   constructor() {
     effect(() => {

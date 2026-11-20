@@ -23,7 +23,9 @@ import { AuthService } from '../../core/auth.service';
 import { LANGUAGES, LanguageService } from '../../core/language.service';
 import { Language } from '../../core/models';
 import { applyServerErrors } from '../../core/server-errors';
+import { OutboxService } from '../../core/outbox.service';
 import { UiService } from '../../core/ui.service';
+import { confirmSignOut } from '../../shared/confirm-sign-out';
 import { FormError } from '../../shared/form-error';
 
 @Component({
@@ -57,6 +59,7 @@ export default class SettingsPage {
   protected readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
+  private readonly outbox = inject(OutboxService);
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly languages = LANGUAGES;
@@ -100,7 +103,7 @@ export default class SettingsPage {
     try {
       await this.auth.updateProfile(this.profileForm.getRawValue());
       this.profileForm.markAsPristine();
-      await this.ui.toast('common.saved');
+      await this.ui.saved();
     } catch (error) {
       const messages = applyServerErrors(this.profileForm, error);
       if (messages.length) await this.ui.error(error, messages);
@@ -129,6 +132,7 @@ export default class SettingsPage {
   }
 
   async signOut() {
+    if (!(await confirmSignOut(this.ui, this.outbox))) return;
     await this.auth.logout();
     await this.router.navigateByUrl('/sign-in', { replaceUrl: true });
   }

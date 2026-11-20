@@ -73,7 +73,7 @@ export default class CategoryFormPage implements OnInit {
       const category = id
         ? await this.store.update(Number(id), value)
         : await this.store.create(value);
-      await this.ui.toast('common.saved');
+      await this.ui.saved();
       await this.router.navigate(['/categories', category.id], { replaceUrl: true });
     } catch (error) {
       const messages = applyServerErrors(this.form, error);

@@ -46,7 +46,7 @@ export default class NoteDetailPage {
 
   readonly id = input.required<string>();
 
-  protected readonly note = computed(() => this.store.byId().get(Number(this.id())));
+  protected readonly note = computed(() => this.store.find(Number(this.id())));
   protected readonly category = computed(() => {
     const note = this.note();
     return note ? this.categories.byId().get(note.category) : undefined;
