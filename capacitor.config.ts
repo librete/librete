@@ -25,6 +25,10 @@ const config: CapacitorConfig = {
       backgroundColor: '#2f5977',
       showSpinner: false,
     },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_librete',
+      iconColor: '#2f5977',
+    },
     Keyboard: {
       resizeOnFullScreen: true,
     },

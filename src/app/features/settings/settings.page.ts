@@ -24,6 +24,7 @@ import { LANGUAGES, LanguageService } from '../../core/language.service';
 import { Language } from '../../core/models';
 import { applyServerErrors } from '../../core/server-errors';
 import { OutboxService } from '../../core/outbox.service';
+import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { UiService } from '../../core/ui.service';
 import { confirmSignOut } from '../../shared/confirm-sign-out';
 import { FormError } from '../../shared/form-error';
@@ -71,6 +72,7 @@ export default class SettingsPage {
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
   private readonly outbox = inject(OutboxService);
+  protected readonly reminders = inject(ReminderScheduler);
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly languages = LANGUAGES;

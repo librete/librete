@@ -43,6 +43,20 @@
         <ion-select-option [value]="minutes">{{ minutes | reminder }}</ion-select-option>
       }
     </ion-select>
+    @if (reminders.available) {
+      @if (reminders.permission() !== 'granted') {
+        <ion-note class="notice">{{ 'reminders.permission.off' | translate }}</ion-note>
+        <ion-button fill="outline" size="small" (click)="reminders.requestPermission()">
+          <ion-icon slot="start" name="notifications-outline" />
+          {{ 'reminders.permission.allow' | translate }}
+        </ion-button>
+      } @else if (reminders.exactAlarms() !== 'granted') {
+        <ion-note class="notice">{{ 'reminders.exact.off' | translate }}</ion-note>
+        <ion-button fill="outline" size="small" (click)="reminders.openExactAlarmSettings()">
+          {{ 'reminders.exact.allow' | translate }}
+        </ion-button>
+      }
+    }
 
     <ion-list-header>
       <ion-label>{{ 'settings.profile.title' | translate }}</ion-label>

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 
 import { AuthService } from './auth.service';
 import { Entity, Page } from './models';
@@ -40,6 +40,8 @@ export abstract class ResourceStore<T extends Entity, TInput>
   readonly loaded = this._loaded.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly byId = computed(() => new Map(this._items().map((item) => [item.id, item])));
+  /** Emits after any local change to the data (create, update, delete, sync). */
+  readonly changed = new Subject<void>();
 
   constructor() {
     const auth = inject(AuthService);
@@ -98,6 +100,18 @@ export abstract class ResourceStore<T extends Entity, TInput>
     return { ...response, results: this.overlay(response.results, page === 1) };
   }
 
+  /** All items matching server-side filters (every page), with queued local changes. */
+  async fetchMatching(params: QueryParams): Promise<T[]> {
+    const items: T[] = [];
+    for (let page = 1; ; page++) {
+      const response = await this.requestPage(params, page, PAGE_SIZE);
+      items.push(...response.results);
+      if (!response.next) {
+        return this.overlay(items, true);
+      }
+    }
+  }
+
   /** Adds fetched items to the cache (`byId`) without marking the collection loaded. */
   cacheItems(items: T[]): void {
     for (const item of items) {
@@ -150,6 +164,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
         for (const query of this.queries) {
           query.reload().catch(() => undefined);
         }
+        this.changed.next();
         return item;
       } catch (error) {
         if (!isConnectionError(error)) throw error;
@@ -168,6 +183,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
     for (const query of this.queries) {
       query.itemCreatedLocally(item);
     }
+    this.changed.next();
     return item;
   }
 
@@ -217,6 +233,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
     for (const query of this.queries) {
       query.itemsRemoved(predicate);
     }
+    this.changed.next();
   }
 
   reset(): void {
@@ -238,6 +255,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
       for (const query of this.queries) {
         query.itemReplaced(id, synced);
       }
+      this.changed.next();
     } else {
       this.applyUpdate(synced);
     }
@@ -274,6 +292,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
     for (const query of this.queries) {
       query.itemUpdated(item);
     }
+    this.changed.next();
   }
 
   /** Offline, an item that only exists locally, or older changes still waiting. */

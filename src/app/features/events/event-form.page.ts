@@ -17,6 +17,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/auth.service';
+import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { applyServerErrors } from '../../core/server-errors';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
@@ -68,6 +69,7 @@ export default class EventFormPage implements OnInit {
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
   private readonly auth = inject(AuthService);
+  private readonly reminders = inject(ReminderScheduler);
   protected readonly reminderOptions = REMINDER_OPTIONS;
 
   /** Route parameter; absent when creating. */
@@ -137,6 +139,10 @@ export default class EventFormPage implements OnInit {
       const event = id
         ? await this.store.update(Number(id), input)
         : await this.store.create(input);
+      if (input.reminders.length) {
+        // First event with a reminder: ask for the notification permission (Android).
+        void this.reminders.requestPermission();
+      }
       await this.ui.saved();
       await this.router.navigate(['/events', event.id], { replaceUrl: true });
     } catch (error) {
