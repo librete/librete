@@ -132,6 +132,7 @@ test('offline: banner, cached data, no error toasts', async ({ page, context }) 
   // Without a service worker (ng serve) lazy pages must be opened once while online.
   await navigate(page, 'Categories');
   await expect(page.getByRole('main').getByRole('heading', { name: 'Work' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
 
   await context.setOffline(true);
   const banner = page.locator('.offline-banner');
@@ -198,6 +199,8 @@ test('offline edits are queued and synced when back online', async ({ page, cont
   await expect(page.getByRole('main').getByRole('heading', { name: 'Personal' })).toBeVisible();
   await page.goto('/categories/new');
   await expect(page.getByLabel('Name').first()).toBeVisible();
+  // The router preloads every page's code in the background; let it finish.
+  await page.waitForLoadState('networkidle');
 
   await context.setOffline(true);
   const banner = page.locator('.offline-banner');
