@@ -294,6 +294,9 @@
     "unavailableChecking": "Server unavailable. Checking…",
     "showingSaved": "Showing data saved on this device.",
     "retry": "Retry",
-    "localResults": "Showing items stored on this device — the server is unreachable."
+    "localResults": "Showing items stored on this device — the server is unreachable.",
+    "conflicts": "{count, plural, one{# change needs} other{# changes need}} your attention",
+    "conflictsFound": "{count, plural, one{# change conflicts} other{# changes conflict}} with edits made elsewhere. See Sync.",
+    "syncedAgo": "Synced {time}"
   }
 }

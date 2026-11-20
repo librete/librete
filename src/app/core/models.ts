@@ -20,6 +20,10 @@ export interface Entity {
   name: string;
   created_at: string;
   updated_at: string;
+  /** Increases with every change on the server (optimistic concurrency, `If-Match`). */
+  version?: number;
+  /** Random id given by the device that created the item (idempotent creates). */
+  client_id?: string | null;
 }
 
 export interface Category extends Entity {
@@ -55,7 +59,7 @@ export interface Task extends Entity {
   status: TaskStatus;
 }
 
-type Input<T> = Omit<T, 'id' | 'created_at' | 'updated_at'>;
+type Input<T> = Omit<T, 'id' | 'created_at' | 'updated_at' | 'version' | 'client_id'>;
 export type CategoryInput = Pick<Category, 'name' | 'description'>;
 export type CalendarEventInput = Input<CalendarEvent>;
 export type NoteInput = Input<Note>;

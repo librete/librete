@@ -71,7 +71,17 @@ describe('device data', () => {
     if (online) me.flush(user);
     else me.flush('down', { status: 503, statusText: 'Unavailable' });
     await restore;
-    await TestBed.inject(LocalDataService).init();
+    const init = TestBed.inject(LocalDataService).init();
+    // Online, start-up also asks for the sync cursor.
+    for (let i = 0; i < 20 && online; i++) {
+      await flushPromises();
+      const cursor = http.match(`${API}/api/sync/`);
+      if (cursor.length) {
+        cursor.forEach((r) => r.flush({ cursor: 0, has_more: false, changes: [] }));
+        break;
+      }
+    }
+    await init;
   }
 
   const serverDown = async () => {
@@ -218,7 +228,16 @@ describe('device data', () => {
     await flushPromises();
     http.expectOne(`${API}/api/users/me/`).flush({ ...user, id: 2 });
     await restore;
-    await TestBed.inject(LocalDataService).init();
+    const init = TestBed.inject(LocalDataService).init();
+    for (let i = 0; i < 20; i++) {
+      await flushPromises();
+      const cursor = http.match(`${API}/api/sync/`);
+      if (cursor.length) {
+        cursor.forEach((r) => r.flush({ cursor: 0, has_more: false, changes: [] }));
+        break;
+      }
+    }
+    await init;
     expect(TestBed.inject(CategoriesStore).items()).toEqual([]);
     expect(await TestBed.inject(LOCAL_DB).categories.count()).toBe(0);
   });

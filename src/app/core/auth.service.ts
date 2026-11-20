@@ -44,6 +44,8 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this._token() !== null);
   /** Emits after the session ended (sign-out, expiry, account deletion). */
   readonly signedOut = new Subject<void>();
+  /** Emits after signing in (not when a saved session is restored at start-up). */
+  readonly signedIn = new Subject<void>();
 
   /** Restores the session saved on the device, if it is still valid. */
   async restore(): Promise<void> {
@@ -179,6 +181,7 @@ export class AuthService {
     this._token.set(token);
     await this.storage.set(token);
     await this.refreshUser();
+    this.signedIn.next();
   }
 
   private setUser(user: User): void {

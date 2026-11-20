@@ -4,7 +4,10 @@ import { IonIcon } from '@ionic/angular/ion-icon';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { ConnectivityService } from '../core/connectivity.service';
+import { ConflictsService } from '../core/conflicts.service';
+import { LanguageService } from '../core/language.service';
 import { OutboxService } from '../core/outbox.service';
+import { SyncService } from '../core/sync.service';
 
 /**
  * One line describing the sync state: saved, syncing, offline with changes waiting, or the
@@ -42,6 +45,9 @@ import { OutboxService } from '../core/outbox.service';
 export class SyncStatus {
   protected readonly connectivity = inject(ConnectivityService);
   private readonly outbox = inject(OutboxService);
+  private readonly conflicts = inject(ConflictsService);
+  private readonly sync = inject(SyncService);
+  private readonly language = inject(LanguageService);
 
   /** Show the extra explanation and the Retry button (the floating banner). */
   readonly banner = input(false);
@@ -67,14 +73,45 @@ export class SyncStatus {
           detail: count ? 'offline.pending' : 'sync.showingSaved',
           params,
         };
-      default:
-        return count || this.outbox.syncing()
-          ? { icon: 'sync-outline', key: 'sync.syncing', detail: null, params }
+      default: {
+        const conflicts = this.conflicts.count();
+        if (conflicts) {
+          return {
+            icon: 'warning-outline',
+            key: 'sync.conflicts',
+            detail: null,
+            params: { ...params, count: conflicts },
+          };
+        }
+        if (count || this.outbox.syncing() || this.sync.syncing()) {
+          return { icon: 'sync-outline', key: 'sync.syncing', detail: null, params };
+        }
+        const last = this.sync.lastSyncAt();
+        return last
+          ? {
+              icon: 'cloud-done-outline',
+              key: 'sync.syncedAgo',
+              detail: null,
+              params: { ...params, time: this.ago(last) },
+            }
           : { icon: 'cloud-done-outline', key: 'sync.saved', detail: null, params };
+      }
     }
   });
 
+  /** "2 minutes ago", in the UI language. */
+  private ago(time: number): string {
+    const minutes = Math.round((this.now() - time) / 60_000);
+    const format = new Intl.RelativeTimeFormat(this.language.current(), { numeric: 'auto' });
+    return minutes < 60
+      ? format.format(-minutes, 'minute')
+      : format.format(-Math.round(minutes / 60), 'hour');
+  }
+
   constructor() {
+    // Refresh "N minutes ago" every minute.
+    const minuteTicker = setInterval(() => this.now.set(Date.now()), 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(minuteTicker));
     // Tick once a second for the retry countdown, only while the server is unavailable.
     let ticker: ReturnType<typeof setInterval> | null = null;
     effect(() => {

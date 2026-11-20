@@ -114,16 +114,20 @@ describe('offline outbox', () => {
     const flush = outbox.flush();
 
     const createCategory = http.expectOne(`${API}/api/categories/`);
-    expect(createCategory.request.body).toEqual({ name: 'Trip', description: '' });
+    expect(createCategory.request.body).toEqual({
+      name: 'Trip',
+      description: '',
+      client_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
     createCategory.flush(category(10, 'Trip'));
     await flushPromises();
     const createNote = http.expectOne(`${API}/api/notes/`);
     expect(createNote.request.body).toMatchObject({ name: 'Packing', category: 10 });
     createNote.flush(note(20, 10, 'Packing'));
-    expect(await flush).toEqual({ synced: 2, failures: [] });
+    expect(await flush).toEqual({ synced: 2, failures: [], conflicts: 0 });
 
     expect(outbox.count()).toBe(0);
-    expect(results).toEqual([{ synced: 2, failures: [] }]);
+    expect(results).toEqual([{ synced: 2, failures: [], conflicts: 0 }]);
     // Pages opened with the temporary ids still find the items.
     expect(categories.find(newCategory.id)?.id).toBe(10);
     expect(categories.find(newCategory.id)?.notes_count).toBe(1); // kept local count
@@ -159,7 +163,7 @@ describe('offline outbox', () => {
     setOnline(true);
     const flush = outbox.flush();
     http.expectOne(`${API}/api/categories/`).error(new ProgressEvent('error'));
-    expect(await flush).toEqual({ synced: 0, failures: [] });
+    expect(await flush).toEqual({ synced: 0, failures: [], conflicts: 0 });
     expect(outbox.count()).toBe(2);
     expect(results).toEqual([]);
   });
@@ -180,19 +184,24 @@ describe('offline outbox', () => {
     http.expectNone(`${API}/api/notes/`);
   });
 
-  it('drops changes to items deleted elsewhere', async () => {
+  it('reports an edit of an item deleted elsewhere as a conflict', async () => {
     const load = notes.load();
     http.expectOne((r) => r.url === `${API}/api/notes/`).flush(page([note(1, 5)]));
     await load;
     setOnline(false);
     await notes.update(1, { name: 'Renamed' });
+    const conflicts: unknown[] = [];
+    outbox.conflicts.subscribe((c) => conflicts.push(c));
 
     setOnline(true);
     const flush = outbox.flush();
     http.expectOne(`${API}/api/notes/1/`).flush(null, { status: 404, statusText: 'Not Found' });
-    expect((await flush).failures).toEqual([]);
-    expect(notes.items()).toEqual([]);
+    expect((await flush).conflicts).toBe(1);
+    expect(conflicts).toEqual([
+      expect.objectContaining({ kind: 'deletedElsewhere', id: 1, mine: { name: 'Renamed' } }),
+    ]);
     expect(outbox.count()).toBe(0);
+    expect(notes.find(1)?.name).toBe('Renamed'); // kept until the user decides
   });
 
   it('keeps local changes on top of data reloaded before syncing', async () => {

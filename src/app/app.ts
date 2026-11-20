@@ -1,4 +1,12 @@
-import { Component, Injector, effect, inject, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  Injector,
+  effect,
+  inject,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp } from '@ionic/angular/ion-app';
@@ -23,11 +31,14 @@ import { AuthService } from './core/auth.service';
 import { NativeService } from './core/native.service';
 import { ConnectivityService } from './core/connectivity.service';
 import { OutboxService } from './core/outbox.service';
+import { SyncService } from './core/sync.service';
 import { SyncStatus } from './shared/sync-status';
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './core/stores';
 import { registerIcons } from './icons';
 
 registerIcons();
+
+const SYNC_INTERVAL_MS = 5 * 60_000;
 
 @Component({
   selector: 'app-root',
@@ -60,6 +71,7 @@ export class App {
   protected readonly auth = inject(AuthService);
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly outbox = inject(OutboxService);
+  private readonly sync = inject(SyncService);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly stores = [
@@ -103,33 +115,50 @@ export class App {
       }
       wasReachable = reachable;
     });
-    // Changes left from an earlier session (stores register with the outbox first).
-    queueMicrotask(() => {
-      if (this.connectivity.reachable() && this.outbox.count()) {
-        void this.outbox.flush();
-      }
+    // At start-up (stores register with the outbox first): send changes left from an earlier
+    // session and bring in changes made on other devices.
+    queueMicrotask(() => void this.syncNow());
+    // Every few minutes, and when the app comes back to the foreground.
+    const timer = setInterval(() => void this.syncNow(), SYNC_INTERVAL_MS);
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      this.connectivity.checkNow();
+      void this.syncNow();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     });
-    this.outbox.results.pipe(takeUntilDestroyed()).subscribe(async ({ synced, failures }) => {
-      const ui = await this.ui();
-      if (synced) {
-        void ui.toast('offline.synced', { count: synced });
-      }
-      for (const failure of failures) {
-        void ui.error(null, [
-          ui.translate('offline.syncFailed', { name: failure.name }),
-          ...failure.messages,
-        ]);
-      }
-    });
+    this.outbox.results
+      .pipe(takeUntilDestroyed())
+      .subscribe(async ({ synced, failures, conflicts }) => {
+        const ui = await this.ui();
+        if (synced) {
+          void ui.toast('offline.synced', { count: synced });
+        }
+        if (conflicts) {
+          void ui.toast('sync.conflictsFound', { count: conflicts }, 'danger');
+        }
+        for (const failure of failures) {
+          void ui.error(null, [
+            ui.translate('offline.syncFailed', { name: failure.name }),
+            ...failure.messages,
+          ]);
+        }
+      });
+  }
+
+  /** Sends queued changes, then brings in changes made elsewhere. */
+  private async syncNow() {
+    if (!this.auth.isAuthenticated() || !this.connectivity.reachable()) return;
+    await this.outbox.flush().catch(() => undefined);
+    await this.sync.sync();
   }
 
   private async syncAndRefresh() {
-    if (!this.auth.isAuthenticated()) return;
-    await this.outbox.flush().catch(() => undefined);
+    await this.syncNow();
     for (const store of this.stores) {
-      if (store.loaded()) {
-        store.load(true).catch(() => undefined);
-      }
       store.reloadQueries().catch(() => undefined);
     }
   }

@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 
 import { AuthService } from './auth.service';
+import { ConflictsService } from './conflicts.service';
 import { LOCAL_DB } from './local-db';
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './stores';
+import { SyncService } from './sync.service';
 
 const OWNER_KEY = 'owner';
 
@@ -14,6 +16,8 @@ const OWNER_KEY = 'owner';
 export class LocalDataService {
   private readonly db = inject(LOCAL_DB);
   private readonly auth = inject(AuthService);
+  private readonly conflicts = inject(ConflictsService);
+  private readonly sync = inject(SyncService);
   private readonly stores = [
     inject(CategoriesStore),
     inject(EventsStore),
@@ -23,6 +27,8 @@ export class LocalDataService {
 
   constructor() {
     this.auth.signedOut.subscribe(() => void this.clear());
+    // Signing in after start-up: set up the device data and the sync position now.
+    this.auth.signedIn.subscribe(() => void this.init());
   }
 
   /** Call after the session has been restored. */
@@ -41,6 +47,8 @@ export class LocalDataService {
     }
     await Promise.all(this.stores.map((store) => store.prune().catch(() => undefined)));
     await Promise.all(this.stores.map((store) => store.hydrate()));
+    await this.conflicts.restore();
+    await this.sync.init();
     // Browsers may evict site data under storage pressure unless asked not to.
     void navigator.storage?.persist?.().catch(() => undefined);
   }

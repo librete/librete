@@ -1,9 +1,10 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { Subject, firstValueFrom } from 'rxjs';
 
 import { AuthService } from './auth.service';
+import { threeWayMerge } from './merge';
 import { Entity } from './models';
 import { parseServerErrors } from './server-errors';
 
@@ -19,6 +20,37 @@ export interface PendingChange {
   data?: Record<string, unknown>;
   /** Item name, for messages about failed changes. */
   name: string;
+  /** Updates and deletes: the item before the first local change, and its version. */
+  base?: Record<string, unknown>;
+  baseVersion?: number;
+}
+
+/**
+ * - `fields`: both sides changed the same fields differently;
+ * - `deletedElsewhere`: I edited an item deleted on another device;
+ * - `editedElsewhere`: I deleted an item edited on another device.
+ */
+export type ConflictKind = 'fields' | 'deletedElsewhere' | 'editedElsewhere';
+
+/** A change the server could not apply without the user deciding (OFFLINE_PLAN 2 and 3). */
+export interface Conflict {
+  key: string;
+  path: OutboxPath;
+  id: number;
+  name: string;
+  kind: ConflictKind;
+  /** For `fields`: the conflicting field names. */
+  fields: string[];
+  /** My changed fields (for deletes: my last version of the item). */
+  mine: Record<string, unknown>;
+  base?: Record<string, unknown>;
+  /** The server's current item (null when deleted there). */
+  theirs: (Entity & Record<string, unknown>) | null;
+  createdAt: number;
+}
+
+export function conflictKey(path: OutboxPath, id: number): string {
+  return `${path}:${id}`;
 }
 
 /** Implemented by the stores, which apply the results of a sync to their local data. */
@@ -39,7 +71,12 @@ export interface SyncFailure {
 export interface SyncResult {
   synced: number;
   failures: SyncFailure[];
+  /** Changes moved to the conflicts list for the user to resolve. */
+  conflicts: number;
 }
+
+type SendOutcome =
+  'synced' | 'stop' | SyncFailure | { theirs: (Entity & Record<string, unknown>) | null };
 
 /** Fields that refer to other items, and the collection they refer to. */
 const REFERENCES: Record<string, OutboxPath> = { category: 'categories', parent: 'tasks' };
@@ -81,6 +118,8 @@ export class OutboxService {
   readonly syncing = this._syncing.asReadonly();
   /** Emits after every sync that sent or rejected at least one change. */
   readonly results = new Subject<SyncResult>();
+  /** Changes that conflict with edits made elsewhere (handled by ConflictsService). */
+  readonly conflicts = new Subject<Conflict>();
 
   constructor() {
     // Unsynced changes belong to the user who made them: drop them on sign-out.
@@ -130,11 +169,35 @@ export class OutboxService {
         this.save(this.withoutDependents(changes, change.path, change.id).changes);
         return;
       }
-      this.save([...changes.filter((c) => !same(c)), change]);
+      // An edit queued earlier knows what the item looked like before my changes.
+      const earlier = changes.find((c) => same(c) && c.kind === 'update');
+      const deletion = earlier
+        ? {
+            ...change,
+            base: change.base ?? earlier.base,
+            baseVersion: change.baseVersion ?? earlier.baseVersion,
+          }
+        : change;
+      this.save([...changes.filter((c) => !same(c)), deletion]);
       return;
     }
 
     this.save([...changes, change]);
+  }
+
+  /**
+   * A change the server rejected because the item changed (409, `theirs` = its current
+   * version) or was deleted (404, `theirs` = null) elsewhere: queues my changes merged onto
+   * their version, or reports a conflict for the user.
+   */
+  rejected(change: PendingChange, theirs: (Entity & Record<string, unknown>) | null): void {
+    const retry = this.merge(change, theirs);
+    if (retry === 'done') return;
+    if (retry) {
+      this.add(retry);
+      return;
+    }
+    this.conflicts.next(this.toConflict(change, theirs));
   }
 
   /** Sends queued changes in order. Stops at the first connection problem. */
@@ -170,10 +233,11 @@ export class OutboxService {
 
   private async doFlush(): Promise<SyncResult> {
     this.cancelRetry();
-    const result: SyncResult = { synced: 0, failures: [] };
+    const result: SyncResult = { synced: 0, failures: [], conflicts: 0 };
     if (this.auth.token() === null) return result;
     this._syncing.set(true);
     try {
+      let merged = false; // the head change was already merged once
       while (this._changes().length) {
         const change = this._changes()[0];
         const outcome = await this.send(change);
@@ -182,6 +246,24 @@ export class OutboxService {
           break;
         }
         let changes = this._changes().slice(1);
+        if (outcome !== 'synced' && 'theirs' in outcome) {
+          const retry = merged ? null : this.merge(change, outcome.theirs);
+          if (retry === 'done') {
+            result.synced++;
+          } else if (retry) {
+            // Re-send only my changes on top of the server's current version.
+            merged = true;
+            this.save([retry, ...changes]);
+            continue;
+          } else {
+            this.conflicts.next(this.toConflict(change, outcome.theirs));
+            result.conflicts++;
+          }
+          merged = false;
+          this.save(changes);
+          continue;
+        }
+        merged = false;
         if (outcome === 'synced') {
           result.synced++;
         } else {
@@ -201,17 +283,63 @@ export class OutboxService {
     } finally {
       this._syncing.set(false);
     }
-    if (result.synced || result.failures.length) {
+    if (result.synced || result.failures.length || result.conflicts) {
       this.results.next(result);
     }
     return result;
   }
 
-  private async send(change: PendingChange): Promise<'synced' | 'stop' | SyncFailure> {
+  /**
+   * After a 409: merges my changes with the server's version. Returns the change to re-send,
+   * 'done' when nothing is left to send, or null when the user has to decide.
+   */
+  private merge(
+    change: PendingChange,
+    theirs: (Entity & Record<string, unknown>) | null,
+  ): PendingChange | 'done' | null {
+    if (change.kind !== 'update' || !theirs) return null;
+    const { changes, conflicts } = threeWayMerge(change.base, change.data ?? {}, theirs);
+    if (conflicts.length) return null;
+    if (!Object.keys(changes).length) {
+      this.targets.get(change.path)?.synced(this.resolve(change.id), theirs);
+      return 'done';
+    }
+    return { ...change, data: changes, base: theirs, baseVersion: theirs.version as number };
+  }
+
+  private toConflict(
+    change: PendingChange,
+    theirs: (Entity & Record<string, unknown>) | null,
+  ): Conflict {
+    const id = this.resolve(change.id);
+    const kind: ConflictKind =
+      change.kind === 'delete' ? 'editedElsewhere' : theirs ? 'fields' : 'deletedElsewhere';
+    const fields =
+      kind === 'fields' ? threeWayMerge(change.base, change.data ?? {}, theirs!).conflicts : [];
+    return {
+      key: conflictKey(change.path, id),
+      path: change.path,
+      id,
+      name: change.name,
+      kind,
+      fields,
+      mine: change.kind === 'delete' ? (change.base ?? {}) : (change.data ?? {}),
+      base: change.base,
+      theirs,
+      createdAt: Date.now(),
+    };
+  }
+
+  private async send(change: PendingChange): Promise<SendOutcome> {
     const url = `/api/${change.path}/`;
     const id = this.resolve(change.id);
     const data = this.resolveReferences(change.data);
     const target = this.targets.get(change.path);
+    // Edits and deletes are conditional on the version they were based on.
+    const headers =
+      change.kind !== 'create' && change.baseVersion !== undefined && !isTemporaryId(id)
+        ? new HttpHeaders({ 'If-Match': String(change.baseVersion) })
+        : undefined;
     try {
       if (change.kind === 'create') {
         const item = await firstValueFrom(this.http.post<Entity>(url, data));
@@ -221,10 +349,12 @@ export class OutboxService {
           other.remapReference(change.path, change.id, item.id);
         }
       } else if (change.kind === 'update') {
-        const item = await firstValueFrom(this.http.patch<Entity>(`${url}${id}/`, data));
+        const item = await firstValueFrom(
+          this.http.patch<Entity>(`${url}${id}/`, data, { headers }),
+        );
         target?.synced(id, item);
       } else {
-        await firstValueFrom(this.http.delete(`${url}${id}/`));
+        await firstValueFrom(this.http.delete(`${url}${id}/`, { headers }));
       }
       return 'synced';
     } catch (error) {
@@ -232,10 +362,13 @@ export class OutboxService {
       if (error.status === 0 || error.status === 401 || error.status >= 500) {
         return 'stop';
       }
+      if (error.status === 409) {
+        // Changed elsewhere since my change was made.
+        return { theirs: error.error?.current ?? null };
+      }
       if (error.status === 404) {
-        // Deleted elsewhere: there is nothing left to update or delete.
-        if (change.kind !== 'delete') target?.gone(id);
-        return 'synced';
+        // Deleting something already deleted elsewhere: done. Editing it: the user decides.
+        return change.kind === 'delete' ? 'synced' : { theirs: null };
       }
       const { fields, general } = parseServerErrors(error);
       return { name: change.name, messages: [...general, ...Object.values(fields).flat()] };

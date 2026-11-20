@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subject, firstValueFrom } from 'rxjs';
 
@@ -7,16 +7,38 @@ import { Entity, Page } from './models';
 import { ConnectivityService } from './connectivity.service';
 import { LOCAL_DB } from './local-db';
 import { runLocalQuery } from './local-query';
+import { newClientId, sameValue } from './merge';
 import {
   OutboxPath,
   OutboxService,
   OutboxTarget,
+  PendingChange,
   isConnectionError,
   isTemporaryId,
 } from './outbox.service';
 import { PagedQuery, QueryPage, QueryParams, QuerySource } from './paged-query';
 
 const PAGE_SIZE = 100;
+
+function isConflict(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 409;
+}
+
+function changedFields<T, I>(current: T, changes: Partial<I>): Partial<I> {
+  const record = current as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(changes).filter(([field, value]) => !sameValue(record[field], value)),
+  ) as Partial<I>;
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 404;
+}
+
+/** The server's current item from a 409 answer (null for 404: deleted). */
+function theirsOf(error: unknown): (Entity & Record<string, unknown>) | null {
+  return isConflict(error) ? ((error as HttpErrorResponse).error?.current ?? null) : null;
+}
 
 /**
  * One REST collection (`/api/<path>/`) of the signed-in user, exposed as signals, with
@@ -222,9 +244,11 @@ export abstract class ResourceStore<T extends Entity, TInput>
   }
 
   async create(input: TInput): Promise<T> {
+    // The client id makes retries safe: the server returns the existing item.
+    const body = { ...input, client_id: newClientId() } as Record<string, unknown>;
     if (!this.mustQueue()) {
       try {
-        const item = await firstValueFrom(this.http.post<T>(this.url, input));
+        const item = await firstValueFrom(this.http.post<T>(this.url, body));
         this._items.update((items) => [...items, item]);
         this.persist([item]);
         // Where a new item belongs in a sorted, paged list is known only to the server.
@@ -240,12 +264,13 @@ export abstract class ResourceStore<T extends Entity, TInput>
     const now = new Date().toISOString();
     const item = {
       ...this.defaults(),
-      ...input,
+      ...body,
       id: this.outbox.newTemporaryId(),
       created_at: now,
       updated_at: now,
     } as unknown as T;
-    this.queue('create', item, input as Record<string, unknown>);
+    this.outbox.add({ path: this.path, kind: 'create', id: item.id, data: body, name: item.name });
+    this.flushSoon();
     this._items.update((items) => [...items, item]);
     this.persist([item]);
     for (const query of this.queries) {
@@ -257,39 +282,64 @@ export abstract class ResourceStore<T extends Entity, TInput>
 
   async update(id: number, changes: Partial<TInput>): Promise<T> {
     id = this.outbox.resolve(id);
+    const current = this.byId().get(id);
+    if (current) {
+      // Only what actually changed: forms submit every field, and sending unchanged ones
+      // would overwrite (and conflict with) edits made elsewhere.
+      changes = changedFields(current, changes);
+      if (!Object.keys(changes).length) return current;
+    }
     if (!this.mustQueue(id)) {
       try {
-        const item = await firstValueFrom(this.http.patch<T>(`${this.url}${id}/`, changes));
+        const item = await firstValueFrom(
+          this.http.patch<T>(`${this.url}${id}/`, changes, { headers: this.ifMatch(current) }),
+        );
         this.applyUpdate(item);
         return item;
       } catch (error) {
+        if (current && (isConflict(error) || isNotFound(error))) {
+          // Changed (409) or deleted (404) elsewhere: merge, or let the user decide.
+          const item = { ...current, ...changes, updated_at: new Date().toISOString() } as T;
+          this.applyUpdate(item);
+          this.outbox.rejected(this.updateChange(current, changes), theirsOf(error));
+          this.flushSoon();
+          return item;
+        }
         if (!isConnectionError(error)) throw error;
       }
     }
-    const current = this.byId().get(id);
     if (!current) {
       throw new Error(`Unknown item ${id}`);
     }
     const item = { ...current, ...changes, updated_at: new Date().toISOString() } as T;
-    this.queue('update', item, changes as Record<string, unknown>);
+    this.outbox.add(this.updateChange(current, changes));
+    this.flushSoon();
     this.applyUpdate(item);
     return item;
   }
 
   async remove(id: number): Promise<void> {
     id = this.outbox.resolve(id);
+    const current = this.byId().get(id);
     let queued = this.mustQueue(id);
     if (!queued) {
       try {
-        await firstValueFrom(this.http.delete(`${this.url}${id}/`));
+        await firstValueFrom(
+          this.http.delete(`${this.url}${id}/`, { headers: this.ifMatch(current) }),
+        );
       } catch (error) {
-        if (!isConnectionError(error)) throw error;
-        queued = true;
+        if (isConflict(error)) {
+          // Edited elsewhere since I loaded it: the user decides.
+          this.outbox.rejected(this.deleteChange(id, current), theirsOf(error));
+        } else if (!isNotFound(error)) {
+          // 404: already deleted elsewhere, nothing left to do.
+          if (!isConnectionError(error)) throw error;
+          queued = true;
+        }
       }
     }
     if (queued) {
-      const name = this.byId().get(id)?.name ?? '';
-      this.outbox.add({ path: this.path, kind: 'delete', id, name });
+      this.outbox.add(this.deleteChange(id, current));
       this.flushSoon();
     }
     this.removeWhere((item) => item.id === id);
@@ -315,6 +365,28 @@ export abstract class ResourceStore<T extends Entity, TInput>
     this._fresh.set(false);
     for (const query of this.queries) {
       query.clear();
+    }
+  }
+
+  // Delta sync (changes made on other devices)
+
+  /** Whether an item changed elsewhere should be kept on this device (retention window). */
+  wanted(item: T): boolean {
+    void item;
+    return true;
+  }
+
+  /** Applies an item created or changed on another device. */
+  applyRemote(item: T): void {
+    this.applyUpdate(item);
+  }
+
+  /** Applies a deletion made on another device. */
+  removeRemote(id: number): void {
+    if (this.byId().has(id)) {
+      this.removeWhere((item) => item.id === id);
+    } else {
+      this.persist([], [id]);
     }
   }
 
@@ -410,6 +482,35 @@ export abstract class ResourceStore<T extends Entity, TInput>
     this.changed.next();
   }
 
+  private updateChange(current: T, changes: Partial<TInput>): PendingChange {
+    return {
+      path: this.path,
+      kind: 'update',
+      id: current.id,
+      data: changes as Record<string, unknown>,
+      name: (changes as Partial<Entity>).name ?? current.name,
+      base: { ...current } as Record<string, unknown>,
+      baseVersion: current.version,
+    };
+  }
+
+  private deleteChange(id: number, current: T | undefined): PendingChange {
+    return {
+      path: this.path,
+      kind: 'delete',
+      id,
+      name: current?.name ?? '',
+      base: current ? ({ ...current } as Record<string, unknown>) : undefined,
+      baseVersion: current?.version,
+    };
+  }
+
+  private ifMatch(item: T | undefined): HttpHeaders | undefined {
+    return item?.version !== undefined
+      ? new HttpHeaders({ 'If-Match': String(item.version) })
+      : undefined;
+  }
+
   /** API unreachable, an item that only exists locally, or older changes still waiting. */
   private mustQueue(id?: number): boolean {
     return (
@@ -417,11 +518,6 @@ export abstract class ResourceStore<T extends Entity, TInput>
       this.outbox.count() > 0 ||
       (id !== undefined && isTemporaryId(id))
     );
-  }
-
-  private queue(kind: 'create' | 'update', item: T, data: Record<string, unknown>): void {
-    this.outbox.add({ path: this.path, kind, id: item.id, data, name: item.name });
-    this.flushSoon();
   }
 
   /** When online with a backlog, send it right away (keeps the order of changes). */

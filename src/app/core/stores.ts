@@ -79,6 +79,18 @@ abstract class CategorizedStore<
       this.remapField('category' as keyof T, from, to);
     }
   }
+
+  /** Keeps category counts right for items added or moved on other devices. */
+  override applyRemote(item: T): void {
+    const before = this.byId().get(item.id);
+    super.applyRemote(item);
+    if (!before) {
+      this.categories.adjustCount(item.category, this.countField, 1);
+    } else if (before.category !== item.category) {
+      this.categories.adjustCount(before.category, this.countField, -1);
+      this.categories.adjustCount(item.category, this.countField, 1);
+    }
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -86,6 +98,14 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
   protected readonly path = 'events';
   protected readonly countField = 'events_count';
   protected readonly searchFields = ['name', 'location', 'description'] as const;
+
+  override wanted(event: CalendarEvent, now = Date.now()): boolean {
+    return (
+      this.byId().has(event.id) ||
+      (new Date(event.end_date).getTime() >= now - EVENTS_KEPT_BEFORE_DAYS * DAY &&
+        new Date(event.start_date).getTime() <= now + EVENTS_KEPT_AFTER_DAYS * DAY)
+    );
+  }
 
   /** Keeps events from 30 days ago to 90 days ahead (and any with queued changes). */
   override async prune(now = Date.now()): Promise<void> {
@@ -112,6 +132,13 @@ export class NotesStore extends CategorizedStore<Note, NoteInput> {
   protected readonly path = 'notes';
   protected readonly countField = 'notes_count';
   protected readonly searchFields = ['name', 'text'] as const;
+
+  override wanted(note: Note, now = Date.now()): boolean {
+    return (
+      this.byId().has(note.id) ||
+      new Date(note.updated_at).getTime() >= now - NOTES_KEPT_UPDATED_DAYS * DAY
+    );
+  }
 
   /** Remembers that a note was opened, so it stays available on the device. */
   async markOpened(id: number, now = Date.now()): Promise<void> {

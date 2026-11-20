@@ -2,7 +2,7 @@ import { InjectionToken } from '@angular/core';
 import Dexie, { Table } from 'dexie';
 
 import { CalendarEvent, Category, Note, Task } from './models';
-import { OutboxPath } from './outbox.service';
+import { Conflict, OutboxPath } from './outbox.service';
 
 /** Key/value metadata, e.g. the owner of the stored data. */
 export interface MetaRow {
@@ -27,6 +27,7 @@ export class LibreteDatabase extends Dexie {
   tasks!: Table<Task, number>;
   meta!: Table<MetaRow, string>;
   notesOpened!: Table<OpenedRow, number>;
+  conflicts!: Table<Conflict, string>;
 
   constructor(name = 'librete') {
     super(name);
@@ -38,6 +39,7 @@ export class LibreteDatabase extends Dexie {
       meta: 'key',
       notesOpened: 'id, openedAt',
     });
+    this.version(2).stores({ conflicts: 'key, path' });
   }
 
   table_<T>(path: OutboxPath): Table<T, number> {
