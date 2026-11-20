@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -33,6 +33,7 @@ import { UiService } from '../../core/ui.service';
 import { ActivityChart, ChartSeries } from '../../shared/activity-chart';
 import { eventParams } from '../events/event-list.page';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { QuickAdd } from '../../shared/quick-add/quick-add';
 
 @Component({
   selector: 'app-home',
@@ -61,6 +62,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
     IonToolbar,
     ActivityChart,
     LocalDatePipe,
+    QuickAdd,
     RouterLink,
     TranslatePipe,
   ],
@@ -75,6 +77,9 @@ export default class HomePage {
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
   private readonly ui = inject(UiService);
+
+  /** `?quick=1` (PWA shortcut) focuses the quick add field. */
+  readonly quick = input<string>();
 
   protected readonly stats = signal<Stats | null>(null);
 

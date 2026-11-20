@@ -380,5 +380,59 @@
     "onDevice": "На това устройство: сървърът е недостъпен, затова се търси само в записаното на устройството.",
     "noResults": "Няма резултати за „{query}“.",
     "showMore": "Още {count}"
+  },
+  "quickAdd": {
+    "label": "Бързо добавяне",
+    "placeholder": "напр. Зъболекар утре в 15 @Клиника #Лични",
+    "preview": "Какво ще бъде добавено",
+    "type": "Вид",
+    "kinds": {
+      "event": "Събитие",
+      "task": "Задача",
+      "note": "Бележка"
+    },
+    "noTitle": "Въведете име",
+    "noDate": "Без дата",
+    "noLocation": "Добави място",
+    "noCategory": "Без категория",
+    "editDate": "Промяна на датата",
+    "editCategory": "Промяна на категорията",
+    "editLocation": "Промяна на мястото",
+    "editPriority": "Промяна на приоритета",
+    "start": "Начало",
+    "end": "Край",
+    "due": "Краен срок",
+    "dueOn": "Срок {date}",
+    "startsOn": "Начало {date}",
+    "unknownCategory": "Няма категория „{name}“; текстът остава в името.",
+    "repeatNotSupported": "Повтарящите се елементи предстоят: записва се еднократно.",
+    "add": "Добави",
+    "rule": {
+      "daily": "{count, plural, one{Всеки ден} other{На всеки # дни}}",
+      "weekly": "{count, plural, one{Всяка седмица} other{На всеки # седмици}}",
+      "monthly": "{count, plural, one{Всеки месец} other{На всеки # месеца}}",
+      "yearly": "{count, plural, one{Всяка година} other{На всеки # години}}",
+      "onDays": "{rule}: {days}"
+    }
+  },
+  "markdown": {
+    "edit": "Редакция",
+    "preview": "Преглед",
+    "toolbar": "Форматиране",
+    "bold": "Удебелен",
+    "italic": "Курсив",
+    "heading": "Заглавие",
+    "bulletList": "Списък",
+    "checklist": "Списък за отмятане",
+    "link": "Връзка",
+    "boldText": "удебелен текст",
+    "italicText": "текст в курсив",
+    "headingText": "Заглавие",
+    "listItem": "елемент",
+    "linkText": "текст на връзката",
+    "nothingToPreview": "Все още няма какво да се покаже.",
+    "newChecklist": "Нов списък за отмятане",
+    "checklistName": "Списък",
+    "progress": "{done} от {total} отметнати"
   }
 }

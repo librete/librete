@@ -14,6 +14,7 @@ import { confirmDelete } from '../../shared/confirm-delete';
 import { categoryColor } from '../../shared/colors';
 import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { QuickAdd } from '../../shared/quick-add/quick-add';
 import { SwipeItem } from '../../shared/swipe-item';
 
 type When = 'upcoming' | 'past';
@@ -35,6 +36,7 @@ export function eventParams(when: When, search = '', now = new Date()): QueryPar
     IonSegmentButton,
     EntityList,
     LocalDatePipe,
+    QuickAdd,
     SwipeItem,
     TranslatePipe,
   ],

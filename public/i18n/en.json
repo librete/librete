@@ -380,5 +380,59 @@
     "onDevice": "On this device: the server is unreachable, so only the items stored on this device were searched.",
     "noResults": "Nothing found for “{query}”.",
     "showMore": "Show {count} more"
+  },
+  "quickAdd": {
+    "label": "Quick add",
+    "placeholder": "e.g. Dentist tomorrow 15:00 @Clinic #Personal",
+    "preview": "What will be added",
+    "type": "Type",
+    "kinds": {
+      "event": "Event",
+      "task": "Task",
+      "note": "Note"
+    },
+    "noTitle": "Type a name",
+    "noDate": "No date",
+    "noLocation": "Add place",
+    "noCategory": "No category",
+    "editDate": "Change the date",
+    "editCategory": "Change the category",
+    "editLocation": "Change the place",
+    "editPriority": "Change the priority",
+    "start": "Starts",
+    "end": "Ends",
+    "due": "Due",
+    "dueOn": "Due {date}",
+    "startsOn": "Starts {date}",
+    "unknownCategory": "There is no category “{name}”; the text stays in the name.",
+    "repeatNotSupported": "Repeating items are coming soon: this is saved once.",
+    "add": "Add",
+    "rule": {
+      "daily": "{count, plural, one{Every day} other{Every # days}}",
+      "weekly": "{count, plural, one{Every week} other{Every # weeks}}",
+      "monthly": "{count, plural, one{Every month} other{Every # months}}",
+      "yearly": "{count, plural, one{Every year} other{Every # years}}",
+      "onDays": "{rule} on {days}"
+    }
+  },
+  "markdown": {
+    "edit": "Edit",
+    "preview": "Preview",
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Heading",
+    "bulletList": "Bulleted list",
+    "checklist": "Checklist",
+    "link": "Link",
+    "boldText": "bold text",
+    "italicText": "italic text",
+    "headingText": "Heading",
+    "listItem": "item",
+    "linkText": "link text",
+    "nothingToPreview": "Nothing to preview yet.",
+    "newChecklist": "New checklist",
+    "checklistName": "Checklist",
+    "progress": "{done} of {total} done"
   }
 }

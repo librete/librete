@@ -29,6 +29,7 @@
     }
   ],
   "shortcuts": [
+    { "name": "Quick add", "url": "./home?quick=1", "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }] },
     { "name": "New task", "url": "./tasks/new", "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }] },
     { "name": "New event", "url": "./events/new", "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }] },
     { "name": "New note", "url": "./notes/new", "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }] }

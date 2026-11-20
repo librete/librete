@@ -29,6 +29,8 @@
       }
     </div>
 
+    <app-quick-add [autofocus]="quick() === '1'" />
+
     @if (stats(); as stats) {
       <ion-grid>
         <ion-row>

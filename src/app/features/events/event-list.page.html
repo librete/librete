@@ -21,6 +21,8 @@
     </ion-segment-button>
   </ion-segment>
 
+  <app-quick-add list-header preferred="event" />
+
   @for (event of query.items(); track event.id) {
     <app-swipe-item
       [link]="['/events', event.id]"
