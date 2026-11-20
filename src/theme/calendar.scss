@@ -1,0 +1,65 @@
+/*
+ * FullCalendar colours from the Ionic theme, so the calendar follows the app's light/dark
+ * mode. Built into the separate `calendar.css` bundle (with FullCalendar's skeleton and
+ * classic theme), which the calendar page loads on first use.
+ */
+:root {
+  /* buttons */
+  --fc-classic-button: var(--ion-color-primary);
+  --fc-classic-button-border: var(--ion-color-primary);
+  --fc-classic-button-strong: var(--ion-color-primary-shade);
+  --fc-classic-button-strong-border: var(--ion-color-primary-shade);
+  --fc-classic-button-outline: rgba(var(--ion-color-primary-rgb), 0.5);
+  --fc-classic-button-foreground: var(--ion-color-primary-contrast);
+
+  /* primary */
+  --fc-classic-primary: var(--ion-color-primary);
+  --fc-classic-primary-foreground: var(--ion-color-primary-contrast);
+
+  /* calendar content */
+  --fc-classic-event: var(--ion-color-primary);
+  --fc-classic-event-contrast: var(--ion-color-primary-contrast);
+  --fc-classic-background-event: var(--ion-color-success);
+  --fc-classic-background-event-opacity: 15%;
+  --fc-classic-background-event-foreground-opacity: 50%;
+  --fc-classic-highlight: rgba(var(--ion-color-primary-rgb), 0.15);
+  --fc-classic-today: rgba(var(--ion-color-warning-rgb), 0.14);
+  --fc-classic-now: var(--ion-color-danger);
+  --fc-classic-small-dot-width: 8px;
+  --fc-classic-large-dot-width: 10px;
+
+  /* neutral backgrounds */
+  --fc-classic-background: var(--ion-background-color, #ffffff);
+  --fc-classic-faint: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.04);
+  --fc-classic-muted: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
+  --fc-classic-strong: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.14);
+
+  /* neutral foregrounds */
+  --fc-classic-foreground: var(--ion-text-color, #000000);
+  --fc-classic-faint-foreground: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.45);
+  --fc-classic-muted-foreground: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.6);
+
+  /* neutral borders */
+  --fc-classic-border: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.13);
+  --fc-classic-strong-border: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.3);
+}
+
+/* Entries: tasks, finished tasks, and items with changes not synced yet or in conflict. */
+.entry-task {
+  font-style: italic;
+}
+
+.entry-finished {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.entry-pending {
+  outline: 2px dashed var(--ion-color-medium);
+  outline-offset: -2px;
+}
+
+.entry-conflict {
+  outline: 2px solid var(--ion-color-warning);
+  outline-offset: -2px;
+}

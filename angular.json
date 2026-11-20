@@ -36,7 +36,22 @@
               }
             ],
             "styles": [
-              "src/styles.scss"
+              "src/styles.scss",
+              {
+                "input": "node_modules/@fullcalendar/angular/skeleton.css",
+                "bundleName": "calendar",
+                "inject": false
+              },
+              {
+                "input": "node_modules/@fullcalendar/angular/themes/classic/theme.css",
+                "bundleName": "calendar",
+                "inject": false
+              },
+              {
+                "input": "src/theme/calendar.scss",
+                "bundleName": "calendar",
+                "inject": false
+              }
             ],
             "allowedCommonJsDependencies": [
               "@messageformat/core"

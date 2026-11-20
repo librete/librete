@@ -7,7 +7,8 @@
     "categories": "Categories",
     "settings": "Settings",
     "signOut": "Sign out",
-    "sync": "Sync"
+    "sync": "Sync",
+    "calendar": "Calendar"
   },
   "common": {
     "search": "Search",
@@ -357,5 +358,21 @@
       "confirm": "Discard",
       "button": "Discard"
     }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "today": "Today",
+    "previous": "Previous",
+    "next": "Next",
+    "showTasks": "Show tasks with dates",
+    "views": {
+      "month": "Month",
+      "week": "Week",
+      "day": "Day",
+      "agenda": "Agenda"
+    }
+  },
+  "search": {
+    "title": "Search"
   }
 }

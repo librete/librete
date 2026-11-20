@@ -1,0 +1,61 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>{{ 'calendar.title' | translate }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        [attr.aria-pressed]="showTasks()"
+        [attr.aria-label]="'calendar.showTasks' | translate"
+        [title]="'calendar.showTasks' | translate"
+        [fill]="showTasks() ? 'outline' : 'clear'"
+        (click)="toggleTasks()"
+      >
+        <ion-icon slot="icon-only" name="checkbox-outline" />
+      </ion-button>
+      <ion-button (click)="today()">{{ 'calendar.today' | translate }}</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="previous()" [attr.aria-label]="'calendar.previous' | translate">
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <h2 class="range-title" aria-live="polite">{{ title() }}</h2>
+    <ion-buttons slot="end">
+      <ion-button (click)="next()" [attr.aria-label]="'calendar.next' | translate">
+        <ion-icon slot="icon-only" name="chevron-forward-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar class="views">
+    <ion-segment [value]="view()" (ionChange)="changeView($any($event).detail.value)">
+      @for (name of views; track name) {
+        <ion-segment-button [value]="name">
+          <ion-label>{{ 'calendar.views.' + name | translate }}</ion-label>
+        </ion-segment-button>
+      }
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [scrollY]="false">
+  <div class="layout">
+    @if (query.local()) {
+      <p class="local-notice" role="note">{{ 'sync.localResults' | translate }}</p>
+    }
+    <div class="calendar">
+      @if (ready()) {
+        <full-calendar [options]="options()" [events]="entries()" />
+      }
+    </div>
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/events/new" [attr.aria-label]="'events.create.title' | translate">
+      <ion-icon name="add" />
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

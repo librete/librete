@@ -32,6 +32,7 @@ import {
   normalizeReminders,
 } from '../../shared/reminders';
 import { endAfterStart } from '../../shared/validators';
+import { prefilledDates } from '../calendar/calendar-data';
 
 function nextFullHour(offsetHours = 0): string {
   const date = new Date();
@@ -80,6 +81,8 @@ export default class EventFormPage implements OnInit {
   readonly id = input<string>();
   /** Optional `?category=` query parameter to preselect a category. */
   readonly category = input<string>();
+  /** Optional `?start=<ISO date>` (e.g. a calendar slot): prefills start, and end an hour later. */
+  readonly start = input<string>();
 
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
@@ -112,6 +115,13 @@ export default class EventFormPage implements OnInit {
         this.form.patchValue({
           reminders: this.auth.user()?.default_reminders ?? DEFAULT_REMINDERS,
         });
+        const dates = prefilledDates(this.start());
+        if (dates) {
+          this.form.patchValue({
+            start_date: toLocalInput(dates.start.toISOString()),
+            end_date: toLocalInput(dates.end.toISOString()),
+          });
+        }
       }
       if (!id && this.category()) {
         this.form.patchValue({ category: Number(this.category()) });

@@ -23,6 +23,7 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: 'home', loadComponent: () => import('./features/home/home.page') },
+      { path: 'calendar', loadComponent: () => import('./features/calendar/calendar.page') },
       {
         path: 'events',
         children: entityRoutes(

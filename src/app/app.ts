@@ -84,6 +84,7 @@ export class App {
 
   protected readonly pages = [
     { title: 'menu.home', url: '/home', icon: 'home-outline' },
+    { title: 'menu.calendar', url: '/calendar', icon: 'calendar-number-outline' },
     { title: 'menu.events', url: '/events', icon: 'calendar-outline' },
     { title: 'menu.notes', url: '/notes', icon: 'document-text-outline' },
     { title: 'menu.tasks', url: '/tasks', icon: 'checkbox-outline' },
