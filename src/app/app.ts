@@ -82,6 +82,17 @@ export class App {
 
   constructor() {
     inject(NativeService).handleBackButton(() => this.outlet().canGoBack());
+    // Reminders sent by the server should show times in this device's time zone.
+    effect(() => {
+      const user = this.auth.user();
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (user?.time_zone && timeZone && user.time_zone !== timeZone) {
+        untracked(
+          () => void this.auth.updateProfile({ time_zone: timeZone }).catch(() => undefined),
+        );
+      }
+    });
+
     // Back online: send changes made offline, then refresh data that may be stale.
     let wasOnline = this.network.online();
     effect(() => {

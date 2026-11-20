@@ -78,7 +78,7 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
   protected readonly countField = 'events_count';
 
   protected override defaults(): Partial<CalendarEvent> {
-    return { location: '', description: '' };
+    return { location: '', description: '', reminders: [] };
   }
 }
 

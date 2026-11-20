@@ -32,7 +32,8 @@
       "category": "Category",
       "description": "Description"
     },
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "ok": "OK"
   },
   "errors": {
     "network": "Cannot reach the server. Check your internet connection.",
@@ -254,5 +255,15 @@
       "title": "Sign out?",
       "message": "{count, plural, one{# change has} other{# changes have}} not been synced yet and will be lost."
     }
+  },
+  "reminders": {
+    "title": "Reminders",
+    "none": "No reminders",
+    "atStart": "At the start",
+    "minutes": "{count, plural, one{# minute} other{# minutes}} before",
+    "hours": "{count, plural, one{# hour} other{# hours}} before",
+    "days": "{count, plural, one{# day} other{# days}} before",
+    "weeks": "{count, plural, one{# week} other{# weeks}} before",
+    "defaults": "Default reminders for new events"
   }
 }

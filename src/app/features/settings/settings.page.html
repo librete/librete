@@ -24,6 +24,27 @@
     </ion-segment>
 
     <ion-list-header>
+      <ion-label>{{ 'reminders.title' | translate }}</ion-label>
+    </ion-list-header>
+    <ion-select
+      class="default-reminders"
+      fill="outline"
+      labelPlacement="floating"
+      interface="alert"
+      [multiple]="true"
+      [label]="'reminders.defaults' | translate"
+      [placeholder]="'reminders.none' | translate"
+      [cancelText]="'common.cancel' | translate"
+      [okText]="'common.ok' | translate"
+      [value]="auth.user()?.default_reminders ?? defaultReminders"
+      (ionChange)="changeDefaultReminders($any($event).detail.value)"
+    >
+      @for (minutes of reminderOptions; track minutes) {
+        <ion-select-option [value]="minutes">{{ minutes | reminder }}</ion-select-option>
+      }
+    </ion-select>
+
+    <ion-list-header>
       <ion-label>{{ 'settings.profile.title' | translate }}</ion-label>
     </ion-list-header>
     @if (auth.user(); as user) {

@@ -18,6 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { ReminderPipe } from '../../shared/reminders';
 
 @Component({
   selector: 'app-event-detail',
@@ -36,6 +37,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    ReminderPipe,
     RouterLink,
     TranslatePipe,
   ],

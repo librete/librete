@@ -16,11 +16,18 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AuthService } from '../../core/auth.service';
 import { applyServerErrors } from '../../core/server-errors';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { fromLocalInput, toLocalInput } from '../../shared/dates';
 import { FormError } from '../../shared/form-error';
+import {
+  DEFAULT_REMINDERS,
+  REMINDER_OPTIONS,
+  ReminderPipe,
+  normalizeReminders,
+} from '../../shared/reminders';
 import { endAfterStart } from '../../shared/validators';
 
 function nextFullHour(offsetHours = 0): string {
@@ -47,6 +54,7 @@ function nextFullHour(offsetHours = 0): string {
     IonTitle,
     IonToolbar,
     FormError,
+    ReminderPipe,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,
@@ -59,6 +67,8 @@ export default class EventFormPage implements OnInit {
   protected readonly categories = inject(CategoriesStore);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
+  private readonly auth = inject(AuthService);
+  protected readonly reminderOptions = REMINDER_OPTIONS;
 
   /** Route parameter; absent when creating. */
   readonly id = input<string>();
@@ -75,6 +85,7 @@ export default class EventFormPage implements OnInit {
       end_date: [nextFullHour(1), Validators.required],
       location: ['', Validators.maxLength(254)],
       description: [''],
+      reminders: [[] as number[]],
     },
     { validators: endAfterStart() },
   );
@@ -91,9 +102,14 @@ export default class EventFormPage implements OnInit {
           start_date: toLocalInput(event.start_date),
           end_date: toLocalInput(event.end_date),
         });
-      } else if (this.category()) {
+      } else {
+        this.form.patchValue({
+          reminders: this.auth.user()?.default_reminders ?? DEFAULT_REMINDERS,
+        });
+      }
+      if (!id && this.category()) {
         this.form.patchValue({ category: Number(this.category()) });
-      } else if (this.categories.items().length === 1) {
+      } else if (!id && this.categories.items().length === 1) {
         this.form.patchValue({ category: this.categories.items()[0].id });
       }
     } catch (error) {
@@ -114,6 +130,7 @@ export default class EventFormPage implements OnInit {
       category: value.category!,
       start_date: fromLocalInput(value.start_date)!,
       end_date: fromLocalInput(value.end_date)!,
+      reminders: normalizeReminders(value.reminders ?? []),
     };
     try {
       const id = this.id();

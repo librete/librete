@@ -14,6 +14,8 @@ const user: User = {
   first_name: 'Jane',
   last_name: 'Roe',
   language: 'en',
+  default_reminders: [15],
+  time_zone: 'UTC',
   date_joined: '2026-01-01T00:00:00Z',
 };
 const authenticated = (token: string) => ({

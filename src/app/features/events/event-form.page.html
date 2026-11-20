@@ -72,6 +72,22 @@
     />
     <app-form-error [control]="form.controls.location" [submitted]="submitted()" />
 
+    <ion-select
+      formControlName="reminders"
+      fill="outline"
+      labelPlacement="floating"
+      interface="alert"
+      [multiple]="true"
+      [label]="'reminders.title' | translate"
+      [placeholder]="'reminders.none' | translate"
+      [cancelText]="'common.cancel' | translate"
+      [okText]="'common.ok' | translate"
+    >
+      @for (minutes of reminderOptions; track minutes) {
+        <ion-select-option [value]="minutes">{{ minutes | reminder }}</ion-select-option>
+      }
+    </ion-select>
+
     <ion-textarea
       formControlName="description"
       fill="outline"

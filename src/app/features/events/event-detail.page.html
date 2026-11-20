@@ -49,6 +49,20 @@
         }
       </ion-list>
 
+      @if (event.reminders?.length) {
+        <ion-item lines="none" class="reminders">
+          <ion-icon slot="start" name="notifications-outline" aria-hidden="true" />
+          <ion-label>
+            <p>{{ 'reminders.title' | translate }}</p>
+            <h3>
+              @for (minutes of event.reminders; track minutes; let last = $last) {
+                {{ minutes | reminder }}{{ last ? '' : ', ' }}
+              }
+            </h3>
+          </ion-label>
+        </ion-item>
+      }
+
       @if (event.description) {
         <p class="description">{{ event.description }}</p>
       }

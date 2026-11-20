@@ -27,6 +27,14 @@ import { OutboxService } from '../../core/outbox.service';
 import { UiService } from '../../core/ui.service';
 import { confirmSignOut } from '../../shared/confirm-sign-out';
 import { FormError } from '../../shared/form-error';
+import {
+  DEFAULT_REMINDERS,
+  REMINDER_OPTIONS,
+  ReminderPipe,
+  normalizeReminders,
+} from '../../shared/reminders';
+import { IonSelect } from '@ionic/angular/ion-select';
+import { IonSelectOption } from '@ionic/angular/ion-select-option';
 
 @Component({
   selector: 'app-settings',
@@ -48,6 +56,9 @@ import { FormError } from '../../shared/form-error';
     IonTitle,
     IonToolbar,
     FormError,
+    IonSelect,
+    IonSelectOption,
+    ReminderPipe,
     ReactiveFormsModule,
     TranslatePipe,
   ],
@@ -63,6 +74,8 @@ export default class SettingsPage {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly languages = LANGUAGES;
+  protected readonly reminderOptions = REMINDER_OPTIONS;
+  protected readonly defaultReminders = DEFAULT_REMINDERS;
   protected readonly savingProfile = signal(false);
   protected readonly savingPassword = signal(false);
 
@@ -91,6 +104,15 @@ export default class SettingsPage {
       await this.auth.updateProfile({ language });
     } catch {
       // Not critical: the device setting is already saved.
+    }
+  }
+
+  async changeDefaultReminders(minutes: number[]) {
+    try {
+      await this.auth.updateProfile({ default_reminders: normalizeReminders(minutes) });
+      await this.ui.saved();
+    } catch (error) {
+      await this.ui.error(error);
     }
   }
 

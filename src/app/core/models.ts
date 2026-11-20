@@ -8,6 +8,10 @@ export interface User {
   first_name: string;
   last_name: string;
   language: Language;
+  /** Minutes before an event's start; used for new events. */
+  default_reminders: number[];
+  /** IANA time zone, used for times in reminders sent by the server. */
+  time_zone: string;
   date_joined: string;
 }
 
@@ -32,6 +36,8 @@ export interface CalendarEvent extends Entity {
   end_date: string;
   location: string;
   description: string;
+  /** Minutes before the start at which to remind. */
+  reminders: number[];
 }
 
 export interface Note extends Entity {
