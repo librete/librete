@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { threeWayMerge } from './merge';
 import { Entity } from './models';
 import { parseServerErrors } from './server-errors';
+import { SYNC_LOCK, TAB_CHANNEL, TAB_LOCK } from './tabs';
 
 export type OutboxPath = 'categories' | 'events' | 'notes' | 'tasks';
 
@@ -106,6 +107,10 @@ export { isUnavailableError as isConnectionError } from './connectivity.service'
 export class OutboxService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly lock = inject(TAB_LOCK);
+  private readonly channel = inject(TAB_CHANNEL);
+  /** Writes of the queue to device storage, in order. */
+  private writing: Promise<unknown> = Promise.resolve();
 
   private readonly _changes = signal<PendingChange[]>([]);
   private readonly _idMap = signal(new Map<number, number>());
@@ -224,14 +229,24 @@ export class OutboxService {
 
   /** Sends queued changes in order. Stops at the first connection problem. */
   flush(): Promise<SyncResult> {
-    this.flushing ??= this.doFlush().finally(() => (this.flushing = null));
+    // One tab at a time; the queue is re-read inside the lock, so changes another tab made
+    // or already sent are seen.
+    this.flushing ??= this.lock(SYNC_LOCK, async () => {
+      await this.writing;
+      await this.restore();
+      return this.doFlush();
+    }).finally(() => (this.flushing = null));
     return this.flushing;
   }
 
   /** Loads the queue saved on this device (after the session has been restored). */
   async restore(): Promise<void> {
     const { value } = await Preferences.get({ key: STORAGE_KEY }).catch(() => ({ value: null }));
-    if (!value) return;
+    if (!value) {
+      // Nothing stored: nothing waiting (another tab may have sent it all).
+      this._changes.set([]);
+      return;
+    }
     try {
       const stored = JSON.parse(value) as Stored;
       const userId = this.auth.user()?.id ?? null;
@@ -435,19 +450,21 @@ export class OutboxService {
     return { changes: remaining, removed };
   }
 
-  private save(changes: PendingChange[]): void {
+  private save(changes: PendingChange[], notify = true): void {
     this._changes.set(changes);
+    if (notify) this.channel.post('outbox');
     // The id map stays in memory after syncing: open pages may still use temporary ids.
     const stored: Stored = {
       userId: this.auth.user()?.id ?? null,
       changes,
       idMap: [...this._idMap()],
     };
-    void (
-      changes.length
+    this.writing = this.writing.then(() =>
+      (changes.length
         ? Preferences.set({ key: STORAGE_KEY, value: JSON.stringify(stored) })
         : Preferences.remove({ key: STORAGE_KEY })
-    ).catch(() => undefined);
+      ).catch(() => undefined),
+    );
   }
 
   private scheduleRetry(): void {

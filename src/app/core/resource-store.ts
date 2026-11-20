@@ -147,6 +147,17 @@ export abstract class ResourceStore<T extends Entity, TInput>
     }
   }
 
+  /** Replaces the data in memory with what is on the device (another tab changed it). */
+  async refreshFromDevice(): Promise<void> {
+    await this.writes;
+    const rows = await this.table.toArray().catch(() => null);
+    if (rows === null) return;
+    this._items.set(rows);
+    for (const query of this.queries) {
+      query.reload().catch(() => undefined);
+    }
+  }
+
   /** Waits for pending device database writes (tests, sign-out). */
   whenPersisted(): Promise<void> {
     return this.writes;

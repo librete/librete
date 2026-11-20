@@ -137,3 +137,22 @@ test('a waiting change can be discarded on the Sync page', async ({ page }) => {
   await expect(page.getByRole('main').getByRole('heading', { name: 'Draft' })).toBeVisible();
   expect((await other.get(`notes/${created.id}`)).name).toBe('Draft');
 });
+
+test('a second tab shows changes made in the first one', async ({ page, context }) => {
+  const second = await context.newPage();
+  await second.goto('/notes');
+  const list = second.locator('app-note-list');
+  await expect(list.locator('app-empty-state')).toBeVisible();
+
+  await page.goto('/notes/new');
+  await fill(page, 'Name', 'Written in tab one');
+  await page.locator('ion-select[formcontrolname="category"]').click();
+  await page.getByRole('radio', { name: 'Work' }).click();
+  await page.locator('ion-textarea[formcontrolname="text"] textarea').fill('hello');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(
+    page.getByRole('main').getByRole('heading', { name: 'Written in tab one' }),
+  ).toBeVisible();
+
+  await expect(list.locator('app-swipe-item', { hasText: 'Written in tab one' })).toBeVisible();
+});

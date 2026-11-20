@@ -45,6 +45,11 @@ src/app/
     local-data.service.ts  hydrate stores at start-up, prune to the retention window, owner
                       check, wipe on sign-out
     connectivity.service.ts  online / offline / unavailable (server down) + backoff probing
+    merge.ts          three-way merge (base / mine / theirs), client ids
+    conflicts.service.ts  conflicts stored on the device + resolution actions (Sync page)
+    sync.service.ts   delta sync from /api/sync/ (cursor in the device DB), syncAll()
+    sync-markers.service.ts  per-item "not synced yet" / "conflict" markers
+    tabs.ts           TAB_LOCK (Web Locks) and TAB_CHANNEL (BroadcastChannel) for PWA tabs
     stores.ts         Events/Notes/Tasks/Categories stores (cascades, local category counts)
     network.service.ts  online signal (offline banner, quiet load errors, reload on reconnect)
     outbox.service.ts offline queue: changes made offline (or while a backlog exists) are
@@ -97,6 +102,13 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   `npm run check:i18n`. No literal apostrophes in ICU strings (use ’ and “ ”).
 - Pages are `export default class XxxPage` (for `loadComponent`), route params arrive as
   inputs (`id = input<string>()`), query params too (`?category=`, `?parent=`).
+- Sync model: creates send a `client_id` (idempotent), edits/deletes send `If-Match:
+  <version>` and queue the item's pre-edit `base`; on 409 the outbox three-way merges
+  (fields changed on one side apply automatically) or records a Conflict that the user
+  resolves on the Sync page. Edits send only changed fields. Other devices' changes arrive
+  through SyncService (cursor + change log); items with queued changes are skipped until sent.
+- Sending and syncing run under `TAB_LOCK`; queue/data/conflict changes are announced on
+  `TAB_CHANNEL` so other tabs refresh from IndexedDB.
 - Use `ConnectivityService.reachable()` (not the device network state) to decide whether to
   call the API; 0/502/503/504 and timeouts mean "server unavailable".
 - Tests: unit tests use `setup()` from `src/app/testing.ts` (gives each test its own

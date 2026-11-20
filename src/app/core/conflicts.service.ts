@@ -5,6 +5,7 @@ import { Entity } from './models';
 import { Conflict, OutboxPath, OutboxService, conflictKey } from './outbox.service';
 import { ResourceStore } from './resource-store';
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './stores';
+import { TAB_CHANNEL } from './tabs';
 
 /** Per-field choice when resolving a `fields` conflict. */
 export type FieldChoice = 'mine' | 'theirs';
@@ -18,6 +19,7 @@ export type FieldChoice = 'mine' | 'theirs';
 export class ConflictsService {
   private readonly db = inject(LOCAL_DB);
   private readonly outbox = inject(OutboxService);
+  private readonly channel = inject(TAB_CHANNEL);
   private readonly stores: Record<OutboxPath, ResourceStore<Entity, unknown>> = {
     categories: inject(CategoriesStore) as unknown as ResourceStore<Entity, unknown>,
     events: inject(EventsStore) as unknown as ResourceStore<Entity, unknown>,
@@ -99,11 +101,13 @@ export class ConflictsService {
   private async add(conflict: Conflict): Promise<void> {
     this._conflicts.update((list) => [...list.filter((c) => c.key !== conflict.key), conflict]);
     await this.db.conflicts.put(conflict).catch(() => undefined);
+    this.channel.post('conflicts');
   }
 
   private async remove(conflict: Conflict): Promise<void> {
     this._conflicts.update((list) => list.filter((c) => c.key !== conflict.key));
     await this.db.conflicts.delete(conflict.key).catch(() => undefined);
+    this.channel.post('conflicts');
   }
 
   /** The writable fields of an item (what a create request takes). */

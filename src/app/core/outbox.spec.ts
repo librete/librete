@@ -72,6 +72,11 @@ describe('offline outbox', () => {
 
   afterEach(() => setOnline(true));
 
+  /** Lets the outbox re-read its queue (it does so before sending). */
+  const settle = async () => {
+    for (let i = 0; i < 5; i++) await flushPromises();
+  };
+
   /** Creates a category and a note in it while offline. */
   async function createOffline() {
     setOnline(false);
@@ -112,6 +117,7 @@ describe('offline outbox', () => {
     const { newCategory, newNote } = await createOffline();
     setOnline(true);
     const flush = outbox.flush();
+    await settle();
 
     const createCategory = http.expectOne(`${API}/api/categories/`);
     expect(createCategory.request.body).toEqual({
@@ -147,6 +153,7 @@ describe('offline outbox', () => {
 
     setOnline(true);
     const flush = outbox.flush();
+    await settle();
     const patch = http.expectOne(`${API}/api/notes/1/`);
     expect(patch.request.method).toBe('PATCH');
     expect(patch.request.body).toEqual({ name: 'Renamed' });
@@ -162,6 +169,7 @@ describe('offline outbox', () => {
     await createOffline();
     setOnline(true);
     const flush = outbox.flush();
+    await settle();
     http.expectOne(`${API}/api/categories/`).error(new ProgressEvent('error'));
     expect(await flush).toEqual({ synced: 0, failures: [], conflicts: 0 });
     expect(outbox.count()).toBe(2);
@@ -172,6 +180,7 @@ describe('offline outbox', () => {
     const { newCategory, newNote } = await createOffline();
     setOnline(true);
     const flush = outbox.flush();
+    await settle();
     http
       .expectOne(`${API}/api/categories/`)
       .flush({ name: ['Too long.'] }, { status: 400, statusText: 'Bad Request' });
@@ -195,6 +204,7 @@ describe('offline outbox', () => {
 
     setOnline(true);
     const flush = outbox.flush();
+    await settle();
     http.expectOne(`${API}/api/notes/1/`).flush(null, { status: 404, statusText: 'Not Found' });
     expect((await flush).conflicts).toBe(1);
     expect(conflicts).toEqual([
@@ -228,6 +238,7 @@ describe('offline outbox', () => {
     setOnline(true);
     // Online again, but the backlog has not been sent yet.
     const another = notes.create({ name: 'Later', category: 99, text: '' });
+    await settle();
     // The flush started by the store sends the oldest change first.
     http.expectOne(`${API}/api/categories/`).error(new ProgressEvent('error'));
     await another;

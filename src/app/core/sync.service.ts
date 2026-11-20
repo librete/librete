@@ -9,6 +9,7 @@ import { Entity } from './models';
 import { OutboxPath, OutboxService } from './outbox.service';
 import { ResourceStore } from './resource-store';
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './stores';
+import { SYNC_LOCK, TAB_CHANNEL, TAB_LOCK } from './tabs';
 
 interface SyncChange {
   seq: number;
@@ -40,6 +41,8 @@ export class SyncService {
   private readonly auth = inject(AuthService);
   private readonly connectivity = inject(ConnectivityService);
   private readonly outbox = inject(OutboxService);
+  private readonly lock = inject(TAB_LOCK);
+  private readonly channel = inject(TAB_CHANNEL);
   private readonly stores: Record<OutboxPath, ResourceStore<Entity, unknown>> = {
     categories: inject(CategoriesStore) as unknown as ResourceStore<Entity, unknown>,
     events: inject(EventsStore) as unknown as ResourceStore<Entity, unknown>,
@@ -80,7 +83,7 @@ export class SyncService {
 
   /** Brings in changes made elsewhere (serialised). */
   sync(): Promise<void> {
-    this.running ??= this.run().finally(() => (this.running = null));
+    this.running ??= this.lock(SYNC_LOCK, () => this.run()).finally(() => (this.running = null));
     return this.running;
   }
 
@@ -112,6 +115,7 @@ export class SyncService {
       const now = Date.now();
       this._lastSyncAt.set(now);
       await this.db.meta.put({ key: LAST_SYNC_KEY, value: now }).catch(() => undefined);
+      if (touched.size) this.channel.post('data');
       // Lists may need new items in the right place (only the server knows the order).
       await Promise.all(
         [...touched].map((path) => this.stores[path].reloadQueries().catch(() => undefined)),
