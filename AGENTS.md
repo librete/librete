@@ -44,6 +44,11 @@ src/app/
     outbox.service.ts offline queue: changes made offline (or while a backlog exists) are
                       applied locally with temporary negative ids, persisted per user in
                       Preferences and sent in order on reconnect (ids and references remapped)
+    reminder-scheduler.service.ts  Android: schedules event reminders on the device for the
+                      next 30 days (computeReminders + reconcile with pending notifications)
+    local-notifications.ts  LOCAL_NOTIFICATIONS token wrapping @capacitor/local-notifications
+    push.service.ts   PWA: Web Push subscription via SwPush + /api/push/... (server sends)
+    native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
     language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
   shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
                       EmptyState, ActivityChart, LocalDatePipe, dates, validators
@@ -83,7 +88,15 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   FakeTokenStorage, interceptor). E2E: use role/label locators; on the phone layout the
   menu is a hidden drawer — scope to `getByRole('main')`, use `navigate()` helper.
 
+- Reminders: events carry `reminders` (minutes before start). Android schedules them
+  locally (ReminderScheduler, re-synced on store `changed`, resume, sync); browsers rely on
+  server push (PushService) — never both on one device. Device/browser APIs sit behind
+  injection tokens (`LOCAL_NOTIFICATIONS`, `NATIVE_PLUGINS`, `SwPush`) so unit tests use
+  fakes (Angular's Vitest builder does not support `vi.mock`).
+
 ## Gotchas
+- `E2E_API_DIR` points the e2e tests at another API checkout (e.g. a `git worktree` at a
+  given commit) when `../librete-api` is being edited.
 - Code that runs on page open must tolerate failed loads while offline (fall back to cached
   data) — e.g. forms load categories with `.catch(ui.loadError)` before applying
   `?category=`.
