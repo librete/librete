@@ -18,6 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { ReminderPipe } from '../../shared/reminders';
 
 @Component({
@@ -37,6 +38,7 @@ import { ReminderPipe } from '../../shared/reminders';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    SyncMarkerNote,
     ReminderPipe,
     RouterLink,
     TranslatePipe,

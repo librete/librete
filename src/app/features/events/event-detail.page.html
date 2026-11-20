@@ -19,6 +19,7 @@
   @if (event(); as event) {
     <div class="detail">
       <h1>{{ event.name }}</h1>
+      <app-sync-marker-note path="events" [id]="event.id" />
       @if (category(); as category) {
         <ion-chip [routerLink]="['/categories', category.id]">
           <ion-icon name="folder-outline" />

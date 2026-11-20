@@ -12,6 +12,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { Task } from '../../core/models';
 import { CategoriesStore, TasksStore } from '../../core/stores';
+import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { EntityList } from '../../shared/entity-list';
@@ -47,6 +48,7 @@ export default class TaskListPage {
   protected readonly store = inject(TasksStore);
   protected readonly categories = inject(CategoriesStore);
   private readonly ui = inject(UiService);
+  protected readonly markers = inject(SyncMarkers);
 
   protected readonly filter = signal<Filter>('active');
   protected readonly order = signal<Order>('priority');

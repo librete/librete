@@ -8,6 +8,8 @@ import { IonItemSliding } from '@ionic/angular/ion-item-sliding';
 import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { SyncMarker } from '../core/sync-markers.service';
+
 /** A list row linking to `link`, with swipe actions to edit (`link`/edit) and delete. */
 @Component({
   selector: 'app-swipe-item',
@@ -25,6 +27,23 @@ import { TranslatePipe } from '@ngx-translate/core';
     <ion-item-sliding #sliding>
       <ion-item [routerLink]="link()" [button]="true" [class.finished]="muted()">
         <ng-content />
+        @if (marker() === 'pending') {
+          <ion-icon
+            slot="end"
+            name="cloud-upload-outline"
+            color="medium"
+            class="marker"
+            [attr.aria-label]="'sync.marker.pending' | translate"
+          />
+        } @else if (marker() === 'conflict') {
+          <ion-icon
+            slot="end"
+            name="warning-outline"
+            color="warning"
+            class="marker"
+            [attr.aria-label]="'sync.marker.conflict' | translate"
+          />
+        }
       </ion-item>
       <ion-item-options side="end">
         <ion-item-option [routerLink]="editLink()" (click)="sliding.close()">
@@ -57,6 +76,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class SwipeItem {
   readonly link = input.required<unknown[]>();
   readonly muted = input(false);
+  /** Not synced yet / conflict. */
+  readonly marker = input<SyncMarker>(null);
   readonly delete = output<void>();
   private readonly sliding = viewChild.required(IonItemSliding);
 

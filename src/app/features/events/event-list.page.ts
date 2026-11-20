@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarEvent } from '../../core/models';
 import { QueryParams } from '../../core/paged-query';
 import { CategoriesStore, EventsStore } from '../../core/stores';
+import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { EntityList } from '../../shared/entity-list';
@@ -43,6 +44,7 @@ export default class EventListPage {
   private readonly store = inject(EventsStore);
   protected readonly categories = inject(CategoriesStore);
   private readonly ui = inject(UiService);
+  protected readonly markers = inject(SyncMarkers);
 
   protected readonly when = signal<When>('upcoming');
   private search = '';

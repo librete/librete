@@ -6,7 +6,8 @@
     "tasks": "Tasks",
     "categories": "Categories",
     "settings": "Settings",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "sync": "Sync"
   },
   "common": {
     "search": "Search",
@@ -297,6 +298,45 @@
     "localResults": "Showing items stored on this device — the server is unreachable.",
     "conflicts": "{count, plural, one{# change needs} other{# changes need}} your attention",
     "conflictsFound": "{count, plural, one{# change conflicts} other{# changes conflict}} with edits made elsewhere. See Sync.",
-    "syncedAgo": "Synced {time}"
+    "syncedAgo": "Synced {time}",
+    "marker": {
+      "pending": "Not synced yet",
+      "conflict": "Changed elsewhere too — needs your decision.",
+      "resolve": "Resolve"
+    },
+    "now": "Sync now",
+    "conflictsTitle": "Needs your decision",
+    "fieldsExplained": "This was changed on another device too. Choose which version to keep for each field; your other changes are kept.",
+    "mine": "This device",
+    "theirs": "Other device",
+    "keepCopy": "Keep both: save my version as a copy",
+    "apply": "Apply",
+    "deletedElsewhere": "You changed this item, but it was deleted on another device.",
+    "editedElsewhere": "You deleted this item, but it was changed on another device.",
+    "restore": "Restore with my changes",
+    "acceptDeletion": "Accept the deletion",
+    "keepTheirs": "Keep their version",
+    "deleteAnyway": "Delete anyway",
+    "resolved": "Resolved",
+    "pendingTitle": "Waiting to be sent",
+    "nothingPending": "Nothing is waiting to be sent.",
+    "untitled": "Untitled",
+    "kinds": {
+      "create": "New",
+      "update": "Changed",
+      "delete": "Deleted"
+    },
+    "types": {
+      "categories": "Category",
+      "events": "Event",
+      "notes": "Note",
+      "tasks": "Task"
+    },
+    "discard": {
+      "title": "Discard this change?",
+      "message": "“{name}” will go back to how it was, on this device only.",
+      "confirm": "Discard",
+      "button": "Discard"
+    }
   }
 }

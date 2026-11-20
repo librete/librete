@@ -268,4 +268,25 @@ describe('offline outbox', () => {
     expect(outbox.count()).toBe(0);
     expect((await Preferences.get({ key: 'outbox' })).value).toBeNull();
   });
+
+  it('discards queued changes and undoes them on the device', async () => {
+    const load = notes.load();
+    http
+      .expectOne((r) => r.url === `${API}/api/notes/`)
+      .flush(page([note(1, 5, 'Original'), note(2, 5, 'Keep me')]));
+    await load;
+    setOnline(false);
+    await notes.update(1, { name: 'Renamed' });
+    await notes.remove(2);
+    const { newNote } = await createOffline();
+    expect(outbox.count()).toBe(4);
+
+    for (const change of [...outbox.changes()].reverse()) {
+      outbox.discard(change);
+    }
+    expect(outbox.count()).toBe(0);
+    expect(notes.find(1)?.name).toBe('Original');
+    expect(notes.find(2)?.name).toBe('Keep me');
+    expect(notes.find(newNote.id)).toBeUndefined();
+  });
 });

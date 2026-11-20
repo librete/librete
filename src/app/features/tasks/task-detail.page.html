@@ -19,6 +19,7 @@
   @if (task(); as task) {
     <div class="detail">
       <h1>{{ task.name }}</h1>
+      <app-sync-marker-note path="tasks" [id]="task.id" />
       @if (category(); as category) {
         <ion-chip [routerLink]="['/categories', category.id]">
           <ion-icon name="folder-outline" />

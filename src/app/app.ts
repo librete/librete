@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { buffer, debounceTime } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp } from '@ionic/angular/ion-app';
 import { IonContent } from '@ionic/angular/ion-content';
@@ -87,6 +88,7 @@ export class App {
     { title: 'menu.notes', url: '/notes', icon: 'document-text-outline' },
     { title: 'menu.tasks', url: '/tasks', icon: 'checkbox-outline' },
     { title: 'menu.categories', url: '/categories', icon: 'apps-outline' },
+    { title: 'menu.sync', url: '/sync', icon: 'sync-outline' },
     { title: 'menu.settings', url: '/settings', icon: 'settings-outline' },
   ];
 
@@ -130,30 +132,29 @@ export class App {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     });
-    this.outbox.results
-      .pipe(takeUntilDestroyed())
-      .subscribe(async ({ synced, failures, conflicts }) => {
+    // Conflicts come from a queue flush or from a save made online: one toast per batch.
+    this.outbox.conflicts
+      .pipe(buffer(this.outbox.conflicts.pipe(debounceTime(300))), takeUntilDestroyed())
+      .subscribe(async (found) => {
         const ui = await this.ui();
-        if (synced) {
-          void ui.toast('offline.synced', { count: synced });
-        }
-        if (conflicts) {
-          void ui.toast('sync.conflictsFound', { count: conflicts }, 'danger');
-        }
-        for (const failure of failures) {
-          void ui.error(null, [
-            ui.translate('offline.syncFailed', { name: failure.name }),
-            ...failure.messages,
-          ]);
-        }
+        void ui.toast('sync.conflictsFound', { count: found.length }, 'danger');
       });
+    this.outbox.results.pipe(takeUntilDestroyed()).subscribe(async ({ synced, failures }) => {
+      const ui = await this.ui();
+      if (synced) {
+        void ui.toast('offline.synced', { count: synced });
+      }
+      for (const failure of failures) {
+        void ui.error(null, [
+          ui.translate('offline.syncFailed', { name: failure.name }),
+          ...failure.messages,
+        ]);
+      }
+    });
   }
 
-  /** Sends queued changes, then brings in changes made elsewhere. */
-  private async syncNow() {
-    if (!this.auth.isAuthenticated() || !this.connectivity.reachable()) return;
-    await this.outbox.flush().catch(() => undefined);
-    await this.sync.sync();
+  private syncNow() {
+    return this.sync.syncAll();
   }
 
   private async syncAndRefresh() {

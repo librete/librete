@@ -41,6 +41,7 @@
   @for (task of tasks(); track task.id) {
     <app-swipe-item
       [link]="['/tasks', task.id]"
+      [marker]="markers.marker('tasks', task.id)"
       [muted]="task.status === 'finished'"
       (delete)="remove(task)"
     >

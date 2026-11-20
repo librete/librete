@@ -22,7 +22,11 @@
   </ion-segment>
 
   @for (event of query.items(); track event.id) {
-    <app-swipe-item [link]="['/events', event.id]" (delete)="remove(event)">
+    <app-swipe-item
+      [link]="['/events', event.id]"
+      [marker]="markers.marker('events', event.id)"
+      (delete)="remove(event)"
+    >
       <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
       <ion-label>
         <h2>{{ event.name }}</h2>

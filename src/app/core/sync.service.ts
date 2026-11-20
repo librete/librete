@@ -71,6 +71,13 @@ export class SyncService {
     }
   }
 
+  /** Sends queued changes, then brings in changes made elsewhere ("Sync now"). */
+  async syncAll(): Promise<void> {
+    if (!this.auth.isAuthenticated() || !this.connectivity.reachable()) return;
+    await this.outbox.flush().catch(() => undefined);
+    await this.sync();
+  }
+
   /** Brings in changes made elsewhere (serialised). */
   sync(): Promise<void> {
     this.running ??= this.run().finally(() => (this.running = null));

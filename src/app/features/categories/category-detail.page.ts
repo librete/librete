@@ -20,6 +20,7 @@ import { CategoriesStore, EventsStore, NotesStore, TasksStore } from '../../core
 import { OutboxService, isTemporaryId } from '../../core/outbox.service';
 import { UiService } from '../../core/ui.service';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { confirmCategoryDelete } from './confirm-delete';
 
 @Component({
@@ -40,6 +41,7 @@ import { confirmCategoryDelete } from './confirm-delete';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    SyncMarkerNote,
     RouterLink,
     TranslatePipe,
   ],

@@ -29,7 +29,11 @@
   </ion-item>
 
   @for (note of query.items(); track note.id) {
-    <app-swipe-item [link]="['/notes', note.id]" (delete)="remove(note)">
+    <app-swipe-item
+      [link]="['/notes', note.id]"
+      [marker]="markers.marker('notes', note.id)"
+      (delete)="remove(note)"
+    >
       <ion-icon slot="start" name="document-text-outline" color="primary" aria-hidden="true" />
       <ion-label>
         <h2>{{ note.name }}</h2>

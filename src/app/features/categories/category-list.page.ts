@@ -5,6 +5,7 @@ import { IonLabel } from '@ionic/angular/ion-label';
 
 import { Category } from '../../core/models';
 import { CategoriesStore } from '../../core/stores';
+import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import { EntityList } from '../../shared/entity-list';
 import { SwipeItem } from '../../shared/swipe-item';
@@ -20,6 +21,7 @@ import { confirmCategoryDelete } from './confirm-delete';
 export default class CategoryListPage {
   protected readonly store = inject(CategoriesStore);
   private readonly ui = inject(UiService);
+  protected readonly markers = inject(SyncMarkers);
 
   protected readonly search = signal('');
   protected readonly categories = computed(() =>

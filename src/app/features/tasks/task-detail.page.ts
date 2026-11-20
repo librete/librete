@@ -22,6 +22,7 @@ import { Task } from '../../core/models';
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { priorityColor, toggleTask } from './task-status';
 
 @Component({
@@ -44,6 +45,7 @@ import { priorityColor, toggleTask } from './task-status';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    SyncMarkerNote,
     RouterLink,
     TranslatePipe,
   ],

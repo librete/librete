@@ -56,6 +56,7 @@ export const routes: Routes = [
         ),
       },
       { path: 'settings', loadComponent: () => import('./features/settings/settings.page') },
+      { path: 'sync', loadComponent: () => import('./features/sync/sync.page') },
     ],
   },
   { path: '**', redirectTo: 'home' },

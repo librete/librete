@@ -10,7 +10,11 @@
   (searchChange)="search.set($event)"
 >
   @for (category of categories(); track category.id) {
-    <app-swipe-item [link]="['/categories', category.id]" (delete)="remove(category)">
+    <app-swipe-item
+      [link]="['/categories', category.id]"
+      [marker]="markers.marker('categories', category.id)"
+      (delete)="remove(category)"
+    >
       <ion-icon slot="start" name="folder-outline" color="primary" aria-hidden="true" />
       <ion-label>
         <h2>{{ category.name }}</h2>

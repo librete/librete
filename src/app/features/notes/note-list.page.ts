@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { Note } from '../../core/models';
 import { CategoriesStore, NotesStore } from '../../core/stores';
+import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { EntityList } from '../../shared/entity-list';
@@ -43,6 +44,7 @@ export default class NoteListPage {
   private readonly store = inject(NotesStore);
   protected readonly categories = inject(CategoriesStore);
   private readonly ui = inject(UiService);
+  protected readonly markers = inject(SyncMarkers);
 
   protected readonly order = signal<Order>('newest');
   private search = '';

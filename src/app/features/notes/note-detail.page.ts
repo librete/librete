@@ -16,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CategoriesStore, NotesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { SyncMarkerNote } from '../../shared/sync-marker-note';
 
 @Component({
   selector: 'app-note-detail',
@@ -32,6 +33,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    SyncMarkerNote,
     RouterLink,
     TranslatePipe,
   ],

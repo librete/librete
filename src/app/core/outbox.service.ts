@@ -61,6 +61,8 @@ export interface OutboxTarget {
   gone(id: number): void;
   /** A temporary id of an item in `path` became `to`; update references to it. */
   remapReference(path: OutboxPath, from: number, to: number): void;
+  /** Puts an item back as it was (discarding a queued change). */
+  applyRemote(item: Entity): void;
 }
 
 export interface SyncFailure {
@@ -198,6 +200,26 @@ export class OutboxService {
       return;
     }
     this.conflicts.next(this.toConflict(change, theirs));
+  }
+
+  /**
+   * Drops a queued change and undoes it on this device: a new item disappears, an edited or
+   * deleted item is put back as it was.
+   */
+  discard(change: PendingChange): void {
+    const target = this.targets.get(change.path);
+    const changes = this._changes().filter((c) => c !== change);
+    if (change.kind === 'create') {
+      const dropped = this.withoutDependents(changes, change.path, change.id);
+      this.save(dropped.changes);
+      target?.gone(change.id);
+      for (const removed of dropped.removed) this.targets.get(removed.path)?.gone(removed.id);
+      return;
+    }
+    this.save(changes);
+    if (change.base) {
+      target?.applyRemote(change.base as unknown as Entity);
+    }
   }
 
   /** Sends queued changes in order. Stops at the first connection problem. */
