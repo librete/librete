@@ -1,3 +1,5 @@
+import { diff3Merge } from 'node-diff3';
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 /** Field equality as the API sees it: dates by instant, arrays/objects by value. */
@@ -13,6 +15,24 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return false;
 }
 
+/** Long text fields merged line by line when both sides changed them. */
+export const LINE_MERGED_FIELDS = new Set(['text', 'description']);
+
+/**
+ * diff3 line merge of a text changed on both sides (`git merge` for one field). Returns the
+ * merged text, or null when both sides changed the same lines differently (overlapping
+ * hunks). Line endings: compared without CR; the result uses CRLF if either side does.
+ */
+export function mergeLines(base: string, mine: string, theirs: string): string | null {
+  const split = (text: string) => text.replace(/\r\n/g, '\n').split('\n');
+  const regions = diff3Merge(split(mine), split(base), split(theirs), {
+    excludeFalseConflicts: true,
+  });
+  if (regions.some((region) => region.conflict)) return null;
+  const eol = mine.includes('\r\n') || theirs.includes('\r\n') ? '\r\n' : '\n';
+  return regions.flatMap((region) => region.ok ?? []).join(eol);
+}
+
 export interface MergeResult {
   /** My changes that still have to be sent (fields only I changed). */
   changes: Record<string, unknown>;
@@ -25,6 +45,8 @@ export interface MergeResult {
  * my changes were based on:
  * - the server still has the base value → only I changed it: send mine;
  * - the server already has my value → nothing to do;
+ * - both sides changed a long text (`text`, `description`) → diff3 line merge: edits of
+ *   different lines are combined and sent;
  * - otherwise both sides changed it differently → conflict.
  */
 export function threeWayMerge(
@@ -40,9 +62,23 @@ export function threeWayMerge(
     if (sameValue(theirs[field], value)) continue;
     if (base && sameValue(theirs[field], base[field])) {
       changes[field] = value;
-    } else {
-      conflicts.push(field);
+      continue;
     }
+    const [original, current] = [base?.[field], theirs[field]];
+    if (
+      LINE_MERGED_FIELDS.has(field) &&
+      typeof value === 'string' &&
+      typeof original === 'string' &&
+      typeof current === 'string'
+    ) {
+      // Both changed a text: edits of different lines merge.
+      const merged = mergeLines(original, value, current);
+      if (merged !== null) {
+        if (merged !== current) changes[field] = merged;
+        continue;
+      }
+    }
+    conflicts.push(field);
   }
   return { changes, conflicts };
 }

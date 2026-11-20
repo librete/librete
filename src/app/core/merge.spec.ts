@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { newClientId, sameValue, threeWayMerge } from './merge';
+import { mergeLines, newClientId, sameValue, threeWayMerge } from './merge';
 
 describe('threeWayMerge', () => {
   const base = {
@@ -76,6 +76,103 @@ describe('threeWayMerge', () => {
       changes: {},
       conflicts: ['name'],
     });
+  });
+});
+
+describe('mergeLines', () => {
+  it.each([
+    [
+      'different lines',
+      'milk\neggs\nbread',
+      'milk\neggs\nbutter',
+      'oat milk\neggs\nbread',
+      'oat milk\neggs\nbutter',
+    ],
+    ['the same line changed differently', 'milk\neggs', 'milk\nten eggs', 'milk\nsix eggs', null],
+    [
+      'the same change on both sides plus others',
+      'a\nb\nc\nd\ne',
+      'A\nb\nC\nd\ne',
+      'a\nb\nC\nd\nE',
+      'A\nb\nC\nd\nE',
+    ],
+    [
+      'insertions at different places',
+      'a\nb\nc\nd',
+      'a\nmine\nb\nc\nd',
+      'a\nb\nc\nd\ntheirs',
+      'a\nmine\nb\nc\nd\ntheirs',
+    ],
+    ['overlapping changes', 'a\nb\nc\nd', 'a\nB\nC\nd', 'a\nb\nX\nY', null],
+    ['adjacent lines', 'a\nb', 'A\nb', 'a\nB', null],
+    ['insertions at the same place', 'a\nb', 'a\nmine\nb', 'a\ntheirs\nb', null],
+    ['a deleted line and an edited one', 'a\nb\nc\nd', 'a\nc\nd', 'a\nb\nc\nD', 'a\nc\nD'],
+    ['a line deleted on one side, edited on the other', 'a\nb\nc', 'a\nc', 'a\nB\nc', null],
+    ['CRLF on my side, LF on theirs', 'a\r\nb\r\nc', 'A\r\nb\r\nc', 'a\nb\nC', 'A\r\nb\r\nC'],
+    [
+      'CRLF on both sides',
+      'a\r\nb\r\nc\r\n',
+      'a\r\nB\r\nc\r\n',
+      'a\r\nb\r\nc\r\nd',
+      'a\r\nB\r\nc\r\nd',
+    ],
+    ['an empty base (both wrote something)', '', 'mine', 'theirs', null],
+    ['an empty base, same text', '', 'same', 'same', 'same'],
+    ['a trailing newline added on one side', 'a\nb', 'a\nb\n', 'A\nb', 'A\nb\n'],
+    [
+      'checklist ticks of different items',
+      '- [ ] a\n- [ ] b\n- [ ] c',
+      '- [x] a\n- [ ] b\n- [ ] c',
+      '- [ ] a\n- [ ] b\n- [x] c',
+      '- [x] a\n- [ ] b\n- [x] c',
+    ],
+  ])('%s', (_name, base, mine, theirs, merged) => {
+    expect(mergeLines(base, mine, theirs)).toBe(merged);
+  });
+});
+
+describe('threeWayMerge of long texts', () => {
+  const note = { name: 'Shopping', text: 'milk\neggs\nbread' };
+
+  it('sends the line-merged text when both sides edited different lines', () => {
+    expect(
+      threeWayMerge(
+        note,
+        { text: 'milk\neggs\nbutter' },
+        { ...note, text: 'oat milk\neggs\nbread' },
+      ),
+    ).toEqual({ changes: { text: 'oat milk\neggs\nbutter' }, conflicts: [] });
+  });
+
+  it('merges descriptions too', () => {
+    const task = { description: 'a\nb\nc' };
+    expect(threeWayMerge(task, { description: 'A\nb\nc' }, { description: 'a\nb\nC' })).toEqual({
+      changes: { description: 'A\nb\nC' },
+      conflicts: [],
+    });
+  });
+
+  it('keeps a conflict when the same line changed differently', () => {
+    expect(
+      threeWayMerge(
+        note,
+        { text: 'milk\nten eggs\nbread' },
+        { ...note, text: 'milk\nsix eggs\nbread' },
+      ),
+    ).toEqual({ changes: {}, conflicts: ['text'] });
+  });
+
+  it('does not line-merge other fields', () => {
+    const event = { location: 'a\nb' };
+    expect(threeWayMerge(event, { location: 'A\nb' }, { location: 'a\nB' }).conflicts).toEqual([
+      'location',
+    ]);
+  });
+
+  it('needs a base to merge lines', () => {
+    expect(threeWayMerge(undefined, { text: 'a\nB' }, { text: 'A\nb' }).conflicts).toEqual([
+      'text',
+    ]);
   });
 });
 

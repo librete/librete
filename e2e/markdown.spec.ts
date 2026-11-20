@@ -63,7 +63,10 @@ test('a new checklist with the formatting toolbar and preview', async ({ page })
   await navigate(page, 'Notes');
   await page.locator('app-note-list').getByRole('link', { name: 'New checklist' }).click();
   await expect(page.getByLabel('Name').first()).toHaveValue('Checklist');
-  const textarea = page.locator('ion-textarea[formcontrolname="text"] textarea');
+  // On phones Ionic adds a cloned input while focusing.
+  const textarea = page.locator(
+    'ion-textarea[formcontrolname="text"] textarea.native-textarea:not(.cloned-input)',
+  );
   await expect(textarea).toHaveValue('- [ ] ');
 
   await textarea.fill('- [ ] milk\nbread');

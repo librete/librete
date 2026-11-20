@@ -358,7 +358,10 @@ export class QuickAdd {
       return end ? `${format(draft.start)} – ${end}` : format(draft.start);
     }
     if (draft.kind === 'task' && draft.end) {
-      return this.translate.instant('quickAdd.dueOn', { date: format(draft.end) });
+      // A due date without a time is the end of that day.
+      return this.translate.instant('quickAdd.dueOn', {
+        date: format(draft.end, draft.hasTime || 'end' in this.edits()),
+      });
     }
     if (draft.kind === 'task' && draft.start) {
       return this.translate.instant('quickAdd.startsOn', { date: format(draft.start) });

@@ -47,7 +47,9 @@ src/app/
     local-data.service.ts  hydrate stores at start-up, prune to the retention window, owner
                       check, wipe on sign-out
     connectivity.service.ts  online / offline / unavailable (server down) + backoff probing
-    merge.ts          three-way merge (base / mine / theirs), client ids
+    merge.ts          three-way merge (base / mine / theirs), diff3 line merge of
+                      `text`/`description`, client ids
+    features.ts       feature flags (RECURRENCE_SUPPORTED)
     conflicts.service.ts  conflicts stored on the device + resolution actions (Sync page)
     sync.service.ts   delta sync from /api/sync/ (cursor in the device DB), syncAll()
     sync-markers.service.ts  per-item "not synced yet" / "conflict" markers
@@ -69,6 +71,8 @@ src/app/
                       EmptyState, ActivityChart, LocalDatePipe, dates, validators,
                       colors (category palette, contrast), ColorPicker (form control),
                       Highlight (safe match marking, excerpt)
+    quick-add/        QuickAdd field + parser (parse.ts, grammar-en/-bg, recurrence)
+    markdown/         renderMarkdown/toggleTask/applyFormat + MarkdownView (note pages)
   features/           auth, home, events, notes, tasks, categories, settings, sync,
                       calendar (/calendar), search (/search)
                       (<entity>-list/-detail/-form.page.ts; form handles create + edit)
@@ -145,6 +149,30 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   characters; device results are labelled "on this device". Show matched text only through
   `<app-highlight>` / `highlight()` (text nodes, never `innerHTML`).
 - New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
+
+## Quick add, Markdown notes, line merge
+- **Quick add** (`shared/quick-add/`): `parseQuickAdd(line, { language, now, categories })`
+  is pure and offline. English dates come from chrono-node (`chrono-node/en`, en-GB,
+  `forwardDate`), Bulgarian from `grammar-bg.ts` (our own; extend it with table rows in
+  `parse.bg.spec.ts`). Shared: type prefixes (`note:`/`бележка:`, `task:`/`задача:`,
+  `event:`), `#category` (longest known name, case-insensitive; unknown stays in the title
+  and warns), `@place` up to the next ` #`/` !`, `!high|medium|low` / `!висок|среден|нисък`.
+  Kind: prefix > the list's `preferred` type > due date ("by"/"до") or priority → task >
+  date or repetition → event > task. Event without time 09:00, 1 h; due date without time
+  23:59; a passed time without a day means tomorrow. Tests use a fixed `now` and set
+  `TZ=Europe/Sofia`. The parser (with chrono) is a lazy chunk loaded on first focus.
+- Repetitions ("every Monday", "всеки понеделник") become an RRULE in `recurrence`; the
+  save path (`toQuickAddInput`) sends it as `Event.recurrence` / `Task.repeat` only when
+  `RECURRENCE_SUPPORTED` (`core/features.ts`) is true.
+- **Markdown** (`shared/markdown/`): notes stay plain text. `renderMarkdown` = marked (GFM,
+  breaks) + DOMPurify; raw HTML is escaped, links get `target=_blank rel=noopener
+  noreferrer`. `MarkdownView` sets `innerHTML` itself (Angular's sanitizer would drop the
+  checkboxes) and emits `taskToggle(index)`; `toggleTask(text, index)` rewrites only that
+  line (`taskLines` skips fenced code; boxes are disabled when the counts differ). Import
+  this module only from note pages, so marked/DOMPurify stay out of the initial bundle.
+- **Line merge** (`core/merge.ts`): when both sides changed `text`/`description`,
+  `mergeLines` runs a diff3 merge (node-diff3); non-overlapping hunks are merged and sent,
+  overlapping or adjacent ones (like git) stay a conflict for the Sync page.
 
 ## Gotchas
 - `E2E_API_DIR` points the e2e tests at another API checkout (e.g. a `git worktree` at a
