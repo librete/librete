@@ -1,0 +1,25 @@
+.settings {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+ion-list-header {
+  padding-inline-start: 0;
+  margin-top: 16px;
+  font-size: 1.1rem;
+}
+
+ion-input {
+  margin-top: 12px;
+}
+
+ion-button[type='submit'] {
+  margin-top: 12px;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}

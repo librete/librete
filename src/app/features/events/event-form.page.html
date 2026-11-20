@@ -1,0 +1,89 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="id() ? '/events/' + id() : '/events'" />
+    </ion-buttons>
+    <ion-title>{{ (id() ? 'events.edit.title' : 'events.create.title') | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (categories.loaded() && categories.items().length === 0) {
+    <ion-text color="medium">
+      <p>{{ 'categories.needOne' | translate }}</p>
+    </ion-text>
+    <ion-button routerLink="/categories/new">{{
+      'categories.create.title' | translate
+    }}</ion-button>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ion-input
+      formControlName="name"
+      fill="outline"
+      labelPlacement="floating"
+      [label]="'common.fields.name' | translate"
+      [counter]="true"
+      [maxlength]="254"
+    />
+    <app-form-error [control]="form.controls.name" [submitted]="submitted()" />
+
+    <ion-select
+      formControlName="category"
+      fill="outline"
+      labelPlacement="floating"
+      interface="popover"
+      [label]="'common.fields.category' | translate"
+    >
+      @for (category of categories.items(); track category.id) {
+        <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+      }
+    </ion-select>
+    <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
+
+    <ion-input
+      formControlName="start_date"
+      type="datetime-local"
+      fill="outline"
+      labelPlacement="stacked"
+      [label]="'events.fields.start' | translate"
+    />
+    <app-form-error [control]="form.controls.start_date" [submitted]="submitted()" />
+
+    <ion-input
+      formControlName="end_date"
+      type="datetime-local"
+      fill="outline"
+      labelPlacement="stacked"
+      [label]="'events.fields.end' | translate"
+    />
+    <app-form-error [control]="form.controls.end_date" [submitted]="submitted()" />
+    @if (form.hasError('endBeforeStart')) {
+      <ion-text color="danger"
+        ><p class="ion-padding-start">{{ 'forms.errors.endBeforeStart' | translate }}</p></ion-text
+      >
+    }
+
+    <ion-input
+      formControlName="location"
+      fill="outline"
+      labelPlacement="floating"
+      [label]="'events.fields.location' | translate"
+    />
+    <app-form-error [control]="form.controls.location" [submitted]="submitted()" />
+
+    <ion-textarea
+      formControlName="description"
+      fill="outline"
+      labelPlacement="floating"
+      [autoGrow]="true"
+      [rows]="3"
+      [label]="'common.fields.description' | translate"
+    />
+    <app-form-error [control]="form.controls.description" [submitted]="submitted()" />
+
+    <ion-button type="submit" expand="block" [disabled]="busy()">
+      {{ 'common.save' | translate }}
+    </ion-button>
+  </form>
+</ion-content>

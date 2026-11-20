@@ -1,0 +1,130 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="id() ? '/tasks/' + id() : '/tasks'" />
+    </ion-buttons>
+    <ion-title>{{ (id() ? 'tasks.edit.title' : 'tasks.create.title') | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (categories.loaded() && categories.items().length === 0) {
+    <ion-text color="medium">
+      <p>{{ 'categories.needOne' | translate }}</p>
+    </ion-text>
+    <ion-button routerLink="/categories/new">{{
+      'categories.create.title' | translate
+    }}</ion-button>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ion-input
+      formControlName="name"
+      fill="outline"
+      labelPlacement="floating"
+      [label]="'common.fields.name' | translate"
+      [counter]="true"
+      [maxlength]="254"
+    />
+    <app-form-error [control]="form.controls.name" [submitted]="submitted()" />
+
+    <ion-select
+      formControlName="category"
+      fill="outline"
+      labelPlacement="floating"
+      interface="popover"
+      [label]="'common.fields.category' | translate"
+    >
+      @for (category of categories.items(); track category.id) {
+        <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+      }
+    </ion-select>
+    <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
+
+    <ion-select
+      formControlName="priority"
+      fill="outline"
+      labelPlacement="floating"
+      interface="popover"
+      [label]="'tasks.fields.priority' | translate"
+    >
+      <ion-select-option value="">{{ 'tasks.priorities.none' | translate }}</ion-select-option>
+      @for (priority of priorities; track priority) {
+        <ion-select-option [value]="priority">{{
+          'tasks.priorities.' + priority | translate
+        }}</ion-select-option>
+      }
+    </ion-select>
+    <app-form-error [control]="form.controls.priority" [submitted]="submitted()" />
+
+    @if (id()) {
+      <ion-select
+        formControlName="status"
+        fill="outline"
+        labelPlacement="floating"
+        interface="popover"
+        [label]="'tasks.fields.status' | translate"
+      >
+        <ion-select-option value="active">{{
+          'tasks.statuses.active' | translate
+        }}</ion-select-option>
+        <ion-select-option value="finished">{{
+          'tasks.statuses.finished' | translate
+        }}</ion-select-option>
+      </ion-select>
+    }
+
+    <ion-input
+      formControlName="start_date"
+      type="datetime-local"
+      fill="outline"
+      labelPlacement="stacked"
+      [label]="'tasks.fields.start' | translate"
+      [clearInput]="true"
+    />
+    <app-form-error [control]="form.controls.start_date" [submitted]="submitted()" />
+
+    <ion-input
+      formControlName="end_date"
+      type="datetime-local"
+      fill="outline"
+      labelPlacement="stacked"
+      [label]="'tasks.fields.end' | translate"
+      [clearInput]="true"
+    />
+    <app-form-error [control]="form.controls.end_date" [submitted]="submitted()" />
+    @if (form.hasError('endBeforeStart')) {
+      <ion-text color="danger"
+        ><p class="ion-padding-start">{{ 'forms.errors.endBeforeStart' | translate }}</p></ion-text
+      >
+    }
+
+    <ion-select
+      formControlName="parent"
+      fill="outline"
+      labelPlacement="floating"
+      interface="popover"
+      [label]="'tasks.fields.parent' | translate"
+    >
+      <ion-select-option [value]="null">{{ 'tasks.noParent' | translate }}</ion-select-option>
+      @for (task of parentOptions(); track task.id) {
+        <ion-select-option [value]="task.id">{{ task.name }}</ion-select-option>
+      }
+    </ion-select>
+    <app-form-error [control]="form.controls.parent" [submitted]="submitted()" />
+
+    <ion-textarea
+      formControlName="description"
+      fill="outline"
+      labelPlacement="floating"
+      [autoGrow]="true"
+      [rows]="3"
+      [label]="'common.fields.description' | translate"
+    />
+    <app-form-error [control]="form.controls.description" [submitted]="submitted()" />
+
+    <ion-button type="submit" expand="block" [disabled]="busy()">
+      {{ 'common.save' | translate }}
+    </ion-button>
+  </form>
+</ion-content>

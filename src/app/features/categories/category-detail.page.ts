@@ -1,0 +1,92 @@
+import { Component, computed, effect, inject, input } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonListHeader } from '@ionic/angular/ion-list-header';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonRouterLink } from '@ionic/angular/ion-router-link';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
+import { TranslatePipe } from '@ngx-translate/core';
+
+import { CategoriesStore, EventsStore, NotesStore, TasksStore } from '../../core/stores';
+import { UiService } from '../../core/ui.service';
+import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { confirmCategoryDelete } from './confirm-delete';
+
+@Component({
+  selector: 'app-category-detail',
+  imports: [
+    IonBackButton,
+    IonButton,
+    IonButtons,
+    IonContent,
+    IonHeader,
+    IonIcon,
+    IonItem,
+    IonLabel,
+    IonList,
+    IonListHeader,
+    IonNote,
+    IonRouterLink,
+    IonTitle,
+    IonToolbar,
+    LocalDatePipe,
+    RouterLink,
+    TranslatePipe,
+  ],
+  templateUrl: './category-detail.page.html',
+  styleUrl: '../detail-page.scss',
+})
+export default class CategoryDetailPage {
+  private readonly store = inject(CategoriesStore);
+  private readonly eventsStore = inject(EventsStore);
+  private readonly notesStore = inject(NotesStore);
+  private readonly tasksStore = inject(TasksStore);
+  private readonly router = inject(Router);
+  private readonly ui = inject(UiService);
+
+  readonly id = input.required<string>();
+
+  protected readonly category = computed(() => this.store.byId().get(Number(this.id())));
+  protected readonly events = computed(() =>
+    this.eventsStore.items().filter((event) => event.category === Number(this.id())),
+  );
+  protected readonly notes = computed(() =>
+    this.notesStore.items().filter((note) => note.category === Number(this.id())),
+  );
+  protected readonly tasks = computed(() =>
+    this.tasksStore.items().filter((task) => task.category === Number(this.id())),
+  );
+
+  constructor() {
+    effect(() => {
+      const id = Number(this.id());
+      void Promise.all([
+        this.store.get(id),
+        this.eventsStore.load(),
+        this.notesStore.load(),
+        this.tasksStore.load(),
+      ]).catch((error) => this.ui.error(error));
+    });
+  }
+
+  async remove() {
+    const category = this.category();
+    if (!category || !(await confirmCategoryDelete(this.ui, category))) return;
+    try {
+      await this.store.remove(category.id);
+      await this.ui.toast('categories.delete.done');
+      await this.router.navigateByUrl('/categories', { replaceUrl: true });
+    } catch (error) {
+      await this.ui.error(error);
+    }
+  }
+}

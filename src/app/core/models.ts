@@ -1,0 +1,75 @@
+export type Language = 'en' | 'bg';
+export type Priority = '' | 'high' | 'medium' | 'low';
+export type TaskStatus = 'active' | 'finished';
+
+export interface User {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  language: Language;
+  date_joined: string;
+}
+
+export interface Entity {
+  id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Category extends Entity {
+  description: string;
+  events_count: number;
+  notes_count: number;
+  tasks_count: number;
+}
+
+/** Named `CalendarEvent` to avoid clashing with the DOM `Event` type. */
+export interface CalendarEvent extends Entity {
+  category: number;
+  start_date: string;
+  end_date: string;
+  location: string;
+  description: string;
+}
+
+export interface Note extends Entity {
+  category: number;
+  text: string;
+}
+
+export interface Task extends Entity {
+  category: number;
+  parent: number | null;
+  start_date: string | null;
+  end_date: string | null;
+  description: string;
+  priority: Priority;
+  status: TaskStatus;
+}
+
+type Input<T> = Omit<T, 'id' | 'created_at' | 'updated_at'>;
+export type CategoryInput = Pick<Category, 'name' | 'description'>;
+export type CalendarEventInput = Input<CalendarEvent>;
+export type NoteInput = Input<Note>;
+export type TaskInput = Input<Task>;
+
+export interface Page<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface Stats {
+  year: number;
+  totals: {
+    categories: number;
+    events: number;
+    notes: number;
+    tasks: number;
+    active_tasks: number;
+  };
+  monthly: { events: number[]; notes: number[]; tasks: number[] };
+}

@@ -1,0 +1,89 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>{{ 'events.list.title' | translate }}</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      [placeholder]="'common.search' | translate"
+      [debounce]="150"
+      (ionInput)="search.set($any($event).detail.value ?? '')"
+    />
+    <ion-segment [value]="when()" (ionChange)="when.set($any($event).detail.value)">
+      <ion-segment-button value="upcoming">
+        <ion-label>{{ 'events.list.upcoming' | translate }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="past">
+        <ion-label>{{ 'events.list.past' | translate }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  @if (!store.loaded()) {
+    <ion-list>
+      @for (i of [1, 2, 3]; track i) {
+        <ion-item
+          ><ion-label><ion-skeleton-text animated style="width: 60%" /></ion-label
+        ></ion-item>
+      }
+    </ion-list>
+  } @else if (events().length === 0) {
+    <app-empty-state icon="calendar-outline" [message]="'events.list.empty.' + when()" />
+  } @else {
+    <ion-list>
+      @for (event of events(); track event.id) {
+        <ion-item-sliding #sliding>
+          <ion-item [routerLink]="['/events', event.id]" button>
+            <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
+            <ion-label>
+              <h2>{{ event.name }}</h2>
+              <p class="meta">
+                <span
+                  ><ion-icon name="time-outline" />{{ event.start_date | localDate: 'short' }}</span
+                >
+                @if (event.location) {
+                  <span><ion-icon name="location-outline" />{{ event.location }}</span>
+                }
+                <span>
+                  <ion-icon name="folder-outline" />{{
+                    categories.byId().get(event.category)?.name
+                  }}
+                </span>
+              </p>
+            </ion-label>
+          </ion-item>
+          <ion-item-options side="end">
+            <ion-item-option [routerLink]="['/events', event.id, 'edit']" (click)="sliding.close()">
+              <ion-icon
+                slot="icon-only"
+                name="create-outline"
+                [attr.aria-label]="'common.edit' | translate"
+              />
+            </ion-item-option>
+            <ion-item-option color="danger" (click)="remove(event, sliding)">
+              <ion-icon
+                slot="icon-only"
+                name="trash-outline"
+                [attr.aria-label]="'common.delete' | translate"
+              />
+            </ion-item-option>
+          </ion-item-options>
+        </ion-item-sliding>
+      }
+    </ion-list>
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/events/new" [attr.aria-label]="'events.create.title' | translate">
+      <ion-icon name="add" />
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

@@ -1,0 +1,32 @@
+ion-item-sliding ion-item h2 {
+  font-weight: 500;
+}
+
+ion-item p {
+  white-space: normal;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+
+  ion-icon {
+    vertical-align: -2px;
+    margin-right: 2px;
+  }
+}
+
+ion-searchbar {
+  padding-bottom: 0;
+}
+
+ion-segment {
+  margin: 8px 0 0;
+}
+
+.finished h2 {
+  text-decoration: line-through;
+  color: var(--ion-color-medium);
+}

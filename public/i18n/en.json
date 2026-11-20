@@ -1,0 +1,220 @@
+{
+  "menu": {
+    "home": "Home",
+    "events": "Events",
+    "notes": "Notes",
+    "tasks": "Tasks",
+    "categories": "Categories",
+    "settings": "Settings",
+    "signOut": "Sign out"
+  },
+  "common": {
+    "search": "Search",
+    "sortBy": "Sort by",
+    "order": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "updated": "Recently updated",
+      "name": "Name",
+      "priority": "Priority",
+      "start": "Start date"
+    },
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved",
+    "created": "Created {date}",
+    "updated": "Last updated {date}",
+    "fields": {
+      "name": "Name",
+      "category": "Category",
+      "description": "Description"
+    }
+  },
+  "errors": {
+    "network": "Cannot reach the server. Check your internet connection.",
+    "unexpected": "Something went wrong. Please try again."
+  },
+  "forms": {
+    "errors": {
+      "required": "This field is required.",
+      "email": "Enter a valid email address.",
+      "minLength": "Use at least {length} characters.",
+      "maxLength": "Use at most {length} characters.",
+      "invalid": "This value is not valid.",
+      "endBeforeStart": "The end cannot be before the start."
+    }
+  },
+  "auth": {
+    "tagline": "Your personal organizer",
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "code": "Code"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "forgotPassword": "Forgot your password?",
+      "noAccount": "No account yet? Register"
+    },
+    "signUp": {
+      "title": "Register",
+      "submit": "Create account",
+      "haveAccount": "Already registered? Sign in",
+      "passwordHint": "At least 8 characters"
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "intro": "We sent a code to {email}. Enter it below to activate your account.",
+      "submit": "Confirm",
+      "resend": "Send a new code",
+      "resent": "A new code is on its way.",
+      "done": "Your email is confirmed. Welcome!",
+      "expired": "The code is wrong or has expired. Sign in again to get a new one."
+    },
+    "reset": {
+      "title": "Reset password",
+      "intro": "Enter your email address and we will send you a code to reset your password.",
+      "send": "Send code",
+      "codeSent": "If an account exists for that address, we sent it a code. Enter it with your new password.",
+      "submit": "Set new password",
+      "done": "Your password was changed."
+    }
+  },
+  "home": {
+    "welcome": "Welcome to Librete!",
+    "welcomeName": "Hello, {name}!",
+    "stats": "You have {events, plural, =0{no events} one{# event} other{# events}}, {notes, plural, =0{no notes} one{# note} other{# notes}} and {tasks, plural, =0{no tasks} one{# task} other{# tasks}}.",
+    "upcomingEvents": "Upcoming events",
+    "noUpcomingEvents": "No upcoming events.",
+    "openTasks": "Open tasks",
+    "noOpenTasks": "No open tasks. Well done!",
+    "activity": "Activity in {year}"
+  },
+  "events": {
+    "list": {
+      "title": "Events",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "empty": {
+        "upcoming": "No upcoming events. Tap + to add one.",
+        "past": "No past events."
+      }
+    },
+    "detail": { "title": "Event" },
+    "create": { "title": "New event" },
+    "edit": { "title": "Edit event" },
+    "fields": {
+      "start": "Starts",
+      "end": "Ends",
+      "location": "Location"
+    },
+    "delete": {
+      "title": "Delete event?",
+      "message": "“{name}” will be deleted permanently.",
+      "done": "Event deleted"
+    }
+  },
+  "notes": {
+    "list": {
+      "title": "Notes",
+      "empty": "No notes yet. Tap + to write one."
+    },
+    "detail": { "title": "Note" },
+    "create": { "title": "New note" },
+    "edit": { "title": "Edit note" },
+    "fields": { "text": "Text" },
+    "delete": {
+      "title": "Delete note?",
+      "message": "“{name}” will be deleted permanently.",
+      "done": "Note deleted"
+    }
+  },
+  "tasks": {
+    "list": {
+      "title": "Tasks",
+      "all": "All",
+      "empty": {
+        "active": "Nothing to do. Tap + to add a task.",
+        "finished": "No finished tasks yet.",
+        "all": "No tasks yet. Tap + to add one."
+      }
+    },
+    "detail": {
+      "title": "Task",
+      "subtasks": "Subtasks"
+    },
+    "create": { "title": "New task" },
+    "edit": { "title": "Edit task" },
+    "fields": {
+      "priority": "Priority",
+      "status": "Status",
+      "start": "Start",
+      "end": "Due",
+      "parent": "Part of task"
+    },
+    "priorities": {
+      "none": "None",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "statuses": {
+      "active": "Active",
+      "finished": "Finished"
+    },
+    "noParent": "None (top-level task)",
+    "toggle": "Mark “{name}” as finished",
+    "finished": "“{name}” finished",
+    "delete": {
+      "title": "Delete task?",
+      "message": "“{name}” will be deleted permanently.",
+      "messageWithSubtasks": "“{name}” and its {count, plural, one{subtask} other{# subtasks}} will be deleted permanently.",
+      "done": "Task deleted"
+    }
+  },
+  "categories": {
+    "list": {
+      "title": "Categories",
+      "empty": "No categories yet. Tap + to create one."
+    },
+    "detail": {
+      "title": "Category",
+      "noEvents": "No events in this category.",
+      "noNotes": "No notes in this category.",
+      "noTasks": "No tasks in this category."
+    },
+    "create": { "title": "New category" },
+    "edit": { "title": "Edit category" },
+    "needOne": "Items belong to a category. Create a category first.",
+    "delete": {
+      "title": "Delete category?",
+      "message": "“{name}” will be deleted permanently.",
+      "messageWithItems": "“{name}” will be deleted together with its {events, plural, one{# event} other{# events}}, {notes, plural, one{# note} other{# notes}} and {tasks, plural, one{# task} other{# tasks}}.",
+      "done": "Category deleted"
+    }
+  },
+  "settings": {
+    "language": "Language",
+    "profile": { "title": "Profile" },
+    "password": {
+      "title": "Change password",
+      "current": "Current password",
+      "submit": "Change password",
+      "done": "Your password was changed."
+    },
+    "account": "Account",
+    "deleteAccount": {
+      "title": "Delete account",
+      "message": "This deletes your account with all categories, events, notes and tasks. It cannot be undone. Enter your password to confirm.",
+      "note": "Deleting your account removes all of your data from Librete.",
+      "done": "Your account was deleted."
+    }
+  }
+}

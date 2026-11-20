@@ -1,20 +1,47 @@
-<ion-menu [content]="content">
-  <ion-content>
-    <ion-list>
-      <ion-item menuClose class="menu-item" *ngFor="let page of pages" (click)="openPage(page.component)">
-        <ion-icon color="primary" name="{{ page.icon }}"></ion-icon>
-        <span ion-text color="primary">{{ page.title | translate }}</span>
-      </ion-item>
-    </ion-list>
-  </ion-content>
-
-  <ion-footer>
-    <ion-item menuClose class="menu-item" color="grey" (click)="openPage(settingsPage)">
-      <ion-icon color="primary" name="md-options"></ion-icon>
-      <span ion-text color="primary">{{ 'common.menu.settings' | translate }}</span>
-    </ion-item>
-  </ion-footer>
-</ion-menu>
-
-<ion-nav #content [root]="rootPage">
-</ion-nav>
+<ion-app>
+  <ion-split-pane contentId="main" when="lg" [disabled]="!auth.isAuthenticated()">
+    <ion-menu contentId="main" type="overlay" [disabled]="!auth.isAuthenticated()">
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title>Librete</ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        <ion-list lines="none">
+          @if (auth.user(); as user) {
+            <ion-item>
+              <ion-icon slot="start" name="person-outline" aria-hidden="true" />
+              <ion-label>
+                {{ user.first_name || user.email }}
+                <ion-note>{{ user.email }}</ion-note>
+              </ion-label>
+            </ion-item>
+          }
+          @for (page of pages; track page.url) {
+            <ion-menu-toggle [autoHide]="false">
+              <ion-item
+                [routerLink]="page.url"
+                routerLinkActive="selected"
+                routerDirection="root"
+                [detail]="false"
+                button
+              >
+                <ion-icon slot="start" [name]="page.icon" aria-hidden="true" />
+                <ion-label>{{ page.title | translate }}</ion-label>
+              </ion-item>
+            </ion-menu-toggle>
+          }
+        </ion-list>
+      </ion-content>
+      <ion-footer>
+        <ion-menu-toggle [autoHide]="false">
+          <ion-item button [detail]="false" lines="none" (click)="signOut()">
+            <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
+            <ion-label>{{ 'menu.signOut' | translate }}</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+      </ion-footer>
+    </ion-menu>
+    <ion-router-outlet id="main" />
+  </ion-split-pane>
+</ion-app>

@@ -1,0 +1,39 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/sign-in" />
+    </ion-buttons>
+    <ion-title>{{ 'auth.verify.title' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="auth">
+    <ion-text>
+      <p>{{ 'auth.verify.intro' | translate: { email: email() } }}</p>
+    </ion-text>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <ion-input
+        formControlName="code"
+        autocomplete="one-time-code"
+        autocapitalize="characters"
+        fill="outline"
+        labelPlacement="floating"
+        placeholder="ABCD-EFGH"
+        [label]="'auth.fields.code' | translate"
+      />
+      <app-form-error [control]="form.controls.code" [submitted]="submitted()" />
+
+      <ion-button type="submit" expand="block" [disabled]="busy()">
+        {{ 'auth.verify.submit' | translate }}
+      </ion-button>
+    </form>
+
+    <div class="links">
+      <ion-button fill="clear" (click)="resend()">{{
+        'auth.verify.resend' | translate
+      }}</ion-button>
+    </div>
+  </div>
+</ion-content>
