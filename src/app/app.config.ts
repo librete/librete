@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  Injector,
   inject,
   isDevMode,
   provideAppInitializer,
@@ -25,8 +26,6 @@ import { AuthService } from './core/auth.service';
 import { LanguageService } from './core/language.service';
 import { NativeService } from './core/native.service';
 import { OutboxService } from './core/outbox.service';
-import { PushService } from './core/push.service';
-import { ReminderScheduler } from './core/reminder-scheduler.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -45,8 +44,7 @@ export const appConfig: ApplicationConfig = {
       const auth = inject(AuthService);
       const native = inject(NativeService);
       const outbox = inject(OutboxService);
-      const reminders = inject(ReminderScheduler);
-      const push = inject(PushService);
+      const injector = inject(Injector);
       try {
         await language.init();
         await auth.restore();
@@ -55,10 +53,17 @@ export const appConfig: ApplicationConfig = {
         // The splash screen stays up until here (launchAutoHide: false).
         await native.init();
       }
-      // In the background: schedules event reminders on the device (Android app).
-      void reminders.init();
-      // In the browser: whether server-sent reminders are on.
-      void push.init().catch(() => undefined);
+      // In the background, loaded on demand to keep the start-up bundle small: event
+      // reminders scheduled on the device (Android app) or sent by the server (browser).
+      void import('./core/reminder-scheduler.service').then(({ ReminderScheduler }) =>
+        injector.get(ReminderScheduler).init(),
+      );
+      void import('./core/push.service').then(({ PushService }) =>
+        injector
+          .get(PushService)
+          .init()
+          .catch(() => undefined),
+      );
     }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

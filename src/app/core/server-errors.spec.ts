@@ -35,6 +35,14 @@ describe('parseServerErrors', () => {
     expect(parseServerErrors(offline)).toEqual({ fields: {}, general: ['errors.network'] });
   });
 
+  it('maps proxy errors (API down) to "unavailable"', () => {
+    for (const status of [502, 503, 504]) {
+      expect(parseServerErrors(httpError(status, '<html>…</html>')).general).toEqual([
+        'errors.unavailable',
+      ]);
+    }
+  });
+
   it('maps network and unknown errors to translation keys', () => {
     expect(parseServerErrors(httpError(0, null)).general).toEqual(['errors.network']);
     expect(parseServerErrors(httpError(500, null)).general).toEqual(['errors.unexpected']);

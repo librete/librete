@@ -23,6 +23,11 @@ export function parseServerErrors(error: unknown): ServerErrors {
     result.general.push('errors.network');
     return result;
   }
+  if ([502, 503, 504].includes(error.status)) {
+    // The proxy answered, but the API behind it is down (the body is an HTML page).
+    result.general.push('errors.unavailable');
+    return result;
+  }
   const body = error.error;
   if (body && typeof body === 'object' && !(body instanceof ProgressEvent)) {
     if (Array.isArray(body.errors)) {

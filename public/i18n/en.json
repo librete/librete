@@ -38,7 +38,8 @@
   "errors": {
     "network": "Cannot reach the server. Check your internet connection.",
     "unexpected": "Something went wrong. Please try again.",
-    "offlineSave": "You’re offline. Your changes were not saved."
+    "offlineSave": "You’re offline. Your changes were not saved.",
+    "unavailable": "The server is unavailable right now. Please try again later."
   },
   "forms": {
     "errors": {
@@ -246,7 +247,6 @@
     }
   },
   "offline": {
-    "banner": "You’re offline. Showing saved data.",
     "pending": "{count, plural, one{# change} other{# changes}} will sync when you’re back online.",
     "savedLocally": "Saved on this device. It will sync when you’re back online.",
     "synced": "{count, plural, one{# offline change} other{# offline changes}} synced.",
@@ -285,5 +285,14 @@
       "notConfigured": "Reminders are not available on this server yet.",
       "failed": "Could not turn on reminders. Please try again."
     }
+  },
+  "sync": {
+    "saved": "All changes saved",
+    "syncing": "{count, plural, =0{Syncing…} one{Syncing # change…} other{Syncing # changes…}}",
+    "offline": "You’re offline.",
+    "unavailableRetry": "Server unavailable. Retrying in {seconds} s.",
+    "unavailableChecking": "Server unavailable. Checking…",
+    "showingSaved": "Showing data saved on this device.",
+    "retry": "Retry"
   }
 }

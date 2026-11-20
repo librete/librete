@@ -242,3 +242,39 @@ test('offline edits are queued and synced when back online', async ({ page, cont
   // The page opened with the temporary id keeps working after the sync.
   await expect(page.getByRole('main').getByRole('heading', { name: 'Packing list' })).toBeVisible();
 });
+
+test('server down: saves are kept on the device and synced when it is back', async ({ page }) => {
+  const headers = { 'X-Session-Token': await sessionToken(page) };
+  await page.goto('/notes/new');
+  await expect(page.getByLabel('Name').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  // The proxy is up but the API behind it is down.
+  await page.route('**/api/**', (route) => route.fulfill({ status: 503, body: 'down' }));
+  await page.route('**/_allauth/**', (route) => route.fulfill({ status: 503, body: 'down' }));
+
+  await fill(page, 'Name', 'Written during the outage');
+  await page.locator('ion-select[formcontrolname="category"]').click();
+  await page.getByRole('radio', { name: 'Work' }).click();
+  await page.locator('ion-textarea[formcontrolname="text"] textarea').fill('kept on the device');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.locator('ion-toast', { hasText: 'Saved on this device' })).toBeVisible();
+  const banner = page.locator('.offline-banner');
+  await expect(banner).toContainText('Server unavailable');
+  await expect(banner).toContainText('1 change will sync');
+  await expect(
+    page.getByRole('main').getByRole('heading', { name: 'Written during the outage' }),
+  ).toBeVisible();
+
+  // The server is back; "Retry" checks right away instead of waiting for the backoff.
+  await page.unrouteAll();
+  await banner.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.locator('ion-toast', { hasText: '1 offline change synced' })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+
+  const notes = await (
+    await page.request.get(`${API_URL}/api/notes/?search=outage`, { headers })
+  ).json();
+  expect(notes.results.map((n: { name: string }) => n.name)).toEqual(['Written during the outage']);
+});

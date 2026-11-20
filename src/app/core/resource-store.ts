@@ -4,7 +4,7 @@ import { Subject, firstValueFrom } from 'rxjs';
 
 import { AuthService } from './auth.service';
 import { Entity, Page } from './models';
-import { NetworkService } from './network.service';
+import { ConnectivityService } from './connectivity.service';
 import {
   OutboxPath,
   OutboxService,
@@ -27,7 +27,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
 {
   protected readonly http = inject(HttpClient);
   protected readonly outbox = inject(OutboxService);
-  private readonly network = inject(NetworkService);
+  private readonly connectivity = inject(ConnectivityService);
   protected abstract readonly path: OutboxPath;
 
   private readonly _items = signal<T[]>([]);
@@ -295,10 +295,12 @@ export abstract class ResourceStore<T extends Entity, TInput>
     this.changed.next();
   }
 
-  /** Offline, an item that only exists locally, or older changes still waiting. */
+  /** API unreachable, an item that only exists locally, or older changes still waiting. */
   private mustQueue(id?: number): boolean {
     return (
-      !this.network.online() || this.outbox.count() > 0 || (id !== undefined && isTemporaryId(id))
+      !this.connectivity.reachable() ||
+      this.outbox.count() > 0 ||
+      (id !== undefined && isTemporaryId(id))
     );
   }
 
@@ -309,7 +311,7 @@ export abstract class ResourceStore<T extends Entity, TInput>
 
   /** When online with a backlog, send it right away (keeps the order of changes). */
   private flushSoon(): void {
-    if (this.network.online()) {
+    if (this.connectivity.reachable()) {
       void this.outbox.flush();
     }
   }

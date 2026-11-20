@@ -1,16 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AlertController } from '@ionic/angular/alert-controller';
 import { ToastController } from '@ionic/angular/toast-controller';
 import { TranslateService } from '@ngx-translate/core';
 
-import { NetworkService } from './network.service';
+import { ConnectivityService, isUnavailableError } from './connectivity.service';
 import { parseServerErrors } from './server-errors';
-
-/** A request that failed because there is no connection. */
-function isOfflineError(error: unknown): boolean {
-  return error instanceof HttpErrorResponse && error.status === 0;
-}
 
 /** Translated toasts and confirmation dialogs. */
 @Injectable({ providedIn: 'root' })
@@ -18,7 +12,7 @@ export class UiService {
   private readonly toasts = inject(ToastController);
   private readonly alerts = inject(AlertController);
   private readonly translate_ = inject(TranslateService);
-  private readonly network = inject(NetworkService);
+  private readonly connectivity = inject(ConnectivityService);
 
   async toast(key: string, params?: object, color: 'success' | 'danger' = 'success') {
     const toast = await this.toasts.create({
@@ -37,15 +31,15 @@ export class UiService {
 
   /** "Saved" toast; offline it says the change will be synced later. */
   saved() {
-    return this.toast(this.network.online() ? 'common.saved' : 'offline.savedLocally');
+    return this.toast(this.connectivity.reachable() ? 'common.saved' : 'offline.savedLocally');
   }
 
   /**
-   * For failed *loads*: silent while offline (the offline banner explains it and cached
-   * data is shown), otherwise like `error`.
+   * For failed *loads*: silent while the API is unreachable (the banner explains it and
+   * cached data is shown), otherwise like `error`.
    */
   async loadError(error: unknown) {
-    if (isOfflineError(error) && !this.network.online()) {
+    if (isUnavailableError(error) && !this.connectivity.reachable()) {
       return;
     }
     await this.error(error);
@@ -53,7 +47,7 @@ export class UiService {
 
   /** Shows the error messages of a failed request (translation keys or server text). */
   async error(error: unknown, messages?: string[]) {
-    if (isOfflineError(error) && !this.network.online()) {
+    if (isUnavailableError(error) && !this.connectivity.reachable()) {
       messages = ['errors.offlineSave'];
     }
     const lines = messages ?? [

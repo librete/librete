@@ -56,10 +56,8 @@ export function isTemporaryId(id: number): boolean {
   return id < 0;
 }
 
-/** A request that failed because the server could not be reached. */
-export function isConnectionError(error: unknown): boolean {
-  return error instanceof HttpErrorResponse && error.status === 0;
-}
+/** A request that failed because the server could not be reached (or is down). */
+export { isUnavailableError as isConnectionError } from './connectivity.service';
 
 /**
  * The offline outbox: changes made while offline (or while older changes are still waiting)

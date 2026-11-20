@@ -1,4 +1,4 @@
-import { Component, effect, inject, untracked, viewChild } from '@angular/core';
+import { Component, Injector, effect, inject, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp } from '@ionic/angular/ion-app';
@@ -21,10 +21,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from './core/auth.service';
 import { NativeService } from './core/native.service';
-import { NetworkService } from './core/network.service';
+import { ConnectivityService } from './core/connectivity.service';
 import { OutboxService } from './core/outbox.service';
-import { UiService } from './core/ui.service';
-import { confirmSignOut } from './shared/confirm-sign-out';
+import { SyncStatus } from './shared/sync-status';
 import { CategoriesStore, EventsStore, NotesStore, TasksStore } from './core/stores';
 import { registerIcons } from './icons';
 
@@ -52,15 +51,16 @@ registerIcons();
     RouterLink,
     RouterLinkActive,
     TranslatePipe,
+    SyncStatus,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  protected readonly network = inject(NetworkService);
+  protected readonly connectivity = inject(ConnectivityService);
   protected readonly outbox = inject(OutboxService);
-  private readonly ui = inject(UiService);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly stores = [
     inject(CategoriesStore),
@@ -93,28 +93,30 @@ export class App {
       }
     });
 
-    // Back online: send changes made offline, then refresh data that may be stale.
-    let wasOnline = this.network.online();
+    // API reachable again (device back online, or the server is back): send changes made
+    // meanwhile, then refresh data that may be stale.
+    let wasReachable = this.connectivity.reachable();
     effect(() => {
-      const online = this.network.online();
-      if (online && !wasOnline) {
+      const reachable = this.connectivity.reachable();
+      if (reachable && !wasReachable) {
         untracked(() => void this.syncAndRefresh());
       }
-      wasOnline = online;
+      wasReachable = reachable;
     });
     // Changes left from an earlier session (stores register with the outbox first).
     queueMicrotask(() => {
-      if (this.network.online() && this.outbox.count()) {
+      if (this.connectivity.reachable() && this.outbox.count()) {
         void this.outbox.flush();
       }
     });
-    this.outbox.results.pipe(takeUntilDestroyed()).subscribe(({ synced, failures }) => {
+    this.outbox.results.pipe(takeUntilDestroyed()).subscribe(async ({ synced, failures }) => {
+      const ui = await this.ui();
       if (synced) {
-        void this.ui.toast('offline.synced', { count: synced });
+        void ui.toast('offline.synced', { count: synced });
       }
       for (const failure of failures) {
-        void this.ui.error(null, [
-          this.ui.translate('offline.syncFailed', { name: failure.name }),
+        void ui.error(null, [
+          ui.translate('offline.syncFailed', { name: failure.name }),
           ...failure.messages,
         ]);
       }
@@ -132,8 +134,18 @@ export class App {
     }
   }
 
+  /**
+   * Toasts and dialogs, loaded on first use: Ionic's overlay code is not needed to start the
+   * app (keeps the initial bundle small).
+   */
+  private async ui() {
+    const { UiService } = await import('./core/ui.service');
+    return this.injector.get(UiService);
+  }
+
   protected async signOut() {
-    if (!(await confirmSignOut(this.ui, this.outbox))) return;
+    const { confirmSignOut } = await import('./shared/confirm-sign-out');
+    if (!(await confirmSignOut(await this.ui(), this.outbox))) return;
     await this.auth.logout();
     await this.router.navigateByUrl('/sign-in', { replaceUrl: true });
   }

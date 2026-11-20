@@ -7,7 +7,7 @@ import { AuthService } from './auth.service';
 import { LanguageService } from './language.service';
 import { DeviceReminder, LOCAL_NOTIFICATIONS, PermissionState } from './local-notifications';
 import { CalendarEvent } from './models';
-import { NetworkService } from './network.service';
+import { ConnectivityService } from './connectivity.service';
 import { OutboxService } from './outbox.service';
 import { EventsStore } from './stores';
 
@@ -74,7 +74,7 @@ export class ReminderScheduler {
   private readonly events = inject(EventsStore);
   private readonly auth = inject(AuthService);
   private readonly outbox = inject(OutboxService);
-  private readonly network = inject(NetworkService);
+  private readonly connectivity = inject(ConnectivityService);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
@@ -194,7 +194,7 @@ export class ReminderScheduler {
       start_date__lte: new Date(now + WINDOW_DAYS * DAY).toISOString(),
       ordering: 'start_date',
     };
-    if (this.network.online()) {
+    if (this.connectivity.reachable()) {
       try {
         return await this.events.fetchMatching(params);
       } catch {
