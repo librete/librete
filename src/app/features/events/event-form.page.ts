@@ -119,7 +119,6 @@ export default class EventFormPage implements OnInit {
       const event = id
         ? await this.store.update(Number(id), input)
         : await this.store.create(input);
-      void this.categories.refresh();
       await this.ui.toast('common.saved');
       await this.router.navigate(['/events', event.id], { replaceUrl: true });
     } catch (error) {

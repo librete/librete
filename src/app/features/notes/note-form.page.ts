@@ -90,7 +90,6 @@ export default class NoteFormPage implements OnInit {
     try {
       const id = this.id();
       const note = id ? await this.store.update(Number(id), input) : await this.store.create(input);
-      void this.categories.refresh();
       await this.ui.toast('common.saved');
       await this.router.navigate(['/notes', note.id], { replaceUrl: true });
     } catch (error) {

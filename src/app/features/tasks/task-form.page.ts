@@ -137,7 +137,6 @@ export default class TaskFormPage implements OnInit {
     try {
       const id = this.id();
       const task = id ? await this.store.update(Number(id), input) : await this.store.create(input);
-      void this.categories.refresh();
       await this.ui.toast('common.saved');
       await this.router.navigate(['/tasks', task.id], { replaceUrl: true });
     } catch (error) {

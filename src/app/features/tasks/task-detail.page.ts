@@ -98,7 +98,6 @@ export default class TaskDetailPage {
     if (!confirmed) return;
     try {
       await this.store.remove(task.id);
-      void this.categories.refresh();
       await this.ui.toast('tasks.delete.done');
       await this.router.navigateByUrl('/tasks', { replaceUrl: true });
     } catch (error) {

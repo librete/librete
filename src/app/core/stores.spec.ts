@@ -28,6 +28,17 @@ const task = (id: number, parent: number | null = null): Task => ({
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
 });
+const category = (id: number, counts: Partial<Category> = {}): Category => ({
+  id,
+  name: `Category ${id}`,
+  description: '',
+  events_count: 0,
+  notes_count: 0,
+  tasks_count: 0,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  ...counts,
+});
 const page = <T>(results: T[], next: string | null = null) => ({
   count: results.length,
   next,
@@ -146,5 +157,61 @@ describe('ResourceStore', () => {
     await removed;
     expect(notes.items().map((n) => n.id)).toEqual([2]);
     expect(categories.items()).toEqual([] as Category[]);
+  });
+
+  describe('category counts', () => {
+    let categories: CategoriesStore;
+
+    beforeEach(async () => {
+      categories = TestBed.inject(CategoriesStore);
+      const load = categories.load();
+      http
+        .expectOne((r) => r.url === `${API}/api/categories/`)
+        .flush(page([category(1, { notes_count: 2, tasks_count: 3 }), category(2)]));
+      await load;
+    });
+
+    const count = (id: number, field: 'notes_count' | 'tasks_count') =>
+      categories.byId().get(id)![field];
+
+    it('go up on create and move with the item, without requests', async () => {
+      const created = notes.create({ name: 'New', category: 1, text: 'x' });
+      http.expectOne(`${API}/api/notes/`).flush(note(9, 1));
+      await created;
+      expect(count(1, 'notes_count')).toBe(3);
+
+      const moved = notes.update(9, { category: 2 });
+      http.expectOne(`${API}/api/notes/9/`).flush(note(9, 2));
+      await moved;
+      expect(count(1, 'notes_count')).toBe(2);
+      expect(count(2, 'notes_count')).toBe(1);
+      http.expectNone((r) => r.url === `${API}/api/categories/`);
+    });
+
+    it('go down for a task and its subtasks', async () => {
+      const tasks = TestBed.inject(TasksStore);
+      const load = tasks.load();
+      http
+        .expectOne((r) => r.url === `${API}/api/tasks/`)
+        .flush(page([task(1), task(2, 1), task(3)]));
+      await load;
+
+      const removed = tasks.remove(1);
+      http.expectOne(`${API}/api/tasks/1/`).flush(null);
+      await removed;
+      expect(count(1, 'tasks_count')).toBe(1);
+    });
+
+    it('are reloaded when an uncached item is deleted', async () => {
+      const removed = notes.remove(42);
+      http.expectOne(`${API}/api/notes/42/`).flush(null);
+      await removed;
+      http.expectOne((r) => r.url === `${API}/api/categories/`).flush(page([category(1)]));
+    });
+
+    it('never go below zero', () => {
+      categories.adjustCount(2, 'notes_count', -5);
+      expect(count(2, 'notes_count')).toBe(0);
+    });
   });
 });

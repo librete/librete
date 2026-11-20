@@ -77,7 +77,6 @@ export default class EventDetailPage {
     if (!confirmed) return;
     try {
       await this.store.remove(event.id);
-      void this.categories.refresh();
       await this.ui.toast('events.delete.done');
       await this.router.navigateByUrl('/events', { replaceUrl: true });
     } catch (error) {

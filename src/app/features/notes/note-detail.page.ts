@@ -72,7 +72,6 @@ export default class NoteDetailPage {
     if (!confirmed) return;
     try {
       await this.store.remove(note.id);
-      void this.categories.refresh();
       await this.ui.toast('notes.delete.done');
       await this.router.navigateByUrl('/notes', { replaceUrl: true });
     } catch (error) {
