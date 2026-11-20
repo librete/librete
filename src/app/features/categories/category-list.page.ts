@@ -7,6 +7,7 @@ import { Category } from '../../core/models';
 import { CategoriesStore } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
+import { categoryColor } from '../../shared/colors';
 import { EntityList } from '../../shared/entity-list';
 import { SwipeItem } from '../../shared/swipe-item';
 import { matchesSearch } from '../search';
@@ -32,6 +33,7 @@ export default class CategoryListPage {
   );
 
   protected readonly refresh = () => this.load(true);
+  protected readonly colorOf = categoryColor;
 
   constructor() {
     void this.load();

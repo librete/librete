@@ -30,6 +30,7 @@ import { Conflict, OutboxService, PendingChange } from '../../core/outbox.servic
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { SyncService } from '../../core/sync.service';
 import { UiService } from '../../core/ui.service';
+import { paletteColor } from '../../shared/colors';
 import { reminderLabel } from '../../shared/reminders';
 import { SyncStatus } from '../../shared/sync-status';
 
@@ -45,6 +46,7 @@ const FIELD_LABELS: Record<string, string> = {
   status: 'tasks.fields.status',
   parent: 'tasks.fields.parent',
   reminders: 'reminders.title',
+  color: 'categories.fields.color',
 };
 
 /** Sync status, changes waiting to be sent, and conflicts to resolve. */
@@ -152,6 +154,10 @@ export default class SyncPage {
     if (field === 'parent') return this.tasks.find(Number(value))?.name ?? String(value);
     if (field === 'priority') return this.translate.instant(`tasks.priorities.${value}`);
     if (field === 'status') return this.translate.instant(`tasks.statuses.${value}`);
+    if (field === 'color') {
+      const color = paletteColor(String(value));
+      return color ? this.translate.instant(`categories.colors.${color.name}`) : String(value);
+    }
     if (field === 'reminders' && Array.isArray(value)) {
       return value.length
         ? value

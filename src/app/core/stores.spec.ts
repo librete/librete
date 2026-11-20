@@ -112,6 +112,29 @@ describe('ResourceStore', () => {
     expect(notes.items()).toEqual([]);
   });
 
+  it('sends a category colour, and only when it changed', async () => {
+    const categories = TestBed.inject(CategoriesStore);
+    const created = categories.create({ name: 'Trip', description: '', color: '#1976d2' });
+    const post = http.expectOne(`${API}/api/categories/`);
+    expect(post.request.body.color).toBe('#1976d2');
+    post.flush(category(9, { name: 'Trip', color: '#1976d2' }));
+    await created;
+
+    // Saving the form unchanged sends nothing; a stored category without a colour field
+    // counts as "no colour".
+    expect(await categories.update(9, { name: 'Trip', color: '#1976d2' })).toMatchObject({
+      color: '#1976d2',
+    });
+    http.expectNone(`${API}/api/categories/9/`);
+
+    const updated = categories.update(9, { name: 'Trip', color: null });
+    const patch = http.expectOne(`${API}/api/categories/9/`);
+    expect(patch.request.body).toEqual({ color: null });
+    patch.flush(category(9, { name: 'Trip', color: null }));
+    await updated;
+    expect(categories.byId().get(9)?.color).toBeNull();
+  });
+
   it('fetches a single item that is not cached', async () => {
     const result = notes.get(7);
     http.expectOne(`${API}/api/notes/7/`).flush(note(7));

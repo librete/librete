@@ -42,6 +42,7 @@
     <app-swipe-item
       [link]="['/tasks', task.id]"
       [marker]="markers.marker('tasks', task.id)"
+      [color]="colorOf(task.category)"
       [muted]="task.status === 'finished'"
       (delete)="remove(task)"
     >
@@ -58,7 +59,7 @@
             <span><ion-icon name="git-branch-outline" />{{ parent }}</span>
           }
           <span
-            ><ion-icon name="folder-outline" />{{
+            ><ion-icon name="folder-outline" [style.color]="colorOf(task.category)" />{{
               categories.byId().get(task.category)?.name
             }}</span
           >

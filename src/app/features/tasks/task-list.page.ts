@@ -15,6 +15,7 @@ import { CategoriesStore, TasksStore } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import { confirmDelete } from '../../shared/confirm-delete';
+import { categoryColor } from '../../shared/colors';
 import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SwipeItem } from '../../shared/swipe-item';
@@ -80,6 +81,8 @@ export default class TaskListPage {
   });
 
   protected readonly refresh = () => this.load(true);
+  protected readonly colorOf = (category: number) =>
+    categoryColor(this.categories.byId().get(category));
 
   constructor() {
     void this.load();

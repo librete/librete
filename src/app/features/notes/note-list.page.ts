@@ -11,6 +11,7 @@ import { CategoriesStore, NotesStore } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import { confirmDelete } from '../../shared/confirm-delete';
+import { categoryColor } from '../../shared/colors';
 import { EntityList } from '../../shared/entity-list';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SwipeItem } from '../../shared/swipe-item';
@@ -51,6 +52,8 @@ export default class NoteListPage {
   protected readonly query = this.store.watchQuery({ ordering: NOTE_ORDERING.newest });
 
   protected readonly refresh = () => this.load(true);
+  protected readonly colorOf = (category: number) =>
+    categoryColor(this.categories.byId().get(category));
   protected readonly loadMore = () =>
     this.query.loadMore().catch((error) => this.ui.loadError(error));
 

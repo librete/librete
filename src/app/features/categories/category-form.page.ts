@@ -15,6 +15,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { applyServerErrors } from '../../core/server-errors';
 import { CategoriesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
+import { ColorPicker } from '../../shared/color-picker';
+import { normalizeColor } from '../../shared/colors';
 import { FormError } from '../../shared/form-error';
 
 @Component({
@@ -29,6 +31,7 @@ import { FormError } from '../../shared/form-error';
     IonTextarea,
     IonTitle,
     IonToolbar,
+    ColorPicker,
     FormError,
     ReactiveFormsModule,
     TranslatePipe,
@@ -48,13 +51,15 @@ export default class CategoryFormPage implements OnInit {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(254)]],
     description: [''],
+    color: [null as string | null],
   });
 
   async ngOnInit() {
     const id = this.id();
     if (!id) return;
     try {
-      this.form.patchValue(await this.store.get(Number(id)));
+      const category = await this.store.get(Number(id));
+      this.form.patchValue({ ...category, color: normalizeColor(category.color) });
     } catch (error) {
       await this.ui.loadError(error);
     }
@@ -69,7 +74,8 @@ export default class CategoryFormPage implements OnInit {
     this.busy.set(true);
     try {
       const id = this.id();
-      const value = this.form.getRawValue();
+      const raw = this.form.getRawValue();
+      const value = { ...raw, color: normalizeColor(raw.color) };
       const category = id
         ? await this.store.update(Number(id), value)
         : await this.store.create(value);

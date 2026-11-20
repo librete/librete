@@ -28,6 +28,8 @@ export interface Entity {
 
 export interface Category extends Entity {
   description: string;
+  /** `#rrggbb` or null (no colour). Missing in data stored before colours existed. */
+  color?: string | null;
   events_count: number;
   notes_count: number;
   tasks_count: number;
@@ -60,7 +62,7 @@ export interface Task extends Entity {
 }
 
 type Input<T> = Omit<T, 'id' | 'created_at' | 'updated_at' | 'version' | 'client_id'>;
-export type CategoryInput = Pick<Category, 'name' | 'description'>;
+export type CategoryInput = Pick<Category, 'name' | 'description' | 'color'>;
 export type CalendarEventInput = Input<CalendarEvent>;
 export type NoteInput = Input<Note>;
 export type TaskInput = Input<Task>;

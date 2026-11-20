@@ -13,9 +13,16 @@
     <app-swipe-item
       [link]="['/categories', category.id]"
       [marker]="markers.marker('categories', category.id)"
+      [color]="colorOf(category)"
       (delete)="remove(category)"
     >
-      <ion-icon slot="start" name="folder-outline" color="primary" aria-hidden="true" />
+      <ion-icon
+        slot="start"
+        name="folder-outline"
+        [color]="colorOf(category) ? undefined : 'primary'"
+        [style.color]="colorOf(category)"
+        aria-hidden="true"
+      />
       <ion-label>
         <h2>{{ category.name }}</h2>
         @if (category.description) {

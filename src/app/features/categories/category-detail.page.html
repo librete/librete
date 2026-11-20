@@ -18,7 +18,12 @@
 <ion-content class="ion-padding">
   @if (category(); as category) {
     <div class="detail">
-      <h1>{{ category.name }}</h1>
+      <h1>
+        @if (colorOf(category); as color) {
+          <span class="category-dot" [style.--category-color]="color" aria-hidden="true"></span>
+        }
+        {{ category.name }}
+      </h1>
       <app-sync-marker-note path="categories" [id]="category.id" />
       @if (category.description) {
         <p class="description">{{ category.description }}</p>

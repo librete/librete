@@ -15,6 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { CategoriesStore, NotesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
+import { categoryColor } from '../../shared/colors';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 
@@ -49,6 +50,7 @@ export default class NoteDetailPage {
   readonly id = input.required<string>();
 
   protected readonly note = computed(() => this.store.find(Number(this.id())));
+  protected readonly colorOf = categoryColor;
   protected readonly category = computed(() => {
     const note = this.note();
     return note ? this.categories.byId().get(note.category) : undefined;

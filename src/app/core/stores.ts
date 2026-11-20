@@ -221,7 +221,7 @@ export class CategoriesStore extends ResourceStore<Category, CategoryInput> {
   private readonly tasks = inject(TasksStore);
 
   protected override defaults(): Partial<Category> {
-    return { description: '', events_count: 0, notes_count: 0, tasks_count: 0 };
+    return { description: '', color: null, events_count: 0, notes_count: 0, tasks_count: 0 };
   }
 
   /** A category created offline keeps the counts of the items added to it meanwhile. */

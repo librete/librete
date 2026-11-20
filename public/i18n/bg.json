@@ -226,6 +226,25 @@
       "message": "„{name}“ ще бъде изтрита завинаги.",
       "messageWithItems": "„{name}“ ще бъде изтрита заедно с {events, plural, one{# събитие} other{# събития}}, {notes, plural, one{# бележка} other{# бележки}} и {tasks, plural, one{# задача} other{# задачи}}.",
       "done": "Категорията е изтрита"
+    },
+    "fields": {
+      "color": "Цвят"
+    },
+    "colors": {
+      "none": "Без цвят",
+      "custom": "Собствен цвят",
+      "red": "Червен",
+      "orange": "Оранжев",
+      "amber": "Кехлибарен",
+      "green": "Зелен",
+      "teal": "Синьозелен",
+      "cyan": "Тюркоазен",
+      "blue": "Син",
+      "indigo": "Индиго",
+      "purple": "Лилав",
+      "pink": "Розов",
+      "brown": "Кафяв",
+      "grey": "Сив"
     }
   },
   "settings": {

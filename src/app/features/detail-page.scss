@@ -24,3 +24,21 @@ h1 {
   gap: 8px;
   margin-top: 24px;
 }
+
+.category-chip.colored {
+  box-shadow: inset 0 0 0 2px var(--category-color);
+
+  ion-icon {
+    color: var(--category-color);
+  }
+}
+
+.category-dot {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  margin-inline-end: 0.4em;
+  vertical-align: 0.05em;
+  background: var(--category-color);
+}

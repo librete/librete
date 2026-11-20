@@ -25,6 +25,7 @@
     <app-swipe-item
       [link]="['/events', event.id]"
       [marker]="markers.marker('events', event.id)"
+      [color]="colorOf(event.category)"
       (delete)="remove(event)"
     >
       <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
@@ -36,7 +37,7 @@
             <span><ion-icon name="location-outline" />{{ event.location }}</span>
           }
           <span
-            ><ion-icon name="folder-outline" />{{
+            ><ion-icon name="folder-outline" [style.color]="colorOf(event.category)" />{{
               categories.byId().get(event.category)?.name
             }}</span
           >

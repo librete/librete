@@ -31,6 +31,9 @@
     />
     <app-form-error [control]="form.controls.description" [submitted]="submitted()" />
 
+    <app-color-picker formControlName="color" />
+    <app-form-error [control]="form.controls.color" [submitted]="submitted()" />
+
     <ion-button type="submit" expand="block" [disabled]="busy()">
       {{ 'common.save' | translate }}
     </ion-button>

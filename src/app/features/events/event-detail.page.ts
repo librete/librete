@@ -17,6 +17,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
+import { categoryColor } from '../../shared/colors';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { ReminderPipe } from '../../shared/reminders';
@@ -56,6 +57,7 @@ export default class EventDetailPage {
   readonly id = input.required<string>();
 
   protected readonly event = computed(() => this.store.find(Number(this.id())));
+  protected readonly colorOf = categoryColor;
   protected readonly category = computed(() => {
     const event = this.event();
     return event ? this.categories.byId().get(event.category) : undefined;

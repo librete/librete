@@ -21,6 +21,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Task } from '../../core/models';
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
+import { categoryColor } from '../../shared/colors';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { priorityColor, toggleTask } from './task-status';
@@ -62,6 +63,7 @@ export default class TaskDetailPage {
   protected readonly priorityColor = priorityColor;
 
   protected readonly task = computed(() => this.store.find(Number(this.id())));
+  protected readonly colorOf = categoryColor;
   protected readonly category = computed(() => {
     const task = this.task();
     return task ? this.categories.byId().get(task.category) : undefined;

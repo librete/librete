@@ -10,7 +10,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { SyncMarker } from '../core/sync-markers.service';
 
-/** A list row linking to `link`, with swipe actions to edit (`link`/edit) and delete. */
+/**
+ * A list row linking to `link`, with swipe actions to edit (`link`/edit) and delete, an
+ * optional category colour stripe and a sync marker.
+ */
 @Component({
   selector: 'app-swipe-item',
   imports: [
@@ -25,7 +28,13 @@ import { SyncMarker } from '../core/sync-markers.service';
   ],
   template: `
     <ion-item-sliding #sliding>
-      <ion-item [routerLink]="link()" [button]="true" [class.finished]="muted()">
+      <ion-item
+        [routerLink]="link()"
+        [button]="true"
+        [class.finished]="muted()"
+        [class.colored]="!!color()"
+        [style.--category-color]="color()"
+      >
         <ng-content />
         @if (marker() === 'pending') {
           <ion-icon
@@ -67,6 +76,17 @@ import { SyncMarker } from '../core/sync-markers.service';
     :host {
       display: block;
     }
+    /* Category colour: a stripe along the start edge. */
+    ion-item.colored::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--category-color);
+      z-index: 1;
+    }
     .finished ::ng-deep h2 {
       text-decoration: line-through;
       color: var(--ion-color-medium);
@@ -76,6 +96,8 @@ import { SyncMarker } from '../core/sync-markers.service';
 export class SwipeItem {
   readonly link = input.required<unknown[]>();
   readonly muted = input(false);
+  /** Category colour (`#rrggbb`), shown as a stripe. */
+  readonly color = input<string | null>(null);
   /** Not synced yet / conflict. */
   readonly marker = input<SyncMarker>(null);
   readonly delete = output<void>();

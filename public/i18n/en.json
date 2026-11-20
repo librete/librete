@@ -226,6 +226,25 @@
       "message": "“{name}” will be deleted permanently.",
       "messageWithItems": "“{name}” will be deleted together with its {events, plural, one{# event} other{# events}}, {notes, plural, one{# note} other{# notes}} and {tasks, plural, one{# task} other{# tasks}}.",
       "done": "Category deleted"
+    },
+    "fields": {
+      "color": "Colour"
+    },
+    "colors": {
+      "none": "No colour",
+      "custom": "Custom colour",
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "green": "Green",
+      "teal": "Teal",
+      "cyan": "Cyan",
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "purple": "Purple",
+      "pink": "Pink",
+      "brown": "Brown",
+      "grey": "Grey"
     }
   },
   "settings": {
