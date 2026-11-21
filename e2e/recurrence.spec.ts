@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { fill, signUp } from './helpers';
+import { API_URL, fill, sessionToken, signUp } from './helpers';
 
 /** Opens the calendar on a given month (the calendar keeps its view and date in Preferences). */
 async function openMonth(page: Page, date: string) {
@@ -60,5 +60,40 @@ test('a custom repetition ends after a number of times', async ({ page }) => {
   await openMonth(page, '2030-05-01');
   await expect(page.locator('full-calendar .entry-occurrence', { hasText: 'Course' })).toHaveCount(
     3,
+  );
+});
+
+test('repeating events are listed with their next date and on the home page', async ({ page }) => {
+  // A daily series that started yesterday: its first occurrence is over.
+  const headers = { 'X-Session-Token': await sessionToken(page) };
+  const categories = await (
+    await page.request.get(`${API_URL}/api/categories/`, { headers })
+  ).json();
+  const start = new Date();
+  start.setDate(start.getDate() - 1);
+  start.setHours(23, 0, 0, 0);
+  const created = await page.request.post(`${API_URL}/api/events/`, {
+    headers,
+    data: {
+      name: 'Stretching',
+      category: categories.results[0].id,
+      start_date: start.toISOString(),
+      end_date: new Date(start.getTime() + 30 * 60_000).toISOString(),
+      recurrence: 'FREQ=DAILY',
+    },
+  });
+  expect(created.status()).toBe(201);
+  // Made "on another device": load the app again instead of waiting for the next sync.
+  await page.goto('/events');
+  const list = page.getByRole('main');
+  await expect(list.getByText('Repeating')).toBeVisible();
+  const item = list.locator('app-swipe-item', { hasText: 'Stretching' });
+  await expect(item).toHaveCount(1);
+  await expect(item).toContainText('Every day');
+  await expect(item).toContainText('Next:');
+
+  await page.goto('/home');
+  await expect(page.locator('ion-card', { hasText: 'Upcoming events' })).toContainText(
+    'Stretching',
   );
 });

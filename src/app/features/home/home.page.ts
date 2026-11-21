@@ -28,12 +28,14 @@ import { AuthService } from '../../core/auth.service';
 import { LanguageService } from '../../core/language.service';
 import { Stats } from '../../core/models';
 import { StatsService } from '../../core/stats.service';
-import { EventsStore, TasksStore } from '../../core/stores';
+import { EventsStore, TasksStore, isSeries, occurrenceKey } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { ActivityChart, ChartSeries } from '../../shared/activity-chart';
 import { eventParams } from '../events/event-list.page';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { QuickAdd } from '../../shared/quick-add/quick-add';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 @Component({
   selector: 'app-home',
@@ -83,12 +85,24 @@ export default class HomePage {
 
   protected readonly stats = signal<Stats | null>(null);
 
-  /** The next five ongoing or future events, from the server. */
+  /** The next ongoing or future events, from the server (series rows are left out). */
   protected readonly upcomingEvents = this.events.watchQuery(
     eventParams('upcoming'),
-    5,
+    10,
     (event) => new Date(event.end_date) >= new Date(),
   );
+
+  /** Stored upcoming events and the next occurrences of series, soonest first (five). */
+  protected readonly occurrenceKey = occurrenceKey;
+  protected readonly upcoming = computed(() => {
+    const now = new Date();
+    const stored = this.upcomingEvents.items().filter((event) => !isSeries(event));
+    const repeated = this.events.occurrencesIn(now, new Date(now.getTime() + 60 * DAY));
+    return [...stored, ...repeated]
+      .filter((event) => new Date(event.end_date) >= now)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date))
+      .slice(0, 5);
+  });
 
   protected readonly openTasks = computed(() =>
     this.tasks
@@ -131,6 +145,7 @@ export default class HomePage {
         this.statsService.get(),
         this.upcomingEvents.setParams(eventParams('upcoming')),
         this.tasks.load(force),
+        this.events.loadRepeating(force),
       ]);
       this.stats.set(stats);
     } catch (error) {

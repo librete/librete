@@ -112,7 +112,11 @@
       "empty": {
         "upcoming": "No upcoming events. Tap + to add one.",
         "past": "No past events."
-      }
+      },
+      "repeating": "Repeating",
+      "single": "Upcoming",
+      "next": "Next: {date}",
+      "ended": "Ended"
     },
     "detail": {
       "title": "Event"

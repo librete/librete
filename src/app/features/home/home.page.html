@@ -62,8 +62,12 @@
       </ion-card-header>
       <ion-card-content>
         <ion-list lines="none">
-          @for (event of upcomingEvents.items(); track event.id) {
-            <ion-item [routerLink]="['/events', event.id]" button>
+          @for (event of upcoming(); track occurrenceKey(event)) {
+            <ion-item
+              [routerLink]="['/events', event.id]"
+              [queryParams]="event.is_occurrence ? { occurrence: event.occurrence_start } : {}"
+              button
+            >
               <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
               <ion-label>{{ event.name }}</ion-label>
               <ion-note slot="end">{{ event.start_date | localDate: 'short' }}</ion-note>

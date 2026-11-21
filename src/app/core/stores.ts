@@ -161,10 +161,10 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
    * occurrence each: the series' fields with the occurrence's dates, `is_occurrence` and
    * `occurrence_start` (like the API's `expand=1`). Skipped and overridden ones are left out.
    */
-  occurrencesIn(from: Date, to: Date): CalendarEvent[] {
+  occurrencesIn(from: Date, to: Date, series = this.series()): CalendarEvent[] {
     const timeZone = this.timeZone();
     const overridden = this.overridden();
-    return this.series().flatMap((series) =>
+    return series.flatMap((series) =>
       occurrences(
         { ...series, recurrence: series.recurrence! },
         timeZone,
@@ -178,6 +178,16 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
         occurrence_start: occurrence.originalStart,
         is_occurrence: true,
       })),
+    );
+  }
+
+  /** The series' first occurrence starting at or after `from` (within 400 days), or null. */
+  nextOccurrence(series: CalendarEvent, from = new Date()): CalendarEvent | null {
+    const until = new Date(from.getTime() + 400 * DAY);
+    return (
+      this.occurrencesIn(from, until, [series]).find(
+        (occurrence) => new Date(occurrence.start_date) >= from,
+      ) ?? null
     );
   }
 

@@ -5,7 +5,7 @@
   emptyIcon="calendar-outline"
   [emptyMessage]="'events.list.empty.' + when()"
   [loaded]="query.loaded()"
-  [empty]="query.empty()"
+  [empty]="empty()"
   [hasMore]="query.hasMore()"
   [local]="query.local()"
   [refresh]="refresh"
@@ -23,7 +23,49 @@
 
   <app-quick-add list-header preferred="event" />
 
-  @for (event of query.items(); track event.id) {
+  @if (repeating().length) {
+    <ion-item-divider>
+      <ion-label>{{ 'events.list.repeating' | translate }}</ion-label>
+    </ion-item-divider>
+    @for (entry of repeating(); track entry.series.id) {
+      <app-swipe-item
+        [link]="['/events', entry.series.id]"
+        [marker]="markers.marker('events', entry.series.id)"
+        [color]="colorOf(entry.series.category)"
+        (delete)="remove(entry.series)"
+      >
+        <ion-icon slot="start" name="repeat-outline" color="primary" aria-hidden="true" />
+        <ion-label>
+          <h2>{{ entry.series.name }}</h2>
+          <p class="meta">
+            <span
+              ><ion-icon name="repeat-outline" />{{ entry.series.recurrence | repeatRule }}</span
+            >
+            <span
+              ><ion-icon name="time-outline" />{{
+                entry.next
+                  ? ('events.list.next'
+                    | translate: { date: entry.next.start_date | localDate: 'short' })
+                  : ('events.list.ended' | translate)
+              }}</span
+            >
+            <span
+              ><ion-icon name="folder-outline" [style.color]="colorOf(entry.series.category)" />{{
+                categories.byId().get(entry.series.category)?.name
+              }}</span
+            >
+          </p>
+        </ion-label>
+      </app-swipe-item>
+    }
+    @if (events().length) {
+      <ion-item-divider>
+        <ion-label>{{ 'events.list.single' | translate }}</ion-label>
+      </ion-item-divider>
+    }
+  }
+
+  @for (event of events(); track event.id) {
     <app-swipe-item
       [link]="['/events', event.id]"
       [marker]="markers.marker('events', event.id)"
