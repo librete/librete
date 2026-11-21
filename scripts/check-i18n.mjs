@@ -32,7 +32,7 @@ const files = (dir) =>
 
 // Literal keys: 'a.b' | translate, translate.instant('a.b'), ui.toast('a.b'), header: 'a.b', ...
 const pattern =
-  /['"]((?:menu|common|errors|forms|auth|home|events|notes|tasks|categories|settings|calendar|search|quickAdd|markdown)\.[a-zA-Z.]+[a-zA-Z])['"]/g;
+  /['"]((?:menu|common|errors|forms|auth|home|events|notes|tasks|categories|settings|calendar|search|quickAdd|repeat|markdown)\.[a-zA-Z.]+[a-zA-Z])['"]/g;
 const used = new Set();
 for (const file of files('src/app').filter(
   (f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts'),

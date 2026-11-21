@@ -406,14 +406,7 @@
     "startsOn": "Starts {date}",
     "unknownCategory": "There is no category “{name}”; the text stays in the name.",
     "repeatNotSupported": "Repeating items are coming soon: this is saved once.",
-    "add": "Add",
-    "rule": {
-      "daily": "{count, plural, one{Every day} other{Every # days}}",
-      "weekly": "{count, plural, one{Every week} other{Every # weeks}}",
-      "monthly": "{count, plural, one{Every month} other{Every # months}}",
-      "yearly": "{count, plural, one{Every year} other{Every # years}}",
-      "onDays": "{rule} on {days}"
-    }
+    "add": "Add"
   },
   "markdown": {
     "edit": "Edit",
@@ -434,5 +427,43 @@
     "newChecklist": "New checklist",
     "checklistName": "Checklist",
     "progress": "{done} of {total} done"
+  },
+  "repeat": {
+    "label": "Repeat",
+    "none": "Does not repeat",
+    "customize": "Custom…",
+    "every": "Every",
+    "frequency": "Repeats",
+    "on": "On",
+    "units": {
+      "DAILY": "{count, plural, one{day} other{days}}",
+      "WEEKLY": "{count, plural, one{week} other{weeks}}",
+      "MONTHLY": "{count, plural, one{month} other{months}}",
+      "YEARLY": "{count, plural, one{year} other{years}}"
+    },
+    "monthlyBy": {
+      "day": "On day {day}",
+      "weekday": "On the {position, select, 1{first} 2{second} 3{third} 4{fourth} other{last}} {day}"
+    },
+    "end": {
+      "label": "Ends",
+      "never": "Never",
+      "count": "After a number of times",
+      "until": "On a date",
+      "countField": "Times",
+      "untilField": "Last date"
+    },
+    "rule": {
+      "daily": "{count, plural, one{Every day} other{Every # days}}",
+      "weekly": "{count, plural, one{Every week} other{Every # weeks}}",
+      "monthly": "{count, plural, one{Every month} other{Every # months}}",
+      "yearly": "{count, plural, one{Every year} other{Every # years}}",
+      "workdays": "Every weekday (Mon–Fri)",
+      "onDays": "{rule} on {days}",
+      "onWeekday": "{rule} on the {position, select, 1{first} 2{second} 3{third} 4{fourth} other{last}} {day}",
+      "times": "{rule}, {count, plural, one{once} other{# times}}",
+      "until": "{rule}, until {date}",
+      "custom": "Custom repetition"
+    }
   }
 }

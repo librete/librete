@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeRule } from './describe-rule';
 import { toQuickAddInput } from './to-input';
 import { QuickAddResult } from './types';
 
@@ -68,18 +67,5 @@ describe('toQuickAddInput', () => {
       kind: 'note',
       input: { name: 'Books', category: 2, text: 'Books' },
     });
-  });
-});
-
-describe('describeRule', () => {
-  const translate = (key: string, params?: object) => `${key}${JSON.stringify(params ?? {})}`;
-
-  it('names the frequency, interval and weekdays', () => {
-    expect(describeRule('FREQ=DAILY;INTERVAL=3', 'en-GB', translate)).toBe(
-      'quickAdd.rule.daily{"count":3}',
-    );
-    expect(describeRule('FREQ=WEEKLY;BYDAY=MO,WE', 'en-GB', translate)).toBe(
-      'quickAdd.rule.onDays{"rule":"quickAdd.rule.weekly{\\"count\\":1}","days":"Mon, Wed"}',
-    );
   });
 });

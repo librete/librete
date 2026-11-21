@@ -406,14 +406,7 @@
     "startsOn": "Начало {date}",
     "unknownCategory": "Няма категория „{name}“; текстът остава в името.",
     "repeatNotSupported": "Повтарящите се елементи предстоят: записва се еднократно.",
-    "add": "Добави",
-    "rule": {
-      "daily": "{count, plural, one{Всеки ден} other{На всеки # дни}}",
-      "weekly": "{count, plural, one{Всяка седмица} other{На всеки # седмици}}",
-      "monthly": "{count, plural, one{Всеки месец} other{На всеки # месеца}}",
-      "yearly": "{count, plural, one{Всяка година} other{На всеки # години}}",
-      "onDays": "{rule}: {days}"
-    }
+    "add": "Добави"
   },
   "markdown": {
     "edit": "Редакция",
@@ -434,5 +427,43 @@
     "newChecklist": "Нов списък за отмятане",
     "checklistName": "Списък",
     "progress": "{done} от {total} отметнати"
+  },
+  "repeat": {
+    "label": "Повторение",
+    "none": "Без повторение",
+    "customize": "Друго…",
+    "every": "На всеки",
+    "frequency": "Повтаря се",
+    "on": "В",
+    "units": {
+      "DAILY": "{count, plural, one{ден} other{дни}}",
+      "WEEKLY": "{count, plural, one{седмица} other{седмици}}",
+      "MONTHLY": "{count, plural, one{месец} other{месеца}}",
+      "YEARLY": "{count, plural, one{година} other{години}}"
+    },
+    "monthlyBy": {
+      "day": "На {day}-о число",
+      "weekday": "{position, select, 1{Първия} 2{Втория} 3{Третия} 4{Четвъртия} other{Последния}} {day}"
+    },
+    "end": {
+      "label": "Край",
+      "never": "Никога",
+      "count": "След брой повторения",
+      "until": "На дата",
+      "countField": "Брой",
+      "untilField": "Последна дата"
+    },
+    "rule": {
+      "daily": "{count, plural, one{Всеки ден} other{На всеки # дни}}",
+      "weekly": "{count, plural, one{Всяка седмица} other{На всеки # седмици}}",
+      "monthly": "{count, plural, one{Всеки месец} other{На всеки # месеца}}",
+      "yearly": "{count, plural, one{Всяка година} other{На всеки # години}}",
+      "workdays": "Всеки делничен ден (пон–пет)",
+      "onDays": "{rule}: {days}",
+      "onWeekday": "{rule}, {position, select, 1{първия} 2{втория} 3{третия} 4{четвъртия} other{последния}} {day}",
+      "times": "{rule}, {count, plural, one{веднъж} other{# пъти}}",
+      "until": "{rule}, до {date}",
+      "custom": "Друго повторение"
+    }
   }
 }

@@ -28,7 +28,7 @@ import { CategoriesStore, EventsStore, NotesStore, TasksStore } from '../../core
 import { UiService } from '../../core/ui.service';
 import { fromLocalInput, toLocalInput } from '../dates';
 import { DEFAULT_REMINDERS } from '../reminders';
-import { describeRule } from './describe-rule';
+import { describeRule } from '../repeat/repeat-rule';
 import { toQuickAddInput } from './to-input';
 import { QuickAddResult, QuickKind } from './types';
 
