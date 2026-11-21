@@ -180,6 +180,9 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 - Code that runs on page open must tolerate failed loads while offline (fall back to cached
   data) — e.g. forms load categories with `.catch(ui.loadError)` before applying
   `?category=`.
+- Keep `{ provide: RouteReuseStrategy, useClass: IonicRouteStrategy }` in `app.config.ts`:
+  without it, going from `/tasks/2` to `/tasks/1` reuses the page and the back button breaks
+  (`e2e/navigation.spec.ts`; list page geometry is checked in `e2e/layout.spec.ts`).
 - ion-button with `routerLink` renders as a **link** (role `link`), not a button.
 - Toolbars (`ion-header`) are outside `getByRole('main')`; scope header buttons by page
   (`page.locator('app-home').getByRole('link', { name: 'Search' })`). Click segment buttons

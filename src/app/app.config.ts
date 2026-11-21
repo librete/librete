@@ -10,11 +10,13 @@ import {
 } from '@angular/core';
 import {
   PreloadAllModules,
+  RouteReuseStrategy,
   provideRouter,
   withComponentInputBinding,
   withPreloading,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
+import { IonicRouteStrategy } from '@ionic/angular/ionic-route-strategy';
 import { provideIonicAngular } from '@ionic/angular/provide';
 import { provideTranslateCompiler, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
@@ -34,6 +36,10 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideIonicAngular(),
     provideRouter(routes, withComponentInputBinding(), withPreloading(PreloadAllModules)),
+    // Ionic keeps one page per URL in its navigation stack. Angular's default strategy would
+    // reuse the page component between URLs of the same route (/tasks/2 → /tasks/1), so
+    // Ionic's stack and the shown page drift apart and the back button stops working.
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideHttpClient(withInterceptors([authInterceptor])),
     provideTranslateService({
       loader: provideTranslateHttpLoader({ prefix: './i18n/', suffix: '.json' }),
