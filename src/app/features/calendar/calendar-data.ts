@@ -2,7 +2,7 @@ import type { EventInput } from '@fullcalendar/angular';
 
 import { CalendarEvent, Category, Task } from '../../core/models';
 import { PagedQuery, QueryParams } from '../../core/paged-query';
-import type { EventsStore } from '../../core/stores';
+import { occurrenceKey, type EventsStore } from '../../core/stores';
 import { SyncMarker } from '../../core/sync-markers.service';
 import { categoryColor, contrastColor } from '../../shared/colors';
 
@@ -33,7 +33,8 @@ export function defaultView(width: number): CalendarViewType {
 
 /**
  * API filters for the events overlapping [start, end): those that start before the end of the
- * range and end after its start, soonest first. Recurring events (M2) will add `expand: 1`.
+ * range and end after its start, soonest first. Series are expanded on the device instead
+ * (`EventsStore.occurrencesIn`), so their stored rows from this query are not shown.
  */
 export function rangeParams(start: Date, end: Date): QueryParams {
   return {
@@ -82,6 +83,8 @@ export async function loadRemainingPages(query: PagedQuery<CalendarEvent>): Prom
 export interface EntryRef {
   kind: 'events' | 'tasks';
   id: number;
+  /** For an occurrence of a series: its original start (ISO). */
+  occurrence?: string;
 }
 
 /** A FullCalendar entry for an event, in its category's colour. */
@@ -91,15 +94,24 @@ export function eventEntry(
   marker: SyncMarker = null,
 ): EventInput {
   const color = categoryColor(category);
+  const occurrence = event.is_occurrence ? (event.occurrence_start ?? undefined) : undefined;
   return {
-    id: `events:${event.id}`,
+    id: `events:${occurrenceKey(event)}`,
     title: event.name,
     start: event.start_date,
     end: event.end_date,
     allDay: false,
+    // Moving one occurrence needs the "this event / following / all" choice (event page).
+    ...(occurrence ? { editable: false } : {}),
     ...(color ? { color, contrastColor: contrastColor(color) } : {}),
-    className: ['entry-event', marker ? `entry-${marker}` : ''].filter(Boolean).join(' '),
-    extendedProps: { kind: 'events', id: event.id } satisfies EntryRef,
+    className: [
+      'entry-event',
+      occurrence ? 'entry-occurrence' : '',
+      marker ? `entry-${marker}` : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    extendedProps: { kind: 'events', id: event.id, occurrence } satisfies EntryRef,
   };
 }
 

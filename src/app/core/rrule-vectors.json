@@ -40,11 +40,7 @@
     "exdates": [],
     "range_start": "2030-03-01T00:00:00Z",
     "range_end": "2030-04-30T00:00:00Z",
-    "expected_starts": [
-      "2030-03-30T01:30:00Z",
-      "2030-03-31T01:30:00Z",
-      "2030-04-01T00:30:00Z"
-    ]
+    "expected_starts": ["2030-03-30T01:30:00Z", "2030-03-31T01:30:00Z", "2030-04-01T00:30:00Z"]
   },
   {
     "name": "ambiguous-local-time-is-the-first-one",
@@ -55,11 +51,7 @@
     "exdates": [],
     "range_start": "2030-10-01T00:00:00Z",
     "range_end": "2030-11-30T00:00:00Z",
-    "expected_starts": [
-      "2030-10-26T00:30:00Z",
-      "2030-10-27T00:30:00Z",
-      "2030-10-28T01:30:00Z"
-    ]
+    "expected_starts": ["2030-10-26T00:30:00Z", "2030-10-27T00:30:00Z", "2030-10-28T01:30:00Z"]
   },
   {
     "name": "weekly-two-days-every-second-week",
@@ -121,9 +113,7 @@
     "exdates": [],
     "range_start": "2031-03-01T00:00:00Z",
     "range_end": "2032-03-31T00:00:00Z",
-    "expected_starts": [
-      "2032-02-29T09:00:00Z"
-    ]
+    "expected_starts": ["2032-02-29T09:00:00Z"]
   },
   {
     "name": "last-friday-of-the-month-bysetpos",
@@ -152,11 +142,7 @@
     "exdates": [],
     "range_start": "2030-04-01T00:00:00Z",
     "range_end": "2030-06-01T00:00:00Z",
-    "expected_starts": [
-      "2030-05-01T09:00:00Z",
-      "2030-05-02T09:00:00Z",
-      "2030-05-03T09:00:00Z"
-    ]
+    "expected_starts": ["2030-05-01T09:00:00Z", "2030-05-02T09:00:00Z", "2030-05-03T09:00:00Z"]
   },
   {
     "name": "until-is-inclusive",
@@ -183,11 +169,7 @@
     "exdates": [],
     "range_start": "2030-04-01T00:00:00Z",
     "range_end": "2030-07-01T00:00:00Z",
-    "expected_starts": [
-      "2030-05-01T21:30:00Z",
-      "2030-05-02T21:30:00Z",
-      "2030-05-03T21:30:00Z"
-    ]
+    "expected_starts": ["2030-05-01T21:30:00Z", "2030-05-02T21:30:00Z", "2030-05-03T21:30:00Z"]
   },
   {
     "name": "interval-every-third-day",
@@ -198,11 +180,7 @@
     "exdates": [],
     "range_start": "2030-05-05T00:00:00Z",
     "range_end": "2030-05-15T00:00:00Z",
-    "expected_starts": [
-      "2030-05-07T09:00:00Z",
-      "2030-05-10T09:00:00Z",
-      "2030-05-13T09:00:00Z"
-    ]
+    "expected_starts": ["2030-05-07T09:00:00Z", "2030-05-10T09:00:00Z", "2030-05-13T09:00:00Z"]
   },
   {
     "name": "exdates-are-skipped",
@@ -210,17 +188,10 @@
     "start": "2030-05-01T09:00:00Z",
     "end": "2030-05-01T10:00:00Z",
     "recurrence": "FREQ=DAILY;COUNT=5",
-    "exdates": [
-      "2030-05-02T09:00:00Z",
-      "2030-05-04T09:00:00Z"
-    ],
+    "exdates": ["2030-05-02T09:00:00Z", "2030-05-04T09:00:00Z"],
     "range_start": "2030-04-01T00:00:00Z",
     "range_end": "2030-06-01T00:00:00Z",
-    "expected_starts": [
-      "2030-05-01T09:00:00Z",
-      "2030-05-03T09:00:00Z",
-      "2030-05-05T09:00:00Z"
-    ]
+    "expected_starts": ["2030-05-01T09:00:00Z", "2030-05-03T09:00:00Z", "2030-05-05T09:00:00Z"]
   },
   {
     "name": "occurrences-overlapping-the-range-start-are-included",
@@ -231,10 +202,7 @@
     "exdates": [],
     "range_start": "2030-05-03T00:00:00Z",
     "range_end": "2030-05-04T00:00:00Z",
-    "expected_starts": [
-      "2030-05-02T22:00:00Z",
-      "2030-05-03T22:00:00Z"
-    ]
+    "expected_starts": ["2030-05-02T22:00:00Z", "2030-05-03T22:00:00Z"]
   },
   {
     "name": "dtstart-is-not-an-occurrence-unless-it-matches",
@@ -245,10 +213,7 @@
     "exdates": [],
     "range_start": "2030-04-01T00:00:00Z",
     "range_end": "2030-06-01T00:00:00Z",
-    "expected_starts": [
-      "2030-05-06T09:00:00Z",
-      "2030-05-13T09:00:00Z"
-    ]
+    "expected_starts": ["2030-05-06T09:00:00Z", "2030-05-13T09:00:00Z"]
   },
   {
     "name": "byday-is-evaluated-in-the-local-time-zone",
@@ -259,11 +224,7 @@
     "exdates": [],
     "range_start": "2030-01-01T00:00:00Z",
     "range_end": "2030-02-01T00:00:00Z",
-    "expected_starts": [
-      "2030-01-03T03:00:00Z",
-      "2030-01-10T03:00:00Z",
-      "2030-01-17T03:00:00Z"
-    ]
+    "expected_starts": ["2030-01-03T03:00:00Z", "2030-01-10T03:00:00Z", "2030-01-17T03:00:00Z"]
   },
   {
     "name": "yearly-nth-weekday",
@@ -274,9 +235,6 @@
     "exdates": [],
     "range_start": "2030-11-01T00:00:00Z",
     "range_end": "2031-11-30T00:00:00Z",
-    "expected_starts": [
-      "2030-11-28T17:00:00Z",
-      "2031-11-27T17:00:00Z"
-    ]
+    "expected_starts": ["2030-11-28T17:00:00Z", "2031-11-27T17:00:00Z"]
   }
 ]

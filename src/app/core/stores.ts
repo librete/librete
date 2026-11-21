@@ -1,4 +1,6 @@
-import { Injectable, Injector, inject } from '@angular/core';
+import { Injectable, Injector, computed, inject } from '@angular/core';
+
+import { AuthService } from './auth.service';
 
 import {
   CalendarEvent,
@@ -12,6 +14,7 @@ import {
   TaskInput,
 } from './models';
 import { OutboxPath } from './outbox.service';
+import { isoSeconds, occurrences } from './recurrence';
 import { ResourceStore } from './resource-store';
 
 type CountField = 'events_count' | 'notes_count' | 'tasks_count';
@@ -93,33 +96,123 @@ abstract class CategorizedStore<
   }
 }
 
+/** An event with a repetition rule (a series). */
+export function isSeries(event: CalendarEvent): boolean {
+  return !!event.recurrence;
+}
+
+/** A series or an override of one of its occurrences. */
+export function isRepeating(event: CalendarEvent): boolean {
+  return !!event.recurrence || !!event.recurrence_parent;
+}
+
+/** A key for one occurrence (`<id>@<original start>`), or the id for a stored event. */
+export function occurrenceKey(event: CalendarEvent): string {
+  return event.is_occurrence && event.occurrence_start
+    ? `${event.id}@${isoSeconds(event.occurrence_start)}`
+    : String(event.id);
+}
+
 @Injectable({ providedIn: 'root' })
 export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventInput> {
   protected readonly path = 'events';
   protected readonly countField = 'events_count';
   protected readonly searchFields = ['name', 'location', 'description'] as const;
+  private readonly auth = inject(AuthService);
+  private repeatingLoad: Promise<void> | null = null;
+
+  /** Series (events with `recurrence`) in the cache. All are kept: see `loadRepeating`. */
+  readonly series = computed(() => this.items().filter((event) => isSeries(event)));
+  /** Original starts of overridden occurrences, by series id. */
+  private readonly overridden = computed(() => {
+    const result = new Map<number, string[]>();
+    for (const event of this.items()) {
+      if (event.recurrence_parent && event.original_start) {
+        const parent = this.outbox.resolve(event.recurrence_parent);
+        result.set(parent, [...(result.get(parent) ?? []), event.original_start]);
+      }
+    }
+    return result;
+  });
+
+  /** The time zone repetitions are expanded in (the user's, as on the server). */
+  timeZone(): string {
+    return this.auth.user()?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  }
+
+  /**
+   * Loads every series and override (`?repeating=1`) into the cache and the device, once per
+   * session (`force` reloads). Offline, the ones stored on the device are used.
+   */
+  loadRepeating(force = false): Promise<void> {
+    if (this.repeatingLoad && !force) return this.repeatingLoad;
+    const load = this.fetchMatching({ repeating: 1 })
+      .then((items) => this.cacheItems(items))
+      .catch((error) => {
+        if (this.repeatingLoad === load) this.repeatingLoad = null;
+        throw error;
+      });
+    this.repeatingLoad = load;
+    return load;
+  }
+
+  /**
+   * The occurrences of all series overlapping [from, to], as items standing for one
+   * occurrence each: the series' fields with the occurrence's dates, `is_occurrence` and
+   * `occurrence_start` (like the API's `expand=1`). Skipped and overridden ones are left out.
+   */
+  occurrencesIn(from: Date, to: Date): CalendarEvent[] {
+    const timeZone = this.timeZone();
+    const overridden = this.overridden();
+    return this.series().flatMap((series) =>
+      occurrences(
+        { ...series, recurrence: series.recurrence! },
+        timeZone,
+        from.getTime(),
+        to.getTime(),
+        overridden.get(series.id) ?? [],
+      ).map((occurrence) => ({
+        ...series,
+        start_date: occurrence.start,
+        end_date: occurrence.end,
+        occurrence_start: occurrence.originalStart,
+        is_occurrence: true,
+      })),
+    );
+  }
 
   override wanted(event: CalendarEvent, now = Date.now()): boolean {
     return (
       this.byId().has(event.id) ||
+      isRepeating(event) ||
       (new Date(event.end_date).getTime() >= now - EVENTS_KEPT_BEFORE_DAYS * DAY &&
         new Date(event.start_date).getTime() <= now + EVENTS_KEPT_AFTER_DAYS * DAY)
     );
   }
 
-  /** Keeps events from 30 days ago to 90 days ahead (and any with queued changes). */
+  /**
+   * Keeps events from 30 days ago to 90 days ahead, every series and override (they are
+   * expanded on the device), and any with queued changes.
+   */
   override async prune(now = Date.now()): Promise<void> {
     const from = now - EVENTS_KEPT_BEFORE_DAYS * DAY;
     const until = now + EVENTS_KEPT_AFTER_DAYS * DAY;
     const pending = this.pendingIds();
     const stale = (await this.table.toArray())
-      .filter((event) => !pending.has(event.id))
+      .filter((event) => !pending.has(event.id) && !isRepeating(event))
       .filter(
         (event) =>
           new Date(event.end_date).getTime() < from || new Date(event.start_date).getTime() > until,
       )
       .map((event) => event.id);
     await this.table.bulkDelete(stale);
+  }
+
+  override remapReference(path: OutboxPath, from: number, to: number): void {
+    super.remapReference(path, from, to);
+    if (path === 'events') {
+      this.remapField('recurrence_parent', from, to);
+    }
   }
 
   protected override defaults(): Partial<CalendarEvent> {

@@ -82,7 +82,11 @@ type SendOutcome =
   'synced' | 'stop' | SyncFailure | { theirs: (Entity & Record<string, unknown>) | null };
 
 /** Fields that refer to other items, and the collection they refer to. */
-const REFERENCES: Record<string, OutboxPath> = { category: 'categories', parent: 'tasks' };
+const REFERENCES: Record<string, OutboxPath> = {
+  category: 'categories',
+  parent: 'tasks',
+  recurrence_parent: 'events',
+};
 const STORAGE_KEY = 'outbox';
 const RETRY_MS = 30_000;
 

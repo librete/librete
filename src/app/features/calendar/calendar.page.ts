@@ -37,7 +37,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { LanguageService } from '../../core/language.service';
-import { CategoriesStore, EventsStore, TasksStore } from '../../core/stores';
+import { CategoriesStore, EventsStore, TasksStore, isSeries } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import {
@@ -140,13 +140,12 @@ export default class CalendarPage {
 
   protected readonly entries = computed<EventInput[]>(() => {
     const categories = this.categories.byId();
-    const events = this.query
-      .items()
-      .map((event) =>
-        eventEntry(event, categories.get(event.category), this.markers.marker('events', event.id)),
-      );
-    if (!this.showTasks()) return events;
     const { start, end } = this.range();
+    const stored = this.query.items().filter((event) => !isSeries(event));
+    const events = [...stored, ...this.events.occurrencesIn(start, end)].map((event) =>
+      eventEntry(event, categories.get(event.category), this.markers.marker('events', event.id)),
+    );
+    if (!this.showTasks()) return events;
     const tasks = this.tasks
       .items()
       .filter((task) => overlapsRange(task, start, end))
@@ -265,7 +264,7 @@ export default class CalendarPage {
     this.title.set(info.view.title);
     this.save();
     this.loadingRange = true;
-    loadRange(this.query, info.start, info.end)
+    Promise.all([loadRange(this.query, info.start, info.end), this.events.loadRepeating()])
       .catch((error) => this.ui.loadError(error))
       .finally(() => (this.loadingRange = false));
   };
@@ -278,7 +277,10 @@ export default class CalendarPage {
   private readonly onEventClick = (info: EventClickInfo) => {
     info.jsEvent.preventDefault();
     const ref = info.event.extendedProps as EntryRef;
-    void this.router.navigate([`/${ref.kind}`, ref.id]);
+    void this.router.navigate(
+      [`/${ref.kind}`, ref.id],
+      ref.occurrence ? { queryParams: { occurrence: ref.occurrence } } : {},
+    );
   };
 
   private readonly onEventMoved = async (info: EventDropInfo | EventResizeDoneInfo) => {

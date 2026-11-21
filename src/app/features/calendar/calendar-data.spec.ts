@@ -196,6 +196,24 @@ describe('calendar entries', () => {
     expect(entry['className']).toBe('entry-event');
   });
 
+  it('gives each occurrence of a series its own entry, opened with its start', () => {
+    const entry = eventEntry(
+      {
+        ...event(5, '2030-05-09T10:00:00Z', '2030-05-09T11:00:00Z'),
+        recurrence: 'FREQ=WEEKLY',
+        is_occurrence: true,
+        occurrence_start: '2030-05-09T10:00:00Z',
+      },
+      category(null),
+    );
+    expect(entry).toMatchObject({
+      id: 'events:5@2030-05-09T10:00:00Z',
+      editable: false,
+      extendedProps: { kind: 'events', id: 5, occurrence: '2030-05-09T10:00:00Z' },
+    });
+    expect(entry['className']).toBe('entry-event entry-occurrence');
+  });
+
   it('shows dated tasks (not draggable) and skips undated ones', () => {
     expect(taskEntry(task({}), undefined)).toBeNull();
     expect(taskEntry(task({ end_date: '2030-05-03T09:00:00Z' }), undefined)).toMatchObject({
