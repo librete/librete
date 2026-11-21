@@ -1,4 +1,5 @@
 import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
@@ -31,6 +32,7 @@ import {
   ReminderPipe,
   normalizeReminders,
 } from '../../shared/reminders';
+import { RepeatPicker } from '../../shared/repeat/repeat-picker';
 import { endAfterStart } from '../../shared/validators';
 import { prefilledDates } from '../calendar/calendar-data';
 
@@ -61,6 +63,7 @@ function nextFullHour(offsetHours = 0): string {
     FormError,
     ReminderPipe,
     ReactiveFormsModule,
+    RepeatPicker,
     RouterLink,
     TranslatePipe,
   ],
@@ -95,9 +98,15 @@ export default class EventFormPage implements OnInit {
       location: ['', Validators.maxLength(254)],
       description: [''],
       reminders: [[] as number[]],
+      recurrence: [null as string | null],
     },
     { validators: endAfterStart() },
   );
+  protected readonly startValue = toSignal(this.form.controls.start_date.valueChanges, {
+    initialValue: this.form.controls.start_date.value,
+  });
+  /** An override (one changed occurrence of a series) cannot repeat itself. */
+  protected readonly isOverride = signal(false);
 
   async ngOnInit() {
     try {
@@ -106,8 +115,10 @@ export default class EventFormPage implements OnInit {
       const id = this.id();
       if (id) {
         const event = await this.store.get(Number(id));
+        this.isOverride.set(!!event.recurrence_parent);
         this.form.patchValue({
           ...event,
+          recurrence: event.recurrence ?? null,
           start_date: toLocalInput(event.start_date),
           end_date: toLocalInput(event.end_date),
         });
@@ -147,6 +158,7 @@ export default class EventFormPage implements OnInit {
       start_date: fromLocalInput(value.start_date)!,
       end_date: fromLocalInput(value.end_date)!,
       reminders: normalizeReminders(value.reminders ?? []),
+      recurrence: value.recurrence || null,
     };
     try {
       const id = this.id();

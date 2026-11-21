@@ -64,6 +64,11 @@
       >
     }
 
+    @if (!isOverride()) {
+      <app-repeat-picker formControlName="recurrence" [start]="startValue()" />
+      <app-form-error [control]="form.controls.recurrence" [submitted]="submitted()" />
+    }
+
     <ion-input
       formControlName="location"
       fill="outline"
