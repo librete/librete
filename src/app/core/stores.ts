@@ -15,6 +15,7 @@ import {
 } from './models';
 import { OutboxPath } from './outbox.service';
 import { isoSeconds, occurrences } from './recurrence';
+import { EditScope, splitSeries } from './series-edit';
 import { ResourceStore } from './resource-store';
 
 type CountField = 'events_count' | 'notes_count' | 'tasks_count';
@@ -189,6 +190,103 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
         (occurrence) => new Date(occurrence.start_date) >= from,
       ) ?? null
     );
+  }
+
+  /** The overrides of a series in the cache. */
+  overridesOf(seriesId: number): CalendarEvent[] {
+    const id = this.outbox.resolve(seriesId);
+    return this.items().filter(
+      (event) => event.recurrence_parent && this.outbox.resolve(event.recurrence_parent) === id,
+    );
+  }
+
+  /**
+   * Saves the event form opened on an occurrence of `series` (original start `occurrence`):
+   * - `all`: edits the series;
+   * - `this`: creates an override for that occurrence;
+   * - `following`: ends the series before it and starts a new series there with the form's
+   *   values (overrides from then on are dropped, as in other calendars).
+   * Plain requests only, so it works offline (outbox) like every other edit.
+   */
+  async saveOccurrence(
+    series: CalendarEvent,
+    occurrence: string,
+    scope: EditScope,
+    input: CalendarEventInput,
+  ): Promise<CalendarEvent> {
+    if (scope === 'all') return this.update(series.id, input);
+    if (scope === 'this') {
+      return this.create({
+        ...input,
+        recurrence: null,
+        exdates: [],
+        recurrence_parent: series.id,
+        original_start: isoSeconds(occurrence),
+      });
+    }
+    const { before, after } = splitSeries(
+      { ...series, recurrence: series.recurrence! },
+      occurrence,
+      this.timeZone(),
+    );
+    const sameRule = input.recurrence === series.recurrence;
+    if (!before) {
+      return this.update(series.id, sameRule ? input : { ...input, exdates: [] });
+    }
+    await this.dropOverridesFrom(series.id, occurrence);
+    await this.update(series.id, before);
+    return this.create({
+      ...input,
+      recurrence: sameRule ? after.recurrence : input.recurrence,
+      exdates: sameRule ? after.exdates : [],
+    });
+  }
+
+  /**
+   * Deletes an occurrence of `series` and, with `following`/`all`, the later ones / all of
+   * them. `this` adds an exdate (and deletes the override standing for it, if any).
+   */
+  async removeOccurrence(series: CalendarEvent, occurrence: string, scope: EditScope) {
+    const start = isoSeconds(occurrence);
+    if (scope === 'this') {
+      for (const override of this.overridesOf(series.id)) {
+        if (override.original_start && isoSeconds(override.original_start) === start) {
+          await this.remove(override.id);
+        }
+      }
+      await this.update(series.id, {
+        exdates: [...new Set([...(series.exdates ?? []).map((d) => isoSeconds(d)), start])].sort(),
+      });
+      return;
+    }
+    const before =
+      scope === 'following'
+        ? splitSeries({ ...series, recurrence: series.recurrence! }, start, this.timeZone()).before
+        : null;
+    if (!before) {
+      await this.removeSeries(series.id);
+      return;
+    }
+    await this.dropOverridesFrom(series.id, start);
+    await this.update(series.id, before);
+  }
+
+  /** Deletes a series; the server deletes its overrides with it (cascade). */
+  async removeSeries(id: number): Promise<void> {
+    const resolved = this.outbox.resolve(id);
+    await this.remove(resolved);
+    this.removeWhere(
+      (event) =>
+        !!event.recurrence_parent && this.outbox.resolve(event.recurrence_parent) === resolved,
+    );
+  }
+
+  private async dropOverridesFrom(seriesId: number, from: string) {
+    for (const override of this.overridesOf(seriesId)) {
+      if (override.original_start && Date.parse(override.original_start) >= Date.parse(from)) {
+        await this.remove(override.id);
+      }
+    }
   }
 
   override wanted(event: CalendarEvent, now = Date.now()): boolean {

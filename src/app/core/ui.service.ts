@@ -92,6 +92,39 @@ export class UiService {
     return role === 'confirm';
   }
 
+  /** Offers a choice (radio buttons); resolves to the chosen value, or null if cancelled. */
+  async choose<T extends string>(options: {
+    header: string;
+    message?: string;
+    params?: object;
+    choices: { value: T; label: string }[];
+    confirm: string;
+    destructive?: boolean;
+  }): Promise<T | null> {
+    const t = (key: string) => this.translate_.instant(key, options.params);
+    const alert = await this.alerts.create({
+      header: t(options.header),
+      message: options.message ? t(options.message) : undefined,
+      inputs: options.choices.map((choice, index) => ({
+        type: 'radio' as const,
+        label: t(choice.label),
+        value: choice.value,
+        checked: index === 0,
+      })),
+      buttons: [
+        { text: t('common.cancel'), role: 'cancel' },
+        {
+          text: t(options.confirm),
+          role: 'confirm',
+          cssClass: options.destructive ? 'alert-button-danger' : '',
+        },
+      ],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss();
+    return role === 'confirm' ? ((data?.values as T | undefined) ?? null) : null;
+  }
+
   /** Asks for the account password; resolves to null if cancelled. */
   async promptPassword(header: string, message: string): Promise<string | null> {
     const t = (key: string) => this.translate_.instant(key);
