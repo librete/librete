@@ -54,7 +54,9 @@ docker compose up -d --build
 docker compose exec api python manage.py createsuperuser
 ```
 
-Migrations run automatically when the API container starts. Check the reminder worker with
+Migrations run automatically when the API container starts (it also creates the
+`django_cache` table: throttling and login rate limits are kept in PostgreSQL so that all
+gunicorn workers share them; set `CACHE_URL` to use Redis instead). Check the reminder worker with
 `docker compose logs -f worker`.
 
 Check the deployment from your workstation (in `librete-mobile`):

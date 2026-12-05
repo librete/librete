@@ -9,6 +9,7 @@ x-app-environment: &app-environment
   DEBUG: "1"
   DATABASE_URL: postgres://librete:librete@db:5432/librete
   ALLOWED_HOSTS: "*"
+  CACHE_URL: dbcache://django_cache
   EMAIL_URL: consolemail://
   PUBLIC_URL: http://localhost:8000
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}

@@ -67,3 +67,24 @@ def test_no_missing_migrations():
 
     out = StringIO()
     call_command("makemigrations", "--check", "--dry-run", stdout=out)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_database_cache_is_shared_between_processes(settings):
+    # Production uses CACHE_URL=dbcache://django_cache so that every gunicorn worker sees
+    # the same throttling and rate-limit counters; the entrypoint creates the table.
+    from django.core.cache import caches
+    from django.core.management import call_command
+
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "django_cache",
+        }
+    }
+    call_command("createcachetable")
+    call_command("createcachetable")  # idempotent: runs on every container start
+
+    one, other = caches.create_connection("default"), caches.create_connection("default")
+    one.set("throttle_anon_127.0.0.1", [1, 2, 3])
+    assert other.get("throttle_anon_127.0.0.1") == [1, 2, 3]
