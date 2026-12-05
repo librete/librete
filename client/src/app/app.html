@@ -1,0 +1,53 @@
+<ion-app>
+  <ion-split-pane contentId="main" when="lg" [disabled]="!auth.isAuthenticated()">
+    <ion-menu contentId="main" type="overlay" [disabled]="!auth.isAuthenticated()">
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title>Librete</ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        <ion-list lines="none">
+          @if (auth.user(); as user) {
+            <ion-item>
+              <ion-icon slot="start" name="person-outline" aria-hidden="true" />
+              <ion-label>
+                {{ user.first_name || user.email }}
+                <ion-note>{{ user.email }}</ion-note>
+              </ion-label>
+            </ion-item>
+          }
+          <ion-item lines="full" class="sync-status">
+            <app-sync-status />
+          </ion-item>
+          @for (page of pages; track page.url) {
+            <ion-menu-toggle [autoHide]="false">
+              <ion-item
+                [routerLink]="page.url"
+                routerLinkActive="selected"
+                routerDirection="root"
+                [detail]="false"
+                button
+              >
+                <ion-icon slot="start" [name]="page.icon" aria-hidden="true" />
+                <ion-label>{{ page.title | translate }}</ion-label>
+              </ion-item>
+            </ion-menu-toggle>
+          }
+        </ion-list>
+      </ion-content>
+      <ion-footer>
+        <ion-menu-toggle [autoHide]="false">
+          <ion-item button [detail]="false" lines="none" (click)="signOut()">
+            <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
+            <ion-label>{{ 'menu.signOut' | translate }}</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+      </ion-footer>
+    </ion-menu>
+    <ion-router-outlet id="main" />
+  </ion-split-pane>
+  @if (!connectivity.reachable()) {
+    <app-sync-status class="offline-banner" role="status" [banner]="true" />
+  }
+</ion-app>

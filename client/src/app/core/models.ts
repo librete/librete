@@ -1,0 +1,114 @@
+export type Language = 'en' | 'bg';
+export type Priority = '' | 'high' | 'medium' | 'low';
+export type TaskStatus = 'active' | 'finished';
+
+export interface User {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  language: Language;
+  /** Minutes before an event's start; used for new events. */
+  default_reminders: number[];
+  /** Minutes before a task's due date; used for new tasks. */
+  default_task_reminders?: number[];
+  /** IANA time zone, used for times in reminders sent by the server. */
+  time_zone: string;
+  date_joined: string;
+}
+
+export interface Entity {
+  id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+  /** Increases with every change on the server (optimistic concurrency, `If-Match`). */
+  version?: number;
+  /** Random id given by the device that created the item (idempotent creates). */
+  client_id?: string | null;
+}
+
+export interface Category extends Entity {
+  description: string;
+  /** `#rrggbb` or null (no colour). Missing in data stored before colours existed. */
+  color?: string | null;
+  events_count: number;
+  notes_count: number;
+  tasks_count: number;
+}
+
+/** Named `CalendarEvent` to avoid clashing with the DOM `Event` type. */
+export interface CalendarEvent extends Entity {
+  category: number;
+  start_date: string;
+  end_date: string;
+  location: string;
+  description: string;
+  /** Minutes before the start at which to remind. */
+  reminders: number[];
+  /** RRULE body (`FREQ=WEEKLY;BYDAY=MO`) for a series, else null. */
+  recurrence?: string | null;
+  /** Skipped occurrence starts (ISO, UTC). */
+  exdates?: string[];
+  /** Set on an override: the series one of whose occurrences this event replaces. */
+  recurrence_parent?: number | null;
+  /** The original start of the occurrence an override replaces. */
+  original_start?: string | null;
+  /** In `expand=1` lists: original start of this occurrence, else null. */
+  occurrence_start?: string | null;
+  /** In `expand=1` lists: an occurrence generated from a series (`id` is the series). */
+  is_occurrence?: boolean;
+}
+
+export interface Note extends Entity {
+  category: number;
+  text: string;
+}
+
+export interface Task extends Entity {
+  category: number;
+  parent: number | null;
+  start_date: string | null;
+  end_date: string | null;
+  description: string;
+  priority: Priority;
+  status: TaskStatus;
+  /** RRULE body: finishing the task creates the next one (from its due date). */
+  repeat?: string | null;
+  /** Minutes before the due date (`end_date`, else `start_date`). */
+  reminders?: number[];
+}
+
+type Input<T> = Omit<
+  T,
+  | 'id'
+  | 'created_at'
+  | 'updated_at'
+  | 'version'
+  | 'client_id'
+  | 'occurrence_start'
+  | 'is_occurrence'
+>;
+export type CategoryInput = Pick<Category, 'name' | 'description' | 'color'>;
+export type CalendarEventInput = Input<CalendarEvent>;
+export type NoteInput = Input<Note>;
+export type TaskInput = Input<Task>;
+
+export interface Page<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface Stats {
+  year: number;
+  totals: {
+    categories: number;
+    events: number;
+    notes: number;
+    tasks: number;
+    active_tasks: number;
+  };
+  monthly: { events: number[]; notes: number[]; tasks: number[] };
+}

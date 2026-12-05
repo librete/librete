@@ -1,0 +1,28 @@
+/* Ionic core and utility styles */
+@use '@ionic/angular/css/core.css';
+@use '@ionic/angular/css/normalize.css';
+@use '@ionic/angular/css/structure.css';
+@use '@ionic/angular/css/typography.css';
+@use '@ionic/angular/css/padding.css';
+@use '@ionic/angular/css/float-elements.css';
+@use '@ionic/angular/css/text-alignment.css';
+@use '@ionic/angular/css/text-transformation.css';
+@use '@ionic/angular/css/flex-utils.css';
+@use '@ionic/angular/css/display.css';
+/* Dark mode follows the operating system setting */
+@use '@ionic/angular/css/palettes/dark.system.css';
+
+@use './theme/variables';
+
+.alert-button-danger {
+  color: var(--ion-color-danger) !important;
+}
+
+.page-narrow {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+form ion-button[type='submit'] {
+  margin-top: 24px;
+}

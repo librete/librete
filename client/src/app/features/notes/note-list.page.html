@@ -1,0 +1,65 @@
+<app-entity-list
+  title="notes.list.title"
+  createUrl="/notes/new"
+  createLabel="notes.create.title"
+  emptyIcon="document-text-outline"
+  emptyMessage="notes.list.empty"
+  [loaded]="query.loaded()"
+  [empty]="query.empty()"
+  [hasMore]="query.hasMore()"
+  [local]="query.local()"
+  [refresh]="refresh"
+  [loadMore]="loadMore"
+  (searchChange)="setSearch($event)"
+>
+  <app-quick-add list-header preferred="note" />
+
+  <ion-item list-header lines="none">
+    <ion-select
+      interface="popover"
+      [label]="'common.sortBy' | translate"
+      [value]="order()"
+      (ionChange)="setOrder($any($event).detail.value)"
+    >
+      <ion-select-option value="newest">{{ 'common.order.newest' | translate }}</ion-select-option>
+      <ion-select-option value="oldest">{{ 'common.order.oldest' | translate }}</ion-select-option>
+      <ion-select-option value="updated">{{
+        'common.order.updated' | translate
+      }}</ion-select-option>
+      <ion-select-option value="name">{{ 'common.order.name' | translate }}</ion-select-option>
+    </ion-select>
+    <ion-button
+      slot="end"
+      fill="clear"
+      size="small"
+      routerLink="/notes/new"
+      [queryParams]="{ checklist: 1 }"
+    >
+      <ion-icon slot="start" name="checkbox-outline" aria-hidden="true" />
+      {{ 'markdown.newChecklist' | translate }}
+    </ion-button>
+  </ion-item>
+
+  @for (note of query.items(); track note.id) {
+    <app-swipe-item
+      [link]="['/notes', note.id]"
+      [marker]="markers.marker('notes', note.id)"
+      [color]="colorOf(note.category)"
+      (delete)="remove(note)"
+    >
+      <ion-icon slot="start" name="document-text-outline" color="primary" aria-hidden="true" />
+      <ion-label>
+        <h2>{{ note.name }}</h2>
+        <p>{{ note.text }}</p>
+        <p class="meta">
+          <span
+            ><ion-icon name="folder-outline" [style.color]="colorOf(note.category)" />{{
+              categories.byId().get(note.category)?.name
+            }}</span
+          >
+          <span><ion-icon name="time-outline" />{{ note.updated_at | localDate: 'short' }}</span>
+        </p>
+      </ion-label>
+    </app-swipe-item>
+  }
+</app-entity-list>

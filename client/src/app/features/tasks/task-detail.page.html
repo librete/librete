@@ -1,0 +1,124 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tasks" />
+    </ion-buttons>
+    <ion-title>{{ 'tasks.detail.title' | translate }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        [routerLink]="['/tasks', id(), 'edit']"
+        [attr.aria-label]="'common.edit' | translate"
+      >
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (task(); as task) {
+    <div class="detail">
+      <h1>{{ task.name }}</h1>
+      <app-sync-marker-note path="tasks" [id]="task.id" />
+      @if (category(); as category) {
+        <ion-chip
+          class="category-chip"
+          [class.colored]="!!colorOf(category)"
+          [style.--category-color]="colorOf(category)"
+          [routerLink]="['/categories', category.id]"
+        >
+          <ion-icon name="folder-outline" />
+          <ion-label>{{ category.name }}</ion-label>
+        </ion-chip>
+      }
+      @if (task.priority) {
+        <ion-badge [color]="priorityColor(task.priority)">
+          {{ 'tasks.priorities.' + task.priority | translate }}
+        </ion-badge>
+      }
+
+      <ion-list lines="none">
+        <ion-item>
+          <ion-checkbox
+            labelPlacement="end"
+            justify="start"
+            [checked]="task.status === 'finished'"
+            (ionChange)="toggle(task)"
+          >
+            {{ 'tasks.markFinished' | translate }}
+          </ion-checkbox>
+        </ion-item>
+        @if (parent(); as parent) {
+          <ion-item [routerLink]="['/tasks', parent.id]" button>
+            <ion-icon slot="start" name="git-branch-outline" aria-hidden="true" />
+            <ion-label>
+              <p>{{ 'tasks.fields.parent' | translate }}</p>
+              <h3>{{ parent.name }}</h3>
+            </ion-label>
+          </ion-item>
+        }
+        @if (task.start_date) {
+          <ion-item>
+            <ion-icon slot="start" name="time-outline" aria-hidden="true" />
+            <ion-label>
+              <p>{{ 'tasks.fields.start' | translate }}</p>
+              <h3>{{ task.start_date | localDate: 'long' }}</h3>
+            </ion-label>
+          </ion-item>
+        }
+        @if (task.end_date) {
+          <ion-item>
+            <ion-icon slot="start" name="flag-outline" aria-hidden="true" />
+            <ion-label>
+              <p>{{ 'tasks.fields.end' | translate }}</p>
+              <h3>{{ task.end_date | localDate: 'long' }}</h3>
+            </ion-label>
+          </ion-item>
+        }
+      </ion-list>
+
+      @if (task.description) {
+        <p class="description">{{ task.description }}</p>
+      }
+
+      <ion-list>
+        <ion-list-header>
+          <ion-label>{{ 'tasks.detail.subtasks' | translate }}</ion-label>
+          <ion-button
+            [routerLink]="['/tasks/new']"
+            [queryParams]="{ parent: task.id, category: task.category }"
+          >
+            {{ 'common.add' | translate }}
+          </ion-button>
+        </ion-list-header>
+        @for (subtask of subtasks(); track subtask.id) {
+          <ion-item
+            [routerLink]="['/tasks', subtask.id]"
+            button
+            [class.finished]="subtask.status === 'finished'"
+          >
+            <ion-checkbox
+              slot="start"
+              [checked]="subtask.status === 'finished'"
+              [attr.aria-label]="'tasks.toggle' | translate: { name: subtask.name }"
+              (click)="toggle(subtask, $event)"
+            />
+            <ion-label>{{ subtask.name }}</ion-label>
+          </ion-item>
+        }
+      </ion-list>
+
+      <p class="timestamps">
+        {{ 'common.created' | translate: { date: (task.created_at | localDate) } }}<br />
+        {{ 'common.updated' | translate: { date: (task.updated_at | localDate) } }}
+      </p>
+
+      <div class="actions">
+        <ion-button fill="outline" color="danger" (click)="remove()">
+          <ion-icon slot="start" name="trash-outline" />
+          {{ 'common.delete' | translate }}
+        </ion-button>
+      </div>
+    </div>
+  }
+</ion-content>

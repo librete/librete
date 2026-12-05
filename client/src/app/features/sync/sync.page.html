@@ -1,0 +1,141 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>{{ 'menu.sync' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="sync">
+    <ion-card>
+      <ion-card-content class="status">
+        <app-sync-status />
+        <ion-button
+          size="small"
+          [disabled]="busy() || connectivity.state() === 'offline'"
+          (click)="syncNow()"
+        >
+          <ion-icon slot="start" name="sync-outline" />
+          {{ 'sync.now' | translate }}
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
+    @if (conflicts.count()) {
+      <ion-list-header>
+        <ion-label>{{ 'sync.conflictsTitle' | translate }}</ion-label>
+        <ion-badge color="warning">{{ conflicts.count() }}</ion-badge>
+      </ion-list-header>
+      @for (conflict of conflicts.conflicts(); track conflict.key) {
+        <ion-card class="conflict" [attr.data-key]="conflict.key">
+          <ion-card-header>
+            <ion-card-subtitle>{{ 'sync.types.' + conflict.path | translate }}</ion-card-subtitle>
+            <ion-card-title>{{ conflict.name }}</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            @switch (conflict.kind) {
+              @case ('fields') {
+                <p>{{ 'sync.fieldsExplained' | translate }}</p>
+                @for (field of conflict.fields; track field) {
+                  <div class="field">
+                    <h3>{{ label(field) | translate }}</h3>
+                    <ion-radio-group
+                      [value]="choice(conflict, field)"
+                      (ionChange)="choose(conflict, field, $any($event).detail.value)"
+                    >
+                      <ion-item lines="none">
+                        <ion-radio value="mine" justify="start" labelPlacement="end">
+                          <span class="who">{{ 'sync.mine' | translate }}</span>
+                          <span class="value">{{ format(field, conflict.mine[field]) }}</span>
+                        </ion-radio>
+                      </ion-item>
+                      <ion-item lines="none">
+                        <ion-radio value="theirs" justify="start" labelPlacement="end">
+                          <span class="who">{{ 'sync.theirs' | translate }}</span>
+                          <span class="value">{{ format(field, conflict.theirs?.[field]) }}</span>
+                        </ion-radio>
+                      </ion-item>
+                    </ion-radio-group>
+                  </div>
+                }
+                @if (conflict.path === 'notes') {
+                  <ion-item lines="none">
+                    <ion-checkbox
+                      justify="start"
+                      labelPlacement="end"
+                      [checked]="keepCopy()[conflict.key] ?? false"
+                      (ionChange)="setKeepCopy(conflict, $any($event).detail.checked)"
+                    >
+                      {{ 'sync.keepCopy' | translate }}
+                    </ion-checkbox>
+                  </ion-item>
+                }
+                <ion-button
+                  [disabled]="busy() || !(complete(conflict) || keepCopy()[conflict.key])"
+                  (click)="resolveFields(conflict)"
+                >
+                  {{ 'sync.apply' | translate }}
+                </ion-button>
+              }
+              @case ('deletedElsewhere') {
+                <p>{{ 'sync.deletedElsewhere' | translate }}</p>
+                <ion-button [disabled]="busy()" (click)="resolveDeleted(conflict, true)">
+                  {{ 'sync.restore' | translate }}
+                </ion-button>
+                <ion-button
+                  fill="outline"
+                  color="danger"
+                  [disabled]="busy()"
+                  (click)="resolveDeleted(conflict, false)"
+                >
+                  {{ 'sync.acceptDeletion' | translate }}
+                </ion-button>
+              }
+              @case ('editedElsewhere') {
+                <p>{{ 'sync.editedElsewhere' | translate }}</p>
+                <ion-button [disabled]="busy()" (click)="resolveEdited(conflict, false)">
+                  {{ 'sync.keepTheirs' | translate }}
+                </ion-button>
+                <ion-button
+                  fill="outline"
+                  color="danger"
+                  [disabled]="busy()"
+                  (click)="resolveEdited(conflict, true)"
+                >
+                  {{ 'sync.deleteAnyway' | translate }}
+                </ion-button>
+              }
+            }
+          </ion-card-content>
+        </ion-card>
+      }
+    }
+
+    <ion-list-header>
+      <ion-label>{{ 'sync.pendingTitle' | translate }}</ion-label>
+    </ion-list-header>
+    <ion-list>
+      @for (change of pending(); track $index) {
+        <ion-item class="pending">
+          <ion-icon slot="start" name="cloud-upload-outline" aria-hidden="true" />
+          <ion-label>
+            <h3>{{ change.name || ('sync.untitled' | translate) }}</h3>
+            <p>
+              {{ 'sync.kinds.' + change.kind | translate }} ·
+              {{ 'sync.types.' + change.path | translate }}
+            </p>
+          </ion-label>
+          <ion-button slot="end" fill="clear" color="danger" (click)="discard(change)">
+            {{ 'sync.discard.button' | translate }}
+          </ion-button>
+        </ion-item>
+      } @empty {
+        <ion-item lines="none">
+          <ion-note>{{ 'sync.nothingPending' | translate }}</ion-note>
+        </ion-item>
+      }
+    </ion-list>
+  </div>
+</ion-content>

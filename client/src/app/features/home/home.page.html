@@ -1,0 +1,118 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>{{ 'menu.home' | translate }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/search" [attr.aria-label]="'search.title' | translate">
+        <ion-icon slot="icon-only" name="search-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <div class="home">
+    <div class="ion-padding-horizontal">
+      @if (auth.user()?.first_name; as name) {
+        <h2>{{ 'home.welcomeName' | translate: { name } }}</h2>
+      } @else {
+        <h2>{{ 'home.welcome' | translate }}</h2>
+      }
+      @if (stats(); as stats) {
+        <p>{{ 'home.stats' | translate: stats.totals }}</p>
+      }
+    </div>
+
+    <app-quick-add [autofocus]="quick() === '1'" />
+
+    @if (stats(); as stats) {
+      <ion-grid>
+        <ion-row>
+          <ion-col size="4">
+            <a class="stat" routerLink="/events">
+              <strong>{{ stats.totals.events }}</strong>
+              <span>{{ 'menu.events' | translate }}</span>
+            </a>
+          </ion-col>
+          <ion-col size="4">
+            <a class="stat" routerLink="/tasks">
+              <strong>{{ stats.totals.active_tasks }}</strong>
+              <span>{{ 'home.openTasks' | translate }}</span>
+            </a>
+          </ion-col>
+          <ion-col size="4">
+            <a class="stat" routerLink="/notes">
+              <strong>{{ stats.totals.notes }}</strong>
+              <span>{{ 'menu.notes' | translate }}</span>
+            </a>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    }
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>{{ 'home.upcomingEvents' | translate }}</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list lines="none">
+          @for (event of upcoming(); track occurrenceKey(event)) {
+            <ion-item
+              [routerLink]="['/events', event.id]"
+              [queryParams]="event.is_occurrence ? { occurrence: event.occurrence_start } : {}"
+              button
+            >
+              <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
+              <ion-label>{{ event.name }}</ion-label>
+              <ion-note slot="end">{{ event.start_date | localDate: 'short' }}</ion-note>
+            </ion-item>
+          } @empty {
+            <ion-note>{{ 'home.noUpcomingEvents' | translate }}</ion-note>
+          }
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>{{ 'home.openTasks' | translate }}</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list lines="none">
+          @for (task of openTasks(); track task.id) {
+            <ion-item [routerLink]="['/tasks', task.id]" button>
+              <ion-icon slot="start" name="ellipse-outline" color="primary" aria-hidden="true" />
+              <ion-label>{{ task.name }}</ion-label>
+              @if (task.end_date ?? task.start_date; as date) {
+                <ion-note slot="end">{{ date | localDate: 'short' }}</ion-note>
+              }
+            </ion-item>
+          } @empty {
+            <ion-note>{{ 'home.noOpenTasks' | translate }}</ion-note>
+          }
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    @if (stats(); as stats) {
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>{{ 'home.activity' | translate: { year: stats.year } }}</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <app-activity-chart
+            [labels]="chartLabels()"
+            [series]="chartSeries()"
+            [ariaLabel]="'home.activity' | translate: { year: stats.year }"
+          />
+        </ion-card-content>
+      </ion-card>
+    }
+  </div>
+</ion-content>

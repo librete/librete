@@ -1,0 +1,99 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="id() ? '/notes/' + id() : '/notes'" />
+    </ion-buttons>
+    <ion-title>{{ (id() ? 'notes.edit.title' : 'notes.create.title') | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (categories.loaded() && categories.items().length === 0) {
+    <ion-text color="medium">
+      <p>{{ 'categories.needOne' | translate }}</p>
+    </ion-text>
+    <ion-button routerLink="/categories/new">{{
+      'categories.create.title' | translate
+    }}</ion-button>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ion-input
+      formControlName="name"
+      fill="outline"
+      labelPlacement="floating"
+      [label]="'common.fields.name' | translate"
+      [counter]="true"
+      [maxlength]="254"
+    />
+    <app-form-error [control]="form.controls.name" [submitted]="submitted()" />
+
+    <ion-select
+      formControlName="category"
+      fill="outline"
+      labelPlacement="floating"
+      interface="popover"
+      [label]="'common.fields.category' | translate"
+    >
+      @for (category of categories.items(); track category.id) {
+        <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+      }
+    </ion-select>
+    <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
+
+    <div class="editor-bar">
+      <ion-segment class="mode" [value]="mode()" (ionChange)="mode.set($any($event).detail.value)">
+        <ion-segment-button value="edit">
+          <ion-label>{{ 'markdown.edit' | translate }}</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="preview">
+          <ion-label>{{ 'markdown.preview' | translate }}</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+      @if (mode() === 'edit') {
+        <div class="toolbar" role="toolbar" [attr.aria-label]="'markdown.toolbar' | translate">
+          @for (tool of tools; track tool.format) {
+            <ion-button
+              fill="clear"
+              size="small"
+              [attr.aria-label]="tool.label | translate"
+              [title]="tool.label | translate"
+              (mousedown)="$event.preventDefault()"
+              (click)="format(tool.format)"
+            >
+              @if (tool.icon) {
+                <ion-icon slot="icon-only" [name]="tool.icon" />
+              } @else {
+                <span class="glyph" [class]="tool.format" aria-hidden="true">{{ tool.glyph }}</span>
+              }
+            </ion-button>
+          }
+        </div>
+      }
+    </div>
+
+    <ion-textarea
+      formControlName="text"
+      fill="outline"
+      labelPlacement="floating"
+      [hidden]="mode() === 'preview'"
+      [autoGrow]="true"
+      [rows]="8"
+      [label]="'notes.fields.text' | translate"
+    />
+    @if (mode() === 'preview') {
+      <div class="preview">
+        @if (form.controls.text.value.trim()) {
+          <app-markdown [text]="form.controls.text.value" [interactive]="false" />
+        } @else {
+          <ion-text color="medium">{{ 'markdown.nothingToPreview' | translate }}</ion-text>
+        }
+      </div>
+    }
+    <app-form-error [control]="form.controls.text" [submitted]="submitted()" />
+
+    <ion-button type="submit" expand="block" [disabled]="busy()">
+      {{ 'common.save' | translate }}
+    </ion-button>
+  </form>
+</ion-content>

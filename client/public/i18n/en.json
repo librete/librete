@@ -1,0 +1,473 @@
+{
+  "menu": {
+    "home": "Home",
+    "events": "Events",
+    "notes": "Notes",
+    "tasks": "Tasks",
+    "categories": "Categories",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "sync": "Sync",
+    "calendar": "Calendar",
+    "search": "Search"
+  },
+  "common": {
+    "search": "Search",
+    "sortBy": "Sort by",
+    "order": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "updated": "Recently updated",
+      "name": "Name",
+      "priority": "Priority",
+      "start": "Start date"
+    },
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved",
+    "created": "Created {date}",
+    "updated": "Last updated {date}",
+    "fields": {
+      "name": "Name",
+      "category": "Category",
+      "description": "Description"
+    },
+    "showMore": "Show more",
+    "ok": "OK"
+  },
+  "errors": {
+    "network": "Cannot reach the server. Check your internet connection.",
+    "unexpected": "Something went wrong. Please try again.",
+    "offlineSave": "You’re offline. Your changes were not saved.",
+    "unavailable": "The server is unavailable right now. Please try again later."
+  },
+  "forms": {
+    "errors": {
+      "required": "This field is required.",
+      "email": "Enter a valid email address.",
+      "minLength": "Use at least {length} characters.",
+      "maxLength": "Use at most {length} characters.",
+      "invalid": "This value is not valid.",
+      "endBeforeStart": "The end cannot be before the start."
+    }
+  },
+  "auth": {
+    "tagline": "Your personal organizer",
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "code": "Code"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "forgotPassword": "Forgot your password?",
+      "noAccount": "No account yet? Register"
+    },
+    "signUp": {
+      "title": "Register",
+      "submit": "Create account",
+      "haveAccount": "Already registered? Sign in",
+      "passwordHint": "At least 8 characters"
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "intro": "We sent a code to {email}. Enter it below to activate your account.",
+      "submit": "Confirm",
+      "resend": "Send a new code",
+      "resent": "A new code is on its way.",
+      "done": "Your email is confirmed. Welcome!",
+      "expired": "The code is wrong or has expired. Sign in again to get a new one."
+    },
+    "reset": {
+      "title": "Reset password",
+      "intro": "Enter your email address and we will send you a code to reset your password.",
+      "send": "Send code",
+      "codeSent": "If an account exists for that address, we sent it a code. Enter it with your new password.",
+      "submit": "Set new password",
+      "done": "Your password was changed."
+    }
+  },
+  "home": {
+    "welcome": "Welcome to Librete!",
+    "welcomeName": "Hello, {name}!",
+    "stats": "You have {events, plural, =0{no events} one{# event} other{# events}}, {notes, plural, =0{no notes} one{# note} other{# notes}} and {tasks, plural, =0{no tasks} one{# task} other{# tasks}}.",
+    "upcomingEvents": "Upcoming events",
+    "noUpcomingEvents": "No upcoming events.",
+    "openTasks": "Open tasks",
+    "noOpenTasks": "No open tasks. Well done!",
+    "activity": "Activity in {year}"
+  },
+  "events": {
+    "list": {
+      "title": "Events",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "empty": {
+        "upcoming": "No upcoming events. Tap + to add one.",
+        "past": "No past events."
+      },
+      "repeating": "Repeating",
+      "single": "Upcoming",
+      "next": "Next: {date}",
+      "ended": "Ended"
+    },
+    "detail": {
+      "title": "Event"
+    },
+    "create": {
+      "title": "New event"
+    },
+    "edit": {
+      "title": "Edit event"
+    },
+    "fields": {
+      "start": "Starts",
+      "end": "Ends",
+      "location": "Location"
+    },
+    "delete": {
+      "title": "Delete event?",
+      "message": "“{name}” will be deleted permanently.",
+      "done": "Event deleted"
+    }
+  },
+  "notes": {
+    "list": {
+      "title": "Notes",
+      "empty": "No notes yet. Tap + to write one."
+    },
+    "detail": {
+      "title": "Note"
+    },
+    "create": {
+      "title": "New note"
+    },
+    "edit": {
+      "title": "Edit note"
+    },
+    "fields": {
+      "text": "Text"
+    },
+    "delete": {
+      "title": "Delete note?",
+      "message": "“{name}” will be deleted permanently.",
+      "done": "Note deleted"
+    }
+  },
+  "tasks": {
+    "list": {
+      "title": "Tasks",
+      "all": "All",
+      "empty": {
+        "active": "Nothing to do. Tap + to add a task.",
+        "finished": "No finished tasks yet.",
+        "all": "No tasks yet. Tap + to add one."
+      }
+    },
+    "detail": {
+      "title": "Task",
+      "subtasks": "Subtasks"
+    },
+    "create": {
+      "title": "New task"
+    },
+    "edit": {
+      "title": "Edit task"
+    },
+    "fields": {
+      "priority": "Priority",
+      "status": "Status",
+      "start": "Start",
+      "end": "Due",
+      "parent": "Part of task"
+    },
+    "priorities": {
+      "none": "None",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "statuses": {
+      "active": "Active",
+      "finished": "Finished"
+    },
+    "noParent": "None (top-level task)",
+    "toggle": "Mark “{name}” as finished",
+    "finished": "“{name}” finished",
+    "delete": {
+      "title": "Delete task?",
+      "message": "“{name}” will be deleted permanently.",
+      "messageWithSubtasks": "“{name}” and its {count, plural, one{subtask} other{# subtasks}} will be deleted permanently.",
+      "done": "Task deleted"
+    },
+    "markFinished": "Finished"
+  },
+  "categories": {
+    "list": {
+      "title": "Categories",
+      "empty": "No categories yet. Tap + to create one."
+    },
+    "detail": {
+      "title": "Category",
+      "noEvents": "No events in this category.",
+      "noNotes": "No notes in this category.",
+      "noTasks": "No tasks in this category."
+    },
+    "create": {
+      "title": "New category"
+    },
+    "edit": {
+      "title": "Edit category"
+    },
+    "needOne": "Items belong to a category. Create a category first.",
+    "delete": {
+      "title": "Delete category?",
+      "message": "“{name}” will be deleted permanently.",
+      "messageWithItems": "“{name}” will be deleted together with its {events, plural, one{# event} other{# events}}, {notes, plural, one{# note} other{# notes}} and {tasks, plural, one{# task} other{# tasks}}.",
+      "done": "Category deleted"
+    },
+    "fields": {
+      "color": "Colour"
+    },
+    "colors": {
+      "none": "No colour",
+      "custom": "Custom colour",
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "green": "Green",
+      "teal": "Teal",
+      "cyan": "Cyan",
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "purple": "Purple",
+      "pink": "Pink",
+      "brown": "Brown",
+      "grey": "Grey"
+    }
+  },
+  "settings": {
+    "language": "Language",
+    "profile": {
+      "title": "Profile"
+    },
+    "password": {
+      "title": "Change password",
+      "current": "Current password",
+      "submit": "Change password",
+      "done": "Your password was changed."
+    },
+    "account": "Account",
+    "deleteAccount": {
+      "title": "Delete account",
+      "message": "This deletes your account with all categories, events, notes and tasks. It cannot be undone. Enter your password to confirm.",
+      "note": "Deleting your account removes all of your data from Librete.",
+      "done": "Your account was deleted."
+    }
+  },
+  "offline": {
+    "pending": "{count, plural, one{# change} other{# changes}} will sync when you’re back online.",
+    "savedLocally": "Saved on this device. It will sync when you’re back online.",
+    "synced": "{count, plural, one{# offline change} other{# offline changes}} synced.",
+    "syncFailed": "“{name}” could not be saved:",
+    "signOut": {
+      "title": "Sign out?",
+      "message": "{count, plural, one{# change has} other{# changes have}} not been synced yet and will be lost."
+    }
+  },
+  "reminders": {
+    "title": "Reminders",
+    "none": "No reminders",
+    "atStart": "At the start",
+    "minutes": "{count, plural, one{# minute} other{# minutes}} before",
+    "hours": "{count, plural, one{# hour} other{# hours}} before",
+    "days": "{count, plural, one{# day} other{# days}} before",
+    "weeks": "{count, plural, one{# week} other{# weeks}} before",
+    "defaults": "Default reminders for new events",
+    "notification": "Starts {time}",
+    "channel": {
+      "name": "Event reminders",
+      "description": "Reminders before your events start"
+    },
+    "permission": {
+      "off": "Notifications are off for Librete, so reminders cannot be shown.",
+      "allow": "Allow notifications"
+    },
+    "exact": {
+      "off": "Reminders may arrive a few minutes late. Allow exact timing to get them on time.",
+      "allow": "Allow exact timing"
+    },
+    "push": {
+      "toggle": "Reminders in this browser",
+      "denied": "Notifications are blocked for this site. Allow them in the browser’s site settings.",
+      "hint": "Reminders are off in this browser. Turn them on in Settings.",
+      "notConfigured": "Reminders are not available on this server yet.",
+      "failed": "Could not turn on reminders. Please try again."
+    }
+  },
+  "sync": {
+    "saved": "All changes saved",
+    "syncing": "{count, plural, =0{Syncing…} one{Syncing # change…} other{Syncing # changes…}}",
+    "offline": "You’re offline.",
+    "unavailableRetry": "Server unavailable. Retrying in {seconds} s.",
+    "unavailableChecking": "Server unavailable. Checking…",
+    "showingSaved": "Showing data saved on this device.",
+    "retry": "Retry",
+    "localResults": "Showing items stored on this device — the server is unreachable.",
+    "conflicts": "{count, plural, one{# change needs} other{# changes need}} your attention",
+    "conflictsFound": "{count, plural, one{# change conflicts} other{# changes conflict}} with edits made elsewhere. See Sync.",
+    "syncedAgo": "Synced {time}",
+    "marker": {
+      "pending": "Not synced yet",
+      "conflict": "Changed elsewhere too — needs your decision.",
+      "resolve": "Resolve"
+    },
+    "now": "Sync now",
+    "conflictsTitle": "Needs your decision",
+    "fieldsExplained": "This was changed on another device too. Choose which version to keep for each field; your other changes are kept.",
+    "mine": "This device",
+    "theirs": "Other device",
+    "keepCopy": "Keep both: save my version as a copy",
+    "apply": "Apply",
+    "deletedElsewhere": "You changed this item, but it was deleted on another device.",
+    "editedElsewhere": "You deleted this item, but it was changed on another device.",
+    "restore": "Restore with my changes",
+    "acceptDeletion": "Accept the deletion",
+    "keepTheirs": "Keep their version",
+    "deleteAnyway": "Delete anyway",
+    "resolved": "Resolved",
+    "pendingTitle": "Waiting to be sent",
+    "nothingPending": "Nothing is waiting to be sent.",
+    "untitled": "Untitled",
+    "kinds": {
+      "create": "New",
+      "update": "Changed",
+      "delete": "Deleted"
+    },
+    "types": {
+      "categories": "Category",
+      "events": "Event",
+      "notes": "Note",
+      "tasks": "Task"
+    },
+    "discard": {
+      "title": "Discard this change?",
+      "message": "“{name}” will go back to how it was, on this device only.",
+      "confirm": "Discard",
+      "button": "Discard"
+    }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "today": "Today",
+    "previous": "Previous",
+    "next": "Next",
+    "showTasks": "Show tasks with dates",
+    "views": {
+      "month": "Month",
+      "week": "Week",
+      "day": "Day",
+      "agenda": "Agenda"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search events, notes, tasks and categories",
+    "hint": "Type at least {count} characters to search.",
+    "onDevice": "On this device: the server is unreachable, so only the items stored on this device were searched.",
+    "noResults": "Nothing found for “{query}”.",
+    "showMore": "Show {count} more"
+  },
+  "quickAdd": {
+    "label": "Quick add",
+    "placeholder": "e.g. Dentist tomorrow 15:00 @Clinic #Personal",
+    "preview": "What will be added",
+    "type": "Type",
+    "kinds": {
+      "event": "Event",
+      "task": "Task",
+      "note": "Note"
+    },
+    "noTitle": "Type a name",
+    "noDate": "No date",
+    "noLocation": "Add place",
+    "noCategory": "No category",
+    "editDate": "Change the date",
+    "editCategory": "Change the category",
+    "editLocation": "Change the place",
+    "editPriority": "Change the priority",
+    "start": "Starts",
+    "end": "Ends",
+    "due": "Due",
+    "dueOn": "Due {date}",
+    "startsOn": "Starts {date}",
+    "unknownCategory": "There is no category “{name}”; the text stays in the name.",
+    "repeatNotSupported": "Repeating items are coming soon: this is saved once.",
+    "add": "Add"
+  },
+  "markdown": {
+    "edit": "Edit",
+    "preview": "Preview",
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Heading",
+    "bulletList": "Bulleted list",
+    "checklist": "Checklist",
+    "link": "Link",
+    "boldText": "bold text",
+    "italicText": "italic text",
+    "headingText": "Heading",
+    "listItem": "item",
+    "linkText": "link text",
+    "nothingToPreview": "Nothing to preview yet.",
+    "newChecklist": "New checklist",
+    "checklistName": "Checklist",
+    "progress": "{done} of {total} done"
+  },
+  "repeat": {
+    "label": "Repeat",
+    "none": "Does not repeat",
+    "customize": "Custom…",
+    "every": "Every",
+    "frequency": "Repeats",
+    "on": "On",
+    "units": {
+      "DAILY": "{count, plural, one{day} other{days}}",
+      "WEEKLY": "{count, plural, one{week} other{weeks}}",
+      "MONTHLY": "{count, plural, one{month} other{months}}",
+      "YEARLY": "{count, plural, one{year} other{years}}"
+    },
+    "monthlyBy": {
+      "day": "On day {day}",
+      "weekday": "On the {position, select, 1{first} 2{second} 3{third} 4{fourth} other{last}} {day}"
+    },
+    "end": {
+      "label": "Ends",
+      "never": "Never",
+      "count": "After a number of times",
+      "until": "On a date",
+      "countField": "Times",
+      "untilField": "Last date"
+    },
+    "rule": {
+      "daily": "{count, plural, one{Every day} other{Every # days}}",
+      "weekly": "{count, plural, one{Every week} other{Every # weeks}}",
+      "monthly": "{count, plural, one{Every month} other{Every # months}}",
+      "yearly": "{count, plural, one{Every year} other{Every # years}}",
+      "workdays": "Every weekday (Mon–Fri)",
+      "onDays": "{rule} on {days}",
+      "onWeekday": "{rule} on the {position, select, 1{first} 2{second} 3{third} 4{fourth} other{last}} {day}",
+      "times": "{rule}, {count, plural, one{once} other{# times}}",
+      "until": "{rule}, until {date}",
+      "custom": "Custom repetition"
+    }
+  }
+}

@@ -1,0 +1,80 @@
+<app-entity-list
+  title="tasks.list.title"
+  createUrl="/tasks/new"
+  createLabel="tasks.create.title"
+  emptyIcon="checkbox-outline"
+  [emptyMessage]="'tasks.list.empty.' + filter()"
+  [loaded]="store.loaded()"
+  [empty]="tasks().length === 0"
+  [refresh]="refresh"
+  (searchChange)="search.set($event)"
+>
+  <ion-segment toolbar [value]="filter()" (ionChange)="filter.set($any($event).detail.value)">
+    <ion-segment-button value="active">
+      <ion-label>{{ 'tasks.statuses.active' | translate }}</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="finished">
+      <ion-label>{{ 'tasks.statuses.finished' | translate }}</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="all">
+      <ion-label>{{ 'tasks.list.all' | translate }}</ion-label>
+    </ion-segment-button>
+  </ion-segment>
+
+  <app-quick-add list-header preferred="task" />
+
+  <ion-item list-header lines="none">
+    <ion-select
+      interface="popover"
+      [label]="'common.sortBy' | translate"
+      [value]="order()"
+      (ionChange)="order.set($any($event).detail.value)"
+    >
+      <ion-select-option value="priority">{{
+        'common.order.priority' | translate
+      }}</ion-select-option>
+      <ion-select-option value="start">{{ 'common.order.start' | translate }}</ion-select-option>
+      <ion-select-option value="newest">{{ 'common.order.newest' | translate }}</ion-select-option>
+      <ion-select-option value="oldest">{{ 'common.order.oldest' | translate }}</ion-select-option>
+      <ion-select-option value="name">{{ 'common.order.name' | translate }}</ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  @for (task of tasks(); track task.id) {
+    <app-swipe-item
+      [link]="['/tasks', task.id]"
+      [marker]="markers.marker('tasks', task.id)"
+      [color]="colorOf(task.category)"
+      [muted]="task.status === 'finished'"
+      (delete)="remove(task)"
+    >
+      <ion-checkbox
+        slot="start"
+        [checked]="task.status === 'finished'"
+        [attr.aria-label]="'tasks.toggle' | translate: { name: task.name }"
+        (click)="toggle(task, $event)"
+      />
+      <ion-label>
+        <h2>{{ task.name }}</h2>
+        <p class="meta">
+          @if (parentName(task); as parent) {
+            <span><ion-icon name="git-branch-outline" />{{ parent }}</span>
+          }
+          <span
+            ><ion-icon name="folder-outline" [style.color]="colorOf(task.category)" />{{
+              categories.byId().get(task.category)?.name
+            }}</span
+          >
+          @if (task.start_date) {
+            <span><ion-icon name="time-outline" />{{ task.start_date | localDate: 'short' }}</span>
+          }
+        </p>
+      </ion-label>
+      @if (task.priority) {
+        <ion-badge slot="end" [color]="priorityColor(task.priority)">
+          {{ 'tasks.priorities.' + task.priority | translate }}
+        </ion-badge>
+      }
+    </app-swipe-item>
+  }
+</app-entity-list>

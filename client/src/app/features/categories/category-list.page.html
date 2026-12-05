@@ -1,0 +1,37 @@
+<app-entity-list
+  title="categories.list.title"
+  createUrl="/categories/new"
+  createLabel="categories.create.title"
+  emptyIcon="apps-outline"
+  emptyMessage="categories.list.empty"
+  [loaded]="store.loaded()"
+  [empty]="categories().length === 0"
+  [refresh]="refresh"
+  (searchChange)="search.set($event)"
+>
+  @for (category of categories(); track category.id) {
+    <app-swipe-item
+      [link]="['/categories', category.id]"
+      [marker]="markers.marker('categories', category.id)"
+      [color]="colorOf(category)"
+      (delete)="remove(category)"
+    >
+      <ion-icon
+        slot="start"
+        name="folder-outline"
+        [color]="colorOf(category) ? undefined : 'primary'"
+        [style.color]="colorOf(category)"
+        aria-hidden="true"
+      />
+      <ion-label>
+        <h2>{{ category.name }}</h2>
+        @if (category.description) {
+          <p>{{ category.description }}</p>
+        }
+      </ion-label>
+      <ion-badge slot="end" color="light">
+        {{ category.events_count + category.notes_count + category.tasks_count }}
+      </ion-badge>
+    </app-swipe-item>
+  }
+</app-entity-list>

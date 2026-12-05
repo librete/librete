@@ -1,0 +1,198 @@
+# AGENTS.md — librete-mobile
+
+Librete's client: an **Android app** (Capacitor) and an installable **PWA** from one
+Angular + Ionic code base. Backend: [librete-api](https://github.com/librete/librete-api)
+(expected as a sibling checkout `../librete-api` for e2e tests).
+
+## Stack
+- Node **24** (`.nvmrc`; Angular 22 needs ≥ 22.22.3). With nvm:
+  `export PATH=$HOME/.nvm/versions/node/v24.*/bin:$PATH` if `nvm use` isn't available.
+- Angular **22** (standalone, signals, `@if/@for`, lazy routes), Ionic **9**,
+  Capacitor **8** (app id `eu.librete.app`), Angular service worker (PWA)
+- ngx-translate 18 + `ngx-translate-messageformat-compiler` (ICU plurals); `public/i18n/`
+- Chart.js 4 (direct, no wrapper), `@capacitor/preferences`, `@aparajita/capacitor-secure-storage`
+- FullCalendar **7** (`@fullcalendar/angular` + `fullcalendar`, exact versions, peer
+  `temporal-polyfill`): only in the lazy calendar route
+- Tests: Vitest via `ng test` (jsdom), Playwright e2e. ESLint (angular-eslint), Prettier
+
+## Commands
+```bash
+npm start                 # ng serve on :4200, API expected on :8000
+npm run test:ci           # unit tests (single run); npm test = watch
+npm run e2e               # full stack: starts ../librete-api (fresh SQLite) + ng serve
+E2E_BASE_URL=https://librete.eu npm run e2e   # @smoke tests against a deployment
+npm run lint && npm run format:check && npm run check:i18n
+npm run build             # production PWA → www/
+npm run android           # build + cap sync + open Android Studio (needs Android SDK)
+```
+
+## Layout
+```
+src/app/
+  app.config.ts       providers: Ionic, router (component input binding), HTTP + interceptor,
+                      translate, app initializer (language, session restore), service worker
+  app.routes.ts       guest group / authenticated group (canActivateChild guards)
+  core/
+    api.ts            API_URL token (web: environment.apiUrl, native: nativeApiUrl), AUTH_PATH
+    auth.service.ts   allauth headless flows, session token, user signal
+    auth.interceptor.ts  prefixes API origin for '/api/…' and '/_allauth/…', adds
+                      X-Session-Token + Accept-Language, ends session on API 401
+    resource-store.ts generic signal store for one REST collection: `load()` fetches all
+                      pages (categories, tasks), `watchQuery(params)` returns a server-side
+                      filtered/sorted PagedQuery (events, notes) kept in sync with local edits
+    paged-query.ts    PagedQuery: items/hasMore/loadMore/setParams, stale-response guard,
+                      `local()` when results come from the device
+    local-db.ts       Dexie (IndexedDB) database: categories, events, notes, tasks, meta
+    local-query.ts    runs API list params (filters/search/ordering/paging) on device rows
+    local-data.service.ts  hydrate stores at start-up, prune to the retention window, owner
+                      check, wipe on sign-out
+    connectivity.service.ts  online / offline / unavailable (server down) + backoff probing
+    merge.ts          three-way merge (base / mine / theirs), diff3 line merge of
+                      `text`/`description`, client ids
+    features.ts       feature flags (RECURRENCE_SUPPORTED)
+    conflicts.service.ts  conflicts stored on the device + resolution actions (Sync page)
+    sync.service.ts   delta sync from /api/sync/ (cursor in the device DB), syncAll()
+    sync-markers.service.ts  per-item "not synced yet" / "conflict" markers
+    search.service.ts global search: GET /api/search/ (grouped by type, items cached in the
+                      stores), or the device data (localPage `search=`) when unreachable
+    tabs.ts           TAB_LOCK (Web Locks) and TAB_CHANNEL (BroadcastChannel) for PWA tabs
+    stores.ts         Events/Notes/Tasks/Categories stores (cascades, local category counts)
+    network.service.ts  online signal (offline banner, quiet load errors, reload on reconnect)
+    outbox.service.ts offline queue: changes made offline (or while a backlog exists) are
+                      applied locally with temporary negative ids, persisted per user in
+                      Preferences and sent in order on reconnect (ids and references remapped)
+    reminder-scheduler.service.ts  Android: schedules event reminders on the device for the
+                      next 30 days (computeReminders + reconcile with pending notifications)
+    local-notifications.ts  LOCAL_NOTIFICATIONS token wrapping @capacitor/local-notifications
+    push.service.ts   PWA: Web Push subscription via SwPush + /api/push/... (server sends)
+    native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
+    language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
+  shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
+                      EmptyState, ActivityChart, LocalDatePipe, dates, validators,
+                      colors (category palette, contrast), ColorPicker (form control),
+                      Highlight (safe match marking, excerpt)
+    quick-add/        QuickAdd field + parser (parse.ts, grammar-en/-bg, recurrence)
+    markdown/         renderMarkdown/toggleTask/applyFormat + MarkdownView (note pages)
+  features/           auth, home, events, notes, tasks, categories, settings, sync,
+                      calendar (/calendar), search (/search)
+                      (<entity>-list/-detail/-form.page.ts; form handles create + edit)
+src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
+public/i18n/          en.json, bg.json (must have identical keys)
+e2e/                  auth, organizer, sync, reminders, calendar, search, smoke specs; helpers
+android/              Capacitor project (committed)
+resources/            icon.png / splash.png sources (placeholder icon, scripts/make-icons.py)
+```
+
+## Conventions and rules
+- **Components are OnPush by default in Angular 22.** Keep template state in signals /
+  `computed`. Plain form state that changes asynchronously (e.g. server errors) won't
+  re-render a child — see `FormError`, which subscribes to `control.events`.
+- **Import Ionic components from per-component entry points**
+  (`@ionic/angular/ion-button`), never from the `@ionic/angular` barrel — the barrel pulls
+  every component into the initial bundle (it was 1.4 MB). Budget: warn 1.15 MB (Dexie is
+  needed at start-up for local-first data), error 1.5 MB. Load services used only after
+  start-up (toasts/dialogs, reminders, push) with dynamic `import()` in the app shell.
+- Icons must be registered in `src/app/icons.ts` (standalone Ionic doesn't load by name).
+- API field names are used as form control names, so `applyServerErrors(form, error)` maps
+  DRF/allauth errors onto controls automatically.
+- Events and notes can grow without bound: list them with `store.watchQuery(...)` (server-side
+  search/filter/ordering, infinite scroll via `EntityList`), never `store.load()` +
+  `items()`. Categories and tasks are small and fully loaded.
+- Stores are **local-first**: every item entering a store is written to IndexedDB, stores
+  hydrate from it at start-up (`loaded()` = data available, `fresh()` = loaded from the
+  server this session), and `fetchPage`/`get` fall back to the device when the API is
+  unreachable. Retention: categories/tasks in full, events -30…+90 days, notes updated in
+  90 days or opened in 30, plus anything pending (OFFLINE_PLAN decision 1).
+- Mutate only through store methods (`create/update/remove`): they update category counts,
+  every active query and, offline, the outbox. Items created offline have **negative ids**
+  until synced; look items up with `store.find(id)` (resolves synced temporary ids), and
+  never send a negative id to the API yourself. Use `ui.saved()` for the save toast. Use `ui.loadError` for failed loads (silent offline) and `ui.error`
+  for failed saves.
+- Dates: forms use `<ion-input type="datetime-local">`; convert with `toLocalInput` /
+  `fromLocalInput` (`shared/dates.ts`). Display with the `localDate` pipe.
+- Every user-visible string goes through translate; add keys to **both** JSON files and run
+  `npm run check:i18n`. No literal apostrophes in ICU strings (use ’ and “ ”).
+- Pages are `export default class XxxPage` (for `loadComponent`), route params arrive as
+  inputs (`id = input<string>()`), query params too (`?category=`, `?parent=`).
+- Sync model: creates send a `client_id` (idempotent), edits/deletes send `If-Match:
+  <version>` and queue the item's pre-edit `base`; on 409 the outbox three-way merges
+  (fields changed on one side apply automatically) or records a Conflict that the user
+  resolves on the Sync page. Edits send only changed fields. Other devices' changes arrive
+  through SyncService (cursor + change log); items with queued changes are skipped until sent.
+- Sending and syncing run under `TAB_LOCK`; queue/data/conflict changes are announced on
+  `TAB_CHANNEL` so other tabs refresh from IndexedDB.
+- Use `ConnectivityService.reachable()` (not the device network state) to decide whether to
+  call the API; 0/502/503/504 and timeouts mean "server unavailable".
+- Tests: unit tests use `setup()` from `src/app/testing.ts` (gives each test its own
+  in-memory IndexedDB via fake-indexeddb) (HttpTestingController,
+  FakeTokenStorage, interceptor). E2E: use role/label locators; on the phone layout the
+  menu is a hidden drawer — scope to `getByRole('main')`, use `navigate()` helper.
+
+- Reminders: events carry `reminders` (minutes before start). Android schedules them
+  locally (ReminderScheduler, re-synced on store `changed`, resume, sync); browsers rely on
+  server push (PushService) — never both on one device. Device/browser APIs sit behind
+  injection tokens (`LOCAL_NOTIFICATIONS`, `NATIVE_PLUGINS`, `SwPush`) so unit tests use
+  fakes (Angular's Vitest builder does not support `vi.mock`).
+
+- Category colours: `Category.color` is `#rrggbb` (lower-case) or null; use
+  `categoryColor(category)` (validates) and `contrastColor` for text on it. Rows show it with
+  `SwipeItem [color]` (stripe), chips with `.category-chip.colored`.
+- Calendar (`features/calendar`): FullCalendar is imported only there (keep it out of the
+  initial bundle). Its CSS is the non-injected `calendar` style bundle in angular.json
+  (skeleton + classic theme + `src/theme/calendar.scss`), loaded by the page with a `<link>`.
+  Each visible range is one `EventsStore` query built by `rangeParams()` (add `expand: 1`
+  there for recurring events) and loaded in full (`loadRange`); drags/resizes go through
+  `rescheduleEvent` → `EventsStore.update`. View/date/"show tasks" are kept in Preferences
+  (`calendar`). Plugins come from `@fullcalendar/angular/<plugin>`, locales from
+  `fullcalendar/locales/<code>` (the Angular package's locale paths are broken in 7.1.5).
+- Search (`/search`, toolbar icon on list pages, home and calendar, menu): minimum 2
+  characters; device results are labelled "on this device". Show matched text only through
+  `<app-highlight>` / `highlight()` (text nodes, never `innerHTML`).
+- New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
+
+## Quick add, Markdown notes, line merge
+- **Quick add** (`shared/quick-add/`): `parseQuickAdd(line, { language, now, categories })`
+  is pure and offline. English dates come from chrono-node (`chrono-node/en`, en-GB,
+  `forwardDate`), Bulgarian from `grammar-bg.ts` (our own; extend it with table rows in
+  `parse.bg.spec.ts`). Shared: type prefixes (`note:`/`бележка:`, `task:`/`задача:`,
+  `event:`), `#category` (longest known name, case-insensitive; unknown stays in the title
+  and warns), `@place` up to the next ` #`/` !`, `!high|medium|low` / `!висок|среден|нисък`.
+  Kind: prefix > the list's `preferred` type > due date ("by"/"до") or priority → task >
+  date or repetition → event > task. Event without time 09:00, 1 h; due date without time
+  23:59; a passed time without a day means tomorrow. Tests use a fixed `now` and set
+  `TZ=Europe/Sofia`. The parser (with chrono) is a lazy chunk loaded on first focus.
+- Repetitions ("every Monday", "всеки понеделник") become an RRULE in `recurrence`; the
+  save path (`toQuickAddInput`) sends it as `Event.recurrence` / `Task.repeat` only when
+  `RECURRENCE_SUPPORTED` (`core/features.ts`) is true.
+- **Markdown** (`shared/markdown/`): notes stay plain text. `renderMarkdown` = marked (GFM,
+  breaks) + DOMPurify; raw HTML is escaped, links get `target=_blank rel=noopener
+  noreferrer`. `MarkdownView` sets `innerHTML` itself (Angular's sanitizer would drop the
+  checkboxes) and emits `taskToggle(index)`; `toggleTask(text, index)` rewrites only that
+  line (`taskLines` skips fenced code; boxes are disabled when the counts differ). Import
+  this module only from note pages, so marked/DOMPurify stay out of the initial bundle.
+- **Line merge** (`core/merge.ts`): when both sides changed `text`/`description`,
+  `mergeLines` runs a diff3 merge (node-diff3); non-overlapping hunks are merged and sent,
+  overlapping or adjacent ones (like git) stay a conflict for the Sync page.
+
+## Gotchas
+- `E2E_API_DIR` points the e2e tests at another API checkout (e.g. a `git worktree` at a
+  given commit) when `../librete-api` is being edited.
+- Code that runs on page open must tolerate failed loads while offline (fall back to cached
+  data) — e.g. forms load categories with `.catch(ui.loadError)` before applying
+  `?category=`.
+- Keep `{ provide: RouteReuseStrategy, useClass: IonicRouteStrategy }` in `app.config.ts`:
+  without it, going from `/tasks/2` to `/tasks/1` reuses the page and the back button breaks
+  (`e2e/navigation.spec.ts`; list page geometry is checked in `e2e/layout.spec.ts`).
+- ion-button with `routerLink` renders as a **link** (role `link`), not a button.
+- Toolbars (`ion-header`) are outside `getByRole('main')`; scope header buttons by page
+  (`page.locator('app-home').getByRole('link', { name: 'Search' })`). Click segment buttons
+  with `page.locator('ion-segment-button', { hasText })` (role `tab` clicks are intercepted).
+- FullCalendar DOM in e2e: entries are `.entry-event` / `.entry-task` (our class names; its
+  own classes are hashed), slots have `data-time`, day columns `[role=cell][data-date]`.
+- Service worker: registers 3 s after start; offline readiness needs one more load and a
+  finished precache (see `waitForOfflineReady` in `e2e/smoke.spec.ts`). Chrome refuses
+  service workers on untrusted certificates (local Caddy) unless launched with
+  `--ignore-certificate-errors`.
+- API responses (`/api/**`) are cached by the service worker (freshness strategy); they are
+  deleted on sign-out (`clearApiCache` in `auth.service.ts`).
+- Android dev builds against a local API need `CAP_DEV=1 npx cap sync` (cleartext HTTP).

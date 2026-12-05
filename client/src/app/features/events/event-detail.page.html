@@ -1,0 +1,89 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/events" />
+    </ion-buttons>
+    <ion-title>{{ 'events.detail.title' | translate }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        [routerLink]="['/events', id(), 'edit']"
+        [attr.aria-label]="'common.edit' | translate"
+      >
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (event(); as event) {
+    <div class="detail">
+      <h1>{{ event.name }}</h1>
+      <app-sync-marker-note path="events" [id]="event.id" />
+      @if (category(); as category) {
+        <ion-chip
+          class="category-chip"
+          [class.colored]="!!colorOf(category)"
+          [style.--category-color]="colorOf(category)"
+          [routerLink]="['/categories', category.id]"
+        >
+          <ion-icon name="folder-outline" />
+          <ion-label>{{ category.name }}</ion-label>
+        </ion-chip>
+      }
+
+      <ion-list lines="none">
+        <ion-item>
+          <ion-icon slot="start" name="time-outline" aria-hidden="true" />
+          <ion-label>
+            <p>{{ 'events.fields.start' | translate }}</p>
+            <h3>{{ event.start_date | localDate: 'long' }}</h3>
+          </ion-label>
+        </ion-item>
+        <ion-item>
+          <ion-icon slot="start" name="time-outline" aria-hidden="true" />
+          <ion-label>
+            <p>{{ 'events.fields.end' | translate }}</p>
+            <h3>{{ event.end_date | localDate: 'long' }}</h3>
+          </ion-label>
+        </ion-item>
+        @if (event.location) {
+          <ion-item>
+            <ion-icon slot="start" name="location-outline" aria-hidden="true" />
+            <ion-label>{{ event.location }}</ion-label>
+          </ion-item>
+        }
+      </ion-list>
+
+      @if (event.reminders?.length) {
+        <ion-item lines="none" class="reminders">
+          <ion-icon slot="start" name="notifications-outline" aria-hidden="true" />
+          <ion-label>
+            <p>{{ 'reminders.title' | translate }}</p>
+            <h3>
+              @for (minutes of event.reminders; track minutes; let last = $last) {
+                {{ minutes | reminder }}{{ last ? '' : ', ' }}
+              }
+            </h3>
+          </ion-label>
+        </ion-item>
+      }
+
+      @if (event.description) {
+        <p class="description">{{ event.description }}</p>
+      }
+
+      <p class="timestamps">
+        {{ 'common.created' | translate: { date: (event.created_at | localDate) } }}<br />
+        {{ 'common.updated' | translate: { date: (event.updated_at | localDate) } }}
+      </p>
+
+      <div class="actions">
+        <ion-button fill="outline" color="danger" (click)="remove()">
+          <ion-icon slot="start" name="trash-outline" />
+          {{ 'common.delete' | translate }}
+        </ion-button>
+      </div>
+    </div>
+  }
+</ion-content>

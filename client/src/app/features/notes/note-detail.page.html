@@ -1,0 +1,57 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/notes" />
+    </ion-buttons>
+    <ion-title>{{ 'notes.detail.title' | translate }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        [routerLink]="['/notes', id(), 'edit']"
+        [attr.aria-label]="'common.edit' | translate"
+      >
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (note(); as note) {
+    <div class="detail">
+      <h1>{{ note.name }}</h1>
+      <app-sync-marker-note path="notes" [id]="note.id" />
+      @if (category(); as category) {
+        <ion-chip
+          class="category-chip"
+          [class.colored]="!!colorOf(category)"
+          [style.--category-color]="colorOf(category)"
+          [routerLink]="['/categories', category.id]"
+        >
+          <ion-icon name="folder-outline" />
+          <ion-label>{{ category.name }}</ion-label>
+        </ion-chip>
+      }
+      @if (progress(); as progress) {
+        <p class="progress">{{ 'markdown.progress' | translate: progress }}</p>
+      }
+      <app-markdown
+        class="description"
+        style="white-space: normal"
+        [text]="note.text"
+        (taskToggle)="toggleTask($event)"
+      />
+
+      <p class="timestamps">
+        {{ 'common.created' | translate: { date: (note.created_at | localDate) } }}<br />
+        {{ 'common.updated' | translate: { date: (note.updated_at | localDate) } }}
+      </p>
+
+      <div class="actions">
+        <ion-button fill="outline" color="danger" (click)="remove()">
+          <ion-icon slot="start" name="trash-outline" />
+          {{ 'common.delete' | translate }}
+        </ion-button>
+      </div>
+    </div>
+  }
+</ion-content>

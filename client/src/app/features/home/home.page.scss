@@ -1,0 +1,25 @@
+.home {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 4px;
+  border-radius: 12px;
+  background: var(--ion-color-light);
+  color: var(--ion-text-color);
+  text-decoration: none;
+
+  strong {
+    font-size: 1.8rem;
+    color: var(--ion-color-primary);
+  }
+
+  span {
+    font-size: 0.85rem;
+    color: var(--ion-color-medium);
+  }
+}
