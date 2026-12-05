@@ -1,6 +1,6 @@
 """RFC 5545 recurrence rules (RRULE bodies) shared by recurring events and repeating tasks.
 
-Semantics (the app implements the same, see `events/tests/rrule_vectors.json`):
+Semantics (the app implements the same, see `contracts/rrule_vectors.json` at the repository root):
 - the rule is expanded by python-dateutil with DTSTART = the item's start converted to the
   author's time zone (microseconds dropped), so the local wall-clock time is kept across
   DST changes;

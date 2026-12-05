@@ -3,9 +3,9 @@ name: Client
 on:
   push:
     branches: [master]
-    paths: [client/**, .github/workflows/client.yml]
+    paths: [client/**, contracts/**, .github/workflows/client.yml]
   pull_request:
-    paths: [client/**, .github/workflows/client.yml]
+    paths: [client/**, contracts/**, .github/workflows/client.yml]
 
 defaults:
   run:

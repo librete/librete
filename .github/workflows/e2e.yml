@@ -3,9 +3,9 @@ name: E2E
 on:
   push:
     branches: [master]
-    paths: [server/**, client/**, .github/workflows/e2e.yml]
+    paths: [server/**, contracts/**, client/**, .github/workflows/e2e.yml]
   pull_request:
-    paths: [server/**, client/**, .github/workflows/e2e.yml]
+    paths: [server/**, contracts/**, client/**, .github/workflows/e2e.yml]
 
 jobs:
   e2e:

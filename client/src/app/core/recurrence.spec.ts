@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fromFloating, isValidRule, nextStart, occurrences, toFloating } from './recurrence';
-import vectors from './rrule-vectors.json';
+import vectors from '../../../../contracts/rrule_vectors.json';
 
 interface Vector {
   name: string;

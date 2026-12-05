@@ -8,7 +8,7 @@ from librete.contrib.events.models import Event
 from librete.contrib.sync.models import Change
 from librete.tests.factories import CategoryFactory, EventFactory, UserFactory
 
-VECTORS = json.loads((Path(__file__).parent / "rrule_vectors.json").read_text())
+VECTORS = json.loads((Path(__file__).parents[5] / "contracts" / "rrule_vectors.json").read_text())
 START = datetime(2030, 5, 1, 9, 0, tzinfo=UTC)
 
 

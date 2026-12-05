@@ -2,7 +2,7 @@ import { RRule } from 'rrule';
 
 /**
  * Expansion of repeating events and tasks on the device, matching the API
- * (API_CONTRACT.md M2, `rrule_vectors.json`):
+ * (root AGENTS.md, `contracts/rrule_vectors.json`):
  * - DTSTART is the item's start in the author's time zone; occurrences keep that local
  *   wall-clock time across DST changes;
  * - a local time that does not exist (spring forward) uses the offset from before the
