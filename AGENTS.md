@@ -23,7 +23,7 @@ uv run python manage.py makemigrations    # with DEBUG=1
 uv run python manage.py makemessages -l bg --ignore=.venv --ignore=staticfiles --ignore=deploy
 uv run python manage.py compilemessages -l bg --ignore=.venv   # commit the .mo file too
 uv run python manage.py generate_vapid_keys         # Web Push key pair (with DEBUG=1)
-uv run python manage.py send_reminders [--loop]     # send due reminders + series top-up
+uv run python manage.py send_reminders [--loop] [--heartbeat FILE]  # due reminders + top-up
 docker compose up --build                 # API + reminder worker + Postgres on :8000
 ```
 `uv` may live in `~/.local/bin`. Run the suite against Postgres with
@@ -36,13 +36,15 @@ librete/
   settings.py          all config from env vars (django-environ); .env.example lists them
   settings_test.py     test overrides (MD5 hasher, locmem email)
   urls.py              router + /api/users/me/, /api/stats/, /api/sync/, /api/search/,
-                       /api/actions/<token>/, /api/push/vapid-key/, /api/health/,
-                       /api/schema/, /api/docs/, /_allauth/ (allauth headless), /admin/
+                       /api/users/me/ics/, /api/actions/<token>/, /api/push/vapid-key/,
+                       /api/health/, /api/schema/, /api/docs/, /ics/<token>.ics,
+                       /_allauth/ (allauth headless), admin at ADMIN_URL (default /admin/)
   templates/account/email/   branded allauth email templates
   utils/               TimestampModel, OwnedModel (author FK, client_id, version,
                        lock_owner), OwnedModelViewSet (idempotent create, If-Match/409,
                        ETag), OwnedModelSerializer, OwnedPrimaryKeyRelatedField,
-                       DateRangeValidationMixin, SessionTokenAuthentication,
+                       DateRangeValidationMixin, SessionTokenAuthentication (+ its
+                       drf-spectacular extension),
                        StandardPagination, recurrence.py (RRULE validation/expansion,
                        shared by events and tasks)
   contrib/
@@ -66,6 +68,9 @@ librete/
                        it, resources.py (type → model/serializer/queryset), SyncView
     search/            SearchView (/api/search/); migration 0001 = pg_trgm + GIN trigram
                        indexes (PostgreSQL only, no-op elsewhere)
+    ics/               calendar feed: feed.py (build_feed, iCalendar via `icalendar`),
+                       views.py (FeedSettingsView, FeedView); no models or app config
+                       (the token lives on User)
   tests/               factories, cross-cutting tests (ownership, pagination, i18n, misc)
 conftest.py            fixtures: api_client, user, other_user, auth_client, client_for
 locale/bg/             Bulgarian catalogue
@@ -100,7 +105,11 @@ deploy/                production compose (Postgres, API, reminder worker, Caddy
   and used action tokens older than 8 days), then sends due rows to all of the author's
   subscriptions. It skips rows more than 1 h late or whose event/occurrence started (task
   was due) more than 1 h ago (snoozes: only lateness counts) and marks them sent, deletes
-  subscriptions answering 404/410, and does nothing without `VAPID_*` keys.
+  subscriptions answering 404/410, and does nothing without `VAPID_*` keys. Due rows are
+  claimed (`sent_at` set, `SELECT … FOR UPDATE SKIP LOCKED`) in a short transaction and
+  pushed after it commits — never make network calls while holding row locks. Delivery is
+  at-most-once (no retry for failed pushes). With `--heartbeat FILE` it touches the file
+  after every successful run; the compose health check fails when it is > 5 min old.
 - Payload (Angular service worker format), localized with the user's `language` and
   `time_zone`: `{"notification": {title, body, icon, badge, tag, actions, data}}`.
   - Events: title = name, body "Starts at 18:00" / "Starts on 05/02/2030 at 18:00"
@@ -145,6 +154,8 @@ deploy/                production compose (Postgres, API, reminder worker, Caddy
   `category`/`search` apply to series; `start_date__gte`/`end_date__lte` to occurrences;
   `ordering` is ignored (sorted by `start_date`, then id), paginated as usual. Everywhere
   else events have `occurrence_start: null, is_occurrence: false`.
+- `GET /api/events/?repeating=1` (or `true`): only stored series (`recurrence` set) and
+  overrides (`recurrence_parent` set); the app keeps these and expands them itself.
 - Completing a repeating task (status → finished via PUT/PATCH, the done action, admin or
   code; `Task.save` detects the transition) creates the next instance in the same
   transaction: copy of name, category, parent, description, priority, repeat (COUNT − 1),
@@ -153,6 +164,20 @@ deploy/                production compose (Postgres, API, reminder worker, Caddy
   as lower-case hyphenated UUID, or "id:<pk>") + ":" + next due "YYYY-MM-DDTHH:MM:SSZ")`.
   Nothing if that `client_id` exists for the author or the rule ended. Un-finishing
   doesn't delete it.
+
+## Calendar feed (ICS)
+- `/api/users/me/ics/`: GET `{"url": str | null, "include_tasks": bool}`; POST creates or
+  rotates the secret `User.ics_token` (old URL dies at once); PATCH changes `include_tasks`
+  only; DELETE revokes (204).
+- `GET /ics/<token>.ics` (no login; 404 for unknown/revoked tokens or inactive users):
+  `text/calendar` from `build_feed`. Times in the author's `time_zone` (TZID + VTIMEZONE,
+  `Z` for UTC users); series with their RRULE as stored, EXDATEs, overrides as VEVENTs with
+  RECURRENCE-ID; a VALARM per reminder; 00:00–23:59 local events as all-day; with
+  `include_tasks`, dated tasks as VEVENTs. UID = `Event.ics_uid` or
+  `librete-event-<id>@<PUBLIC_DOMAIN>` (`librete-task-<id>@…`) — keep `PUBLIC_DOMAIN`
+  stable. Cached 5 min per user (ETag = body hash, `If-None-Match` → 304); throttled per
+  token (`THROTTLE_ICS_FEED`). `Event.ics_uid` and `THROTTLE_ICS_IMPORT` prepare the
+  upcoming ICS import / data export (`PUBLIC_URL`).
 
 ## Search
 `GET /api/search/?q=&types=&category=&limit=` → `{"query", "results": [{"type", "id",
@@ -221,7 +246,10 @@ Applies to categories, events, notes and tasks (everything on `OwnedModel`). New
   Responses and emails follow `Accept-Language`.
 - Tests: pytest functions with fixtures from `conftest.py` and factories from
   `librete/tests/factories.py`; assert behaviour (status codes, JSON) and isolation between
-  users. Keep the suite fast (~1 s).
+  users. Keep the suite fast (a few seconds). Tests with `transaction=True` must also set
+  `serialized_rollback=True`, or later tests lose the seed data / content types.
+  `tests/test_misc.py` runs `spectacular --validate --fail-on-warn`: annotate new views
+  so the OpenAPI schema stays warning-free (the app generates its client from it).
 - Settings changes need an env var with a safe default, an entry in `.env.example` and,
   if production-relevant, in `deploy/compose.yaml`.
 - No live data existed when the API was rebuilt (2026-11); from now on add migrations
@@ -231,4 +259,10 @@ Applies to categories, events, notes and tasks (everything on `OwnedModel`). New
 - `django-environ` URLs: absolute paths need four slashes (`sqlite:////abs/db.sqlite3`,
   `filemail:////abs/dir`); three slashes are relative.
 - WhiteNoise warns if `staticfiles/` is missing; it is kept with a `.gitkeep`.
-- DRF throttling and allauth rate limits use the cache; tests clear it (autouse fixture).
+- DRF throttling, allauth rate limits, django-parler and the ICS feed use the cache
+  (`CACHE_URL`; locmem by default, i.e. per process). Docker uses
+  `dbcache://django_cache`, created by the entrypoint *before* `migrate` (the category
+  seed migration already writes to the cache). Tests clear it (autouse fixture).
+- `docker compose` may be missing locally; run Postgres for tests with `docker run --rm -d
+  -e POSTGRES_DB=librete -e POSTGRES_USER=librete -e POSTGRES_PASSWORD=librete -p
+  5432:5432 postgres:17`.
