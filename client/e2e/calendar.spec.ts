@@ -171,6 +171,7 @@ test('category colours show in lists and in the calendar', async ({ page }) => {
 
   await navigate(page, 'Calendar');
   await showView(page, 'Agenda');
-  const entry = page.locator('full-calendar .entry-event', { hasText: 'Review' });
+  // Near midnight the event spans two days and the agenda shows it twice.
+  const entry = page.locator('full-calendar .entry-event', { hasText: 'Review' }).first();
   await expect(entry).toHaveCSS('--fc-event-color', '#d32f2f');
 });
