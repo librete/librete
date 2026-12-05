@@ -35,6 +35,8 @@ PUBLIC_URL = env("PUBLIC_URL", default=FRONTEND_URL).rstrip("/")
 # Domain part of the UIDs in calendar feeds (`librete-event-<id>@<domain>`). Calendar apps
 # identify events by UID, so don't change it once feeds are in use.
 PUBLIC_DOMAIN = env("PUBLIC_DOMAIN", default=urlsplit(PUBLIC_URL).hostname or "localhost")
+# Path of the Django admin; a less guessable one keeps it out of automated login attempts.
+ADMIN_URL = env("ADMIN_URL", default="admin/").strip("/") + "/"
 
 
 # Application definition

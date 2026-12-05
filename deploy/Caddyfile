@@ -10,7 +10,7 @@
 		-Server
 	}
 
-	@backend path /api/* /_allauth/* /admin/* /static/* /ics/*
+	@backend path /api/* /_allauth/* /{$ADMIN_URL:admin/}* /static/* /ics/*
 	handle @backend {
 		reverse_proxy api:8000
 	}

@@ -110,3 +110,27 @@ def test_openapi_schema_types_ids_and_filters(api_client):
     assert parameters["id"] == "integer"
     listing = schema["paths"]["/api/tasks/"]["get"]["parameters"]
     assert {"category", "status", "end_date__gte"} <= {p["name"] for p in listing}
+
+
+@pytest.fixture
+def reload_urls():
+    import importlib
+
+    from django.urls import clear_url_caches
+
+    import librete.urls
+
+    def reload():
+        clear_url_caches()
+        importlib.reload(librete.urls)
+
+    yield reload
+    reload()
+
+
+@pytest.mark.django_db
+def test_admin_url_is_configurable(client, settings, reload_urls):
+    settings.ADMIN_URL = "manage-x7/"
+    reload_urls()
+    assert client.get("/manage-x7/login/").status_code == 200
+    assert client.get("/admin/login/").status_code == 404
