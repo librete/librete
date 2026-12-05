@@ -1,6 +1,6 @@
 #!/bin/sh
 # Dumps the database to deploy/backups/librete-<timestamp>.sql.gz and keeps 14 days.
-# Run from cron, e.g.: 30 3 * * * /opt/librete/librete-api/deploy/backup.sh
+# Run from cron, e.g.: 30 3 * * * /opt/librete/librete/server/deploy/backup.sh
 set -eu
 cd "$(dirname "$0")"
 mkdir -p backups

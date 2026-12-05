@@ -1,4 +1,4 @@
-# librete-api
+# Librete server
 
 REST API for **Librete**, a personal organizer for events, notes and tasks grouped into
 categories. Built with Django 5.2 LTS, Django REST framework and django-allauth (headless).

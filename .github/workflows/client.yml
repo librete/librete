@@ -1,9 +1,15 @@
-name: CI
+name: Client
 
 on:
   push:
     branches: [master]
+    paths: [client/**, .github/workflows/client.yml]
   pull_request:
+    paths: [client/**, .github/workflows/client.yml]
+
+defaults:
+  run:
+    working-directory: client
 
 jobs:
   check:
@@ -12,8 +18,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: client/.nvmrc
           cache: npm
+          cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
@@ -23,27 +30,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: pwa
-          path: www
-
-  e2e:
-    runs-on: ubuntu-latest
-    env:
-      E2E_API_DIR: librete-api
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: librete/librete-api
-          ref: ${{ vars.API_REF || 'master' }}
-          path: librete-api
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: astral-sh/setup-uv@v6
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+          path: client/www
 
   android:
     runs-on: ubuntu-latest
@@ -52,8 +39,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: client/.nvmrc
           cache: npm
+          cache-dependency-path: client/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -62,8 +50,8 @@ jobs:
       - run: npm run build
       - run: npx cap sync android
       - run: ./gradlew assembleDebug
-        working-directory: android
+        working-directory: client/android
       - uses: actions/upload-artifact@v4
         with:
           name: librete-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: client/android/app/build/outputs/apk/debug/*.apk

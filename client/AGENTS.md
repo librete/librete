@@ -1,8 +1,8 @@
-# AGENTS.md — librete-mobile
+# AGENTS.md — client
 
 Librete's client: an **Android app** (Capacitor) and an installable **PWA** from one
-Angular + Ionic code base. Backend: [librete-api](https://github.com/librete/librete-api)
-(expected as a sibling checkout `../librete-api` for e2e tests).
+Angular + Ionic code base. Backend: `../server`
+(the e2e tests start it; see the root AGENTS.md for the shared contracts).
 
 ## Stack
 - Node **24** (`.nvmrc`; Angular 22 needs ≥ 22.22.3). With nvm:
@@ -19,7 +19,7 @@ Angular + Ionic code base. Backend: [librete-api](https://github.com/librete/lib
 ```bash
 npm start                 # ng serve on :4200, API expected on :8000
 npm run test:ci           # unit tests (single run); npm test = watch
-npm run e2e               # full stack: starts ../librete-api (fresh SQLite) + ng serve
+npm run e2e               # full stack: starts ../server (fresh SQLite) + ng serve
 E2E_BASE_URL=https://librete.eu npm run e2e   # @smoke tests against a deployment
 npm run lint && npm run format:check && npm run check:i18n
 npm run build             # production PWA → www/
@@ -176,7 +176,7 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 
 ## Gotchas
 - `E2E_API_DIR` points the e2e tests at another API checkout (e.g. a `git worktree` at a
-  given commit) when `../librete-api` is being edited.
+  given commit) when `../server` is being edited.
 - Code that runs on page open must tolerate failed loads while offline (fall back to cached
   data) — e.g. forms load categories with `.catch(ui.loadError)` before applying
   `?category=`.

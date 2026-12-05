@@ -2,11 +2,11 @@ import { defineConfig, devices } from '@playwright/test';
 import { resolve } from 'node:path';
 
 /**
- * Full-stack end-to-end tests: starts the Django API from a sibling `librete-api` checkout
- * (override with E2E_API_DIR) with a fresh SQLite database, and the app with `ng serve`.
+ * Full-stack end-to-end tests: starts the Django API from `../server` (override with
+ * E2E_API_DIR) with a fresh SQLite database, and the app with `ng serve`.
  * Emails are written to files so the tests can read verification codes.
  */
-const apiDir = resolve(process.env['E2E_API_DIR'] ?? '../librete-api');
+const apiDir = resolve(process.env['E2E_API_DIR'] ?? '../server');
 export const mailDir = resolve('e2e/.mail');
 const database = resolve('e2e/.e2e.sqlite3');
 /** Set to test an existing deployment: only the @smoke tests run and no servers start. */

@@ -21,8 +21,8 @@ get a certificate.
 ## 2. Configure
 
 ```bash
-git clone https://github.com/librete/librete-api.git
-cd librete-api/deploy
+git clone https://github.com/librete/librete.git
+cd librete/server/deploy
 cp .env.example .env    # set DOMAIN, SECRET_KEY, POSTGRES_PASSWORD, EMAIL_URL
 ```
 
@@ -40,11 +40,11 @@ enable reminders again). Without keys the API and app work, but the PWA gets no 
 
 ## 3. Build the PWA into `deploy/web`
 
-From the `librete-mobile` repository:
+From `client/` (Node.js, see `client/.nvmrc`):
 
 ```bash
 npm ci && npm run build
-rsync -a --delete www/ ../librete-api/deploy/web/
+rsync -a --delete www/ ../server/deploy/web/
 ```
 
 ## 4. Start
@@ -59,7 +59,7 @@ Migrations run automatically when the API container starts (it also creates the
 gunicorn workers share them; set `CACHE_URL` to use Redis instead). Check the reminder worker with
 `docker compose logs -f worker`.
 
-Check the deployment from your workstation (in `librete-mobile`):
+Check the deployment from your workstation (in `client/`):
 
 ```bash
 E2E_BASE_URL=https://librete.eu npm run e2e
@@ -68,7 +68,7 @@ E2E_BASE_URL=https://librete.eu npm run e2e
 ## Updating
 
 ```bash
-git pull && docker compose up -d --build
+git pull && docker compose up -d --build   # rebuild the PWA first if client/ changed
 ```
 
 ## Backups

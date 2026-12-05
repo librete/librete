@@ -1,9 +1,9 @@
-# librete-mobile
+# Librete client
 
 **Librete** is a personal organizer for events, notes and tasks grouped into categories.
-This repository holds the app: an **Android app** (Capacitor) and an installable
+This directory holds the app: an **Android app** (Capacitor) and an installable
 **PWA**, built from one Angular + Ionic code base. It talks to
-[librete-api](https://github.com/librete/librete-api).
+the API in [`../server`](../server).
 
 Stack: Angular 22 (standalone components, signals), Ionic 9, Capacitor 8, ngx-translate
 (English and Bulgarian), Chart.js, Vitest, Playwright.
@@ -11,7 +11,7 @@ Stack: Angular 22 (standalone components, signals), Ionic 9, Capacitor 8, ngx-tr
 ## Development
 
 Requires Node.js 22.22+ (see `.nvmrc`; `nvm use`) and a running API on
-http://localhost:8000 (see the librete-api README).
+http://localhost:8000 (see the server README).
 
 ```bash
 npm install
@@ -32,7 +32,7 @@ npm run format:check
 npm run check:i18n   # en.json and bg.json have the same keys, and all used keys exist
 ```
 
-The end-to-end tests start the API from a sibling `../librete-api` checkout (override with
+The end-to-end tests start the API from `../server` (override with
 `E2E_API_DIR`) with a fresh SQLite database, start `ng serve`, and run each test in a
 desktop and a phone layout. They need `uv` and a Playwright Chromium
 (`npx playwright install chromium`).
@@ -40,7 +40,7 @@ desktop and a phone layout. They need `uv` and a Playwright Chromium
 ## Building
 
 ```bash
-npm run build        # PWA in www/ — deploy with librete-api/deploy (see its README)
+npm run build        # PWA in www/ — deploy with ../server/deploy (see its README)
 ```
 
 ### Android
