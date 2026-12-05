@@ -92,6 +92,8 @@ class OwnedModelViewSet(viewsets.ModelViewSet):
     schema = OwnedModelSchema()
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # OpenAPI schema generation
+            return self.model.objects.none()
         return self.model.objects.filter(author=self.request.user)
 
     def perform_create(self, serializer):

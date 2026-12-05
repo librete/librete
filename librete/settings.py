@@ -204,12 +204,6 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
-    "APPEND_COMPONENTS": {
-        "securitySchemes": {
-            "SessionToken": {"type": "apiKey", "in": "header", "name": "X-Session-Token"},
-        },
-    },
-    "SECURITY": [{"SessionToken": []}],
     "ENUM_NAME_OVERRIDES": {
         "SyncTypeEnum": "librete.contrib.sync.models.Change.Type",
         "SyncOpEnum": "librete.contrib.sync.models.Change.Op",

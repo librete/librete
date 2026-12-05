@@ -40,6 +40,8 @@ class PushSubscriptionViewSet(
     serializer_class = PushSubscriptionSerializer
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # OpenAPI schema generation
+            return PushSubscription.objects.none()
         return PushSubscription.objects.filter(user=self.request.user)
 
     @extend_schema(

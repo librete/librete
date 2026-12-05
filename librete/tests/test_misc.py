@@ -88,3 +88,25 @@ def test_database_cache_is_shared_between_processes(settings):
     one, other = caches.create_connection("default"), caches.create_connection("default")
     one.set("throttle_anon_127.0.0.1", [1, 2, 3])
     assert other.get("throttle_anon_127.0.0.1") == [1, 2, 3]
+
+
+def test_openapi_schema_is_valid_and_complete(tmp_path):
+    # The app's API client is generated from this schema: warnings mean missing types.
+    from django.core.management import call_command
+
+    target = tmp_path / "schema.yaml"
+    call_command("spectacular", "--validate", "--fail-on-warn", "--file", str(target))
+    schema = target.read_text()
+    assert "X-Session-Token" in schema
+
+
+@pytest.mark.django_db
+def test_openapi_schema_types_ids_and_filters(api_client):
+    schema = api_client.get("/api/schema/?format=json").json()
+    parameters = {
+        parameter["name"]: parameter["schema"]["type"]
+        for parameter in schema["paths"]["/api/tasks/{id}/"]["get"]["parameters"]
+    }
+    assert parameters["id"] == "integer"
+    listing = schema["paths"]["/api/tasks/"]["get"]["parameters"]
+    assert {"category", "status", "end_date__gte"} <= {p["name"] for p in listing}
