@@ -1,0 +1,154 @@
+# AGENTS.md — Librete
+
+Librete is a personal organizer: categories, events, notes and tasks, with reminders,
+repeating items, offline sync, search and a calendar feed. This monorepo holds both parts:
+
+```
+server/      Django project: REST API, data model + migrations, reminder worker, admin,
+             calendar feed, Docker image and production deployment (server/deploy/)
+client/      Angular + Ionic app: Android (Capacitor) and installable PWA, from one code base
+contracts/   test data both sides must agree on (rrule_vectors.json)
+.github/     CI (server.yml, client.yml, e2e.yml, path-filtered) and dependabot
+```
+
+Each part has its own `AGENTS.md` with its stack, commands, layout and conventions — read
+the one for the part you change. This file holds what spans both.
+
+## Commands
+```bash
+cd server && uv sync && uv run pytest && uv run ruff check . && uv run ruff format --check .
+cd client && npm ci && npm run lint && npm run format:check && npm run check:i18n && npm run test:ci
+cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng serve
+```
+`uv` may live in `~/.local/bin`; Node comes from nvm (`client/.nvmrc`).
+
+## Working across both parts
+- A change to an API the client uses lands in the same commit (or at least the same branch)
+  as the client change and its e2e coverage.
+- The contracts below are implemented on both sides (the server in Python, the client in
+  TypeScript, for offline use): change both together and update this file.
+- Run the suites of every part you touched; run e2e when the contract or a flow changes.
+- Git: linear history (rebase, no merge commits). The one merge commit joining the
+  former librete-api and librete-mobile histories is the exception.
+
+## Contracts between server and client
+
+### Reminders
+- `Event.reminders` / `Task.reminders`: minutes before the event start / task due date
+  (`end_date`, else `start_date`), each 0..40320, at most 5, deduplicated, stored/returned
+  sorted descending (`"reminders": [60, 15]`). Omitted on create → the author's
+  `default_reminders` (events, default `[15]`) / `default_task_reminders` (tasks, default
+  `[]`); `[]` = none. Tasks without a date, or finished, get no scheduled reminders.
+- `/api/users/me/`: `default_reminders`, `default_task_reminders` and `time_zone` (IANA
+  name, default `"UTC"`; formats push text and is the zone recurrences expand in).
+- `ScheduledReminder(event | task (exactly one), occurrence_start, minutes_before,
+  remind_at, sent_at, one_off)` rows are derived on every save (rescheduled rows get
+  `sent_at = null`); never edit them directly. A **series** gets rows for occurrences
+  starting in [now − 1 h, now + 60 days] (`occurrence_start` set; exdates and overridden
+  occurrences skipped); saving the series, saving/deleting one of its overrides and
+  changing the user's time zone refresh them, and the worker tops the window up every
+  12 h. `one_off` rows are snoozes from notification actions; the sync never touches them.
+- Web Push for the PWA (the Android app schedules local notifications instead):
+  `GET /api/push/vapid-key/` → `{"public_key": str | null}`;
+  `POST /api/push/subscriptions/` with the browser `PushSubscription` JSON → 201/200
+  `{"id", "endpoint", "created_at"}` (an endpoint registered by another user moves to the
+  caller; HTTPS only); `DELETE /api/push/subscriptions/<id>/` → 204 (own only).
+  `PushSubscription` has a `user` FK (not `OwnedModel`); its viewset filters by
+  `request.user` itself.
+- `send_reminders` (the `worker` service runs it with `--loop`, every 60 s) first runs the
+  series top-up when the last one (a `WorkerRun` row) is ≥ 12 h old (it also deletes snoozes
+  and used action tokens older than 8 days), then sends due rows to all of the author's
+  subscriptions. It skips rows more than 1 h late or whose event/occurrence started (task
+  was due) more than 1 h ago (snoozes: only lateness counts) and marks them sent, deletes
+  subscriptions answering 404/410, and does nothing without `VAPID_*` keys. Due rows are
+  claimed (`sent_at` set, `SELECT … FOR UPDATE SKIP LOCKED`) in a short transaction and
+  pushed after it commits — never make network calls while holding row locks. Delivery is
+  at-most-once (no retry for failed pushes). With `--heartbeat FILE` it touches the file
+  after every successful run; the compose health check fails when it is > 5 min old.
+- Payload (Angular service worker format), localized with the user's `language` and
+  `time_zone`: `{"notification": {title, body, icon, badge, tag, actions, data}}`.
+  - Events: title = name, body "Starts at 18:00" / "Starts on 05/02/2030 at 18:00"
+    (+ " · location"), `tag: "event-<id>-<occurrence start (event start for plain events)
+    epoch s>-<minutes>"`, `actions: [{action: "snooze", title: "Snooze 10 min"}]`,
+    `data: {eventId, occurrenceStart: ISO | null, onActionClick: {default:
+    {operation: "navigateLastFocusedOrOpen", url: "/events/<id>" (+ "?occurrence=<ISO>")},
+    snooze: {operation: "sendRequest", url: "/api/actions/<token>/"}}}`.
+  - Tasks: title = name, body "Due at 18:00" / "Due on 05/02/2030 at 18:00" (+ " · category"),
+    `tag: "task-<id>-<minutes>"`, actions done ("Mark done") + snooze ("Snooze 1 h"),
+    `data: {taskId, onActionClick: {default → "/tasks/<id>", done, snooze → sendRequest}}`.
+  Tests mock `pywebpush.webpush` and pass `now`.
+- `GET /api/actions/<token>/` (no login; `authentication_classes = []`): token =
+  `django.core.signing.dumps({"op": "done"|"snooze", "type": "event"|"task", "id",
+  "occurrence": ISO|null, "minutes", "user", "jti"}, salt="librete.actions")`, valid 7 days,
+  single use (`UsedActionToken(jti)`). `done` (tasks only) finishes the task through
+  `save()` (version, change log, next repeat instance); `snooze` adds a one-off reminder at
+  now + `minutes` (events 10, tasks 60; `minutes_before = 0`). 204; malformed/tampered →
+  400; expired, reused, or item gone → 410; nothing changes on errors.
+
+### Recurrence
+- `Event.recurrence` / `Task.repeat`: RRULE body without `RRULE:` (≤ 500 chars), stored
+  upper-cased; FREQ DAILY/WEEKLY/MONTHLY/YEARLY; parts INTERVAL, COUNT, UNTIL
+  (`YYYYMMDDTHHMMSSZ` only), WKST, BYDAY, BYMONTHDAY, BYMONTH, BYYEARDAY, BYWEEKNO, BYSETPOS
+  (no BYHOUR/BYMINUTE/BYSECOND); not COUNT and UNTIL together; a rule without an end must
+  produce an occurrence within 10 years. `null`/`""` = doesn't repeat.
+- Expansion (`utils/recurrence.py`): dateutil with DTSTART = the start (task: due date)
+  converted to the author's `time_zone`, microseconds dropped; wall-clock time kept across
+  DST; a nonexistent local time uses the offset before the change, an ambiguous one is the
+  first; DTSTART is only an occurrence if it matches the rule. Occurrences last
+  `end_date - start_date`. The vectors in `contracts/rrule_vectors.json` (read by both test
+  suites) pin this down; their `expected_starts` are the occurrences overlapping
+  [range_start, range_end] (start ≤ range_end and end ≥ range_start).
+- `Event.exdates`: original starts skipped, stored as sorted unique
+  `YYYY-MM-DDTHH:MM:SSZ`. Overrides: `recurrence_parent` (own series only, CASCADE) +
+  `original_start` (both or neither; DB check constraint), never with `recurrence`.
+- `GET /api/events/?expand=1&end_date__gte=<start>&start_date__lte=<end>` (both required,
+  ≤ 400 days, else 400): stored non-recurring events and overrides filtered as usual
+  (overrides with `occurrence_start = original_start`), plus every overlapping occurrence of
+  each series as the series' data with the occurrence's dates, `id` = series id,
+  `occurrence_start` and `is_occurrence: true`; overridden/exdate occurrences left out.
+  `category`/`search` apply to series; `start_date__gte`/`end_date__lte` to occurrences;
+  `ordering` is ignored (sorted by `start_date`, then id), paginated as usual. Everywhere
+  else events have `occurrence_start: null, is_occurrence: false`.
+- `GET /api/events/?repeating=1` (or `true`): only stored series (`recurrence` set) and
+  overrides (`recurrence_parent` set); the app keeps these and expands them itself.
+- Completing a repeating task (status → finished via PUT/PATCH, the done action, admin or
+  code; `Task.save` detects the transition) creates the next instance in the same
+  transaction: copy of name, category, parent, description, priority, repeat (COUNT − 1),
+  reminders; `status=active`; dates shifted by (next occurrence strictly after the due
+  date − due date); `client_id = uuid5(NAMESPACE_URL, "librete:task-repeat:" + (client_id
+  as lower-case hyphenated UUID, or "id:<pk>") + ":" + next due "YYYY-MM-DDTHH:MM:SSZ")`.
+  Nothing if that `client_id` exists for the author or the rule ended. Un-finishing
+  doesn't delete it.
+
+### Offline sync
+Applies to categories, events, notes and tasks (everything on `OwnedModel`). New fields
+(`Category.color` — `#rrggbb` or null, input any case; event recurrence fields; task
+`reminders`/`repeat`) are ordinary fields in GET/list/sync payloads.
+- **`client_id`** (UUID or null): sent by the app on create, writable on create only
+  (ignored on PUT/PATCH). Unique per (author, resource) when set. A POST with a
+  `client_id` the author already used for that resource → **200** with the existing item
+  (payload ignored, no validation); otherwise **201**. A concurrent duplicate that hits the
+  unique constraint is answered the same way. Other users' `client_id`s are irrelevant.
+- **`version`** (read-only int): 1 on create, +1 on every save (API, admin, code —
+  `OwnedModel.save`). Single-item responses (GET/POST/PUT/PATCH) carry `ETag: "<version>"`.
+- **`If-Match`** on PUT, PATCH, DELETE: `3`, `"3"` or `W/"3"` (`*` = no check). Different from
+  the current version → **409** `{"detail": "This item was changed elsewhere."
+  (translated), "current": <item as GET returns it>}` and nothing changes. Absent → last
+  write wins. Unparseable → **400** `{"detail": ...}`. CORS allows `If-Match` and exposes
+  `ETag`.
+- **`GET /api/sync/`**: without `since` → `{"cursor": <latest change id of the user or 0>,
+  "has_more": false, "changes": []}` (the app calls it before its initial full load).
+  With `since=<int ≥ 0>` (+ `limit`, default 500, capped at 1000; + `types=events,notes`):
+  `{"cursor": <seq of the last returned change, or since>, "has_more": bool, "changes":
+  [{"seq", "type", "id", "op": "upsert" | "delete", "data": <item exactly as
+  GET /api/<type>/<id>/ returns it, incl. category counts> | null}]}`, ordered by `seq`.
+  Each object appears at most once (its latest change); an upsert whose object vanished is
+  reported as a delete. Negative/invalid `since`, `limit < 1` or unknown types → 400.
+- `Change(user, type, object_id, op, created_at)`, `id` = seq: exactly one row per (user,
+  type, object_id); every change deletes the old row and inserts a new one in the same
+  transaction (post_save / post_delete signals in `contrib/sync/signals.py`; cascaded
+  deletes get their own rows; deleting the user just drops the log). Migration
+  `sync/0002_backfill` gave pre-existing items an upsert row.
+- Every write to an owned model takes `lock_owner(author)` (the user row, `SELECT … FOR
+  UPDATE`) first, so a user's writes are serialized: `If-Match` checks can't race and change
+  ids are committed in order (a cursor never skips a change committed late).

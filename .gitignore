@@ -1,0 +1,5 @@
+# Part-specific entries live in server/.gitignore and client/.gitignore.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
