@@ -209,35 +209,51 @@ def _lock(queryset):
     return queryset.select_for_update(**kwargs)
 
 
-def _send_batch(due, now, result):
+def _claim(due, now):
+    """Mark up to BATCH_SIZE due reminders sent and return their ids.
+
+    Claiming in a short transaction of its own keeps row locks away from the (slow) push
+    requests, which would otherwise block saves of the same events and tasks. A crash
+    between claiming and sending loses those reminders rather than repeating them.
+    """
     with transaction.atomic():
         locked = _lock(due.order_by("remind_at", "pk")).values_list("pk", flat=True)
         ids = list(locked[:BATCH_SIZE])
-        if not ids:
-            return False
-        reminders = ScheduledReminder.objects.filter(pk__in=ids).select_related(
-            "event__author", "task__author", "task__category"
-        )
-        subscriptions = {}
-        used = set()
-        for reminder in reminders:
-            author_id = (reminder.event or reminder.task).author_id
-            if author_id not in subscriptions:
-                subscriptions[author_id] = list(PushSubscription.objects.filter(user_id=author_id))
-            payload = build_payload(reminder, now)
-            for subscription in list(subscriptions[author_id]):
-                outcome = push(subscription, payload)
-                if outcome == "ok":
-                    result.delivered += 1
-                    used.add(subscription.pk)
-                elif outcome == "gone":
-                    subscription.delete()
-                    subscriptions[author_id].remove(subscription)
-                    result.removed += 1
-                else:
-                    result.failed += 1
-        PushSubscription.objects.filter(pk__in=used).update(last_used_at=now)
-        result.reminders += ScheduledReminder.objects.filter(pk__in=ids).update(sent_at=now)
+        if ids:
+            ScheduledReminder.objects.filter(pk__in=ids).update(sent_at=now)
+    return ids
+
+
+def _send_batch(due, now, result):
+    ids = _claim(due, now)
+    if not ids:
+        return False
+    result.reminders += len(ids)
+    # Reminders whose event or task was deleted since claiming are gone by now.
+    reminders = (
+        ScheduledReminder.objects.filter(pk__in=ids)
+        .select_related("event__author", "task__author", "task__category")
+        .order_by("remind_at", "pk")
+    )
+    subscriptions = {}
+    used = set()
+    for reminder in reminders:
+        author_id = (reminder.event or reminder.task).author_id
+        if author_id not in subscriptions:
+            subscriptions[author_id] = list(PushSubscription.objects.filter(user_id=author_id))
+        payload = build_payload(reminder, now)
+        for subscription in list(subscriptions[author_id]):
+            outcome = push(subscription, payload)
+            if outcome == "ok":
+                result.delivered += 1
+                used.add(subscription.pk)
+            elif outcome == "gone":
+                subscription.delete()
+                subscriptions[author_id].remove(subscription)
+                result.removed += 1
+            else:
+                result.failed += 1
+    PushSubscription.objects.filter(pk__in=used).update(last_used_at=now)
     return True
 
 

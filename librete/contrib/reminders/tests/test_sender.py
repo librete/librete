@@ -335,3 +335,40 @@ def test_loop_survives_errors(no_top_up):
     ):
         run_forever(interval=0, stop=stop)
     assert len(calls) == 2
+
+
+@pytest.mark.django_db(transaction=True, serialized_rollback=True)
+def test_pushes_are_sent_outside_a_transaction_after_claiming(webpush):
+    # Slow push requests must not hold row locks that block saves of the same items.
+    from django.db import connection
+
+    event = EventFactory(start_date=START, reminders=[15])
+    PushSubscriptionFactory(user=event.author)
+    seen = []
+
+    def fake_webpush(**kwargs):
+        seen.append((connection.in_atomic_block, sent_at(event, 15)))
+
+    webpush.side_effect = fake_webpush
+    result = sender.send_due_reminders(now=NOW)
+
+    assert seen == [(False, NOW)]
+    assert (result.reminders, result.delivered) == (1, 1)
+
+
+@pytest.mark.django_db
+def test_a_reminder_deleted_after_claiming_is_not_sent(webpush, monkeypatch):
+    event = EventFactory(start_date=START, reminders=[15])
+    PushSubscriptionFactory(user=event.author)
+    claim = sender._claim
+
+    def claim_then_delete(due, now):
+        ids = claim(due, now)
+        if ids:
+            event.delete()
+        return ids
+
+    monkeypatch.setattr(sender, "_claim", claim_then_delete)
+    sender.send_due_reminders(now=NOW)
+
+    webpush.assert_not_called()

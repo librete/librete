@@ -69,7 +69,7 @@ def test_no_missing_migrations():
     call_command("makemigrations", "--check", "--dry-run", stdout=out)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db(transaction=True, serialized_rollback=True)
 def test_database_cache_is_shared_between_processes(settings):
     # Production uses CACHE_URL=dbcache://django_cache so that every gunicorn worker sees
     # the same throttling and rate-limit counters; the entrypoint creates the table.
