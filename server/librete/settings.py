@@ -118,6 +118,13 @@ DATABASES = {
     "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
+    # SELECT ... FOR UPDATE (lock_owner) is a no-op on SQLite: two deferred transactions that
+    # both upgrade to writes fail at once with "database is locked" under the threaded dev
+    # server. IMMEDIATE takes the write lock up front, so the busy timeout applies.
+    DATABASES["default"].setdefault("OPTIONS", {}).update(
+        {"transaction_mode": "IMMEDIATE", "timeout": 20}
+    )
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

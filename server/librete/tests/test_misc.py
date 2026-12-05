@@ -1,4 +1,9 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
+from threading import Barrier, BrokenBarrierError
+
 import pytest
+from django.db import connections, transaction
 
 
 @pytest.mark.django_db
@@ -134,3 +139,45 @@ def test_admin_url_is_configurable(client, settings, reload_urls):
     reload_urls()
     assert client.get("/manage-x7/login/").status_code == 200
     assert client.get("/admin/login/").status_code == 404
+
+
+def test_concurrent_sqlite_writes_wait_instead_of_failing(settings, tmp_path, django_db_blocker):
+    # The threaded dev server (and the e2e tests) hit this: two transactions that read first
+    # and then write must queue up on SQLite instead of failing with "database is locked".
+    default = settings.DATABASES["default"]
+    if default["ENGINE"] != "django.db.backends.sqlite3":
+        pytest.skip("SQLite only")
+    database = {**default, "NAME": str(tmp_path / "db.sqlite3")}
+    aliases = ("first", "second")
+    for alias in aliases:
+        connections.settings[alias] = database
+    both_read = Barrier(2, timeout=0.3)
+
+    def increment(alias):
+        try:
+            with transaction.atomic(using=alias), connections[alias].cursor() as cursor:
+                cursor.execute("SELECT value FROM counter")
+                # Without IMMEDIATE both transactions read here and the second write fails;
+                # with it, the second one is still waiting for the lock and the barrier
+                # times out.
+                with suppress(BrokenBarrierError):
+                    both_read.wait()
+                cursor.execute("UPDATE counter SET value = value + 1")
+        finally:
+            connections[alias].close()
+
+    try:
+        with django_db_blocker.unblock():
+            with connections["first"].cursor() as cursor:
+                cursor.execute("CREATE TABLE counter (value INTEGER)")
+                cursor.execute("INSERT INTO counter VALUES (0)")
+            connections["first"].close()
+            with ThreadPoolExecutor(2) as pool:
+                list(pool.map(increment, aliases))
+            with connections["first"].cursor() as cursor:
+                cursor.execute("SELECT value FROM counter")
+                assert cursor.fetchone() == (2,)
+            connections["first"].close()
+    finally:
+        for alias in aliases:
+            del connections.settings[alias]
