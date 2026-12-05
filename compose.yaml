@@ -44,12 +44,15 @@ services:
   # Sends due event reminders via Web Push every 60 s.
   worker:
     build: .
-    command: ["python", "manage.py", "send_reminders", "--loop"]
+    command: ["python", "manage.py", "send_reminders", "--loop", "--heartbeat", "/tmp/worker-heartbeat"]
     environment:
       <<: *app-environment
       RUN_MIGRATIONS: "0"
     healthcheck:
-      disable: true
+      # Unhealthy when no run succeeded for 5 minutes (it runs every 60 s).
+      test: ["CMD-SHELL", "find /tmp/worker-heartbeat -mmin -5 | grep -q ."]
+      interval: 60s
+      start_period: 120s
     depends_on:
       db:
         condition: service_healthy

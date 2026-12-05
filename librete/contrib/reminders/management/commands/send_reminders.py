@@ -2,6 +2,7 @@ import logging
 import signal
 import threading
 from datetime import timedelta
+from pathlib import Path
 
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections, transaction
@@ -54,8 +55,12 @@ def run_once():
     return result
 
 
-def run_forever(interval, stop):
-    """Run `run_once` every `interval` seconds until `stop` (a threading.Event) is set."""
+def run_forever(interval, stop, heartbeat=None):
+    """Run `run_once` every `interval` seconds until `stop` (a threading.Event) is set.
+
+    After every successful run the `heartbeat` file (if given) is touched; the container
+    health check tests its age.
+    """
     while not stop.is_set():
         # A long-running process must drop connections that are broken or too old.
         close_old_connections()
@@ -64,6 +69,9 @@ def run_forever(interval, stop):
         except Exception:
             # e.g. the database is restarting; try again on the next tick.
             logger.exception("Sending reminders failed")
+        else:
+            if heartbeat:
+                Path(heartbeat).touch()
         stop.wait(interval)
 
 
@@ -78,8 +86,12 @@ class Command(BaseCommand):
         parser.add_argument(
             "--interval", type=int, default=60, help="Seconds between runs with --loop."
         )
+        parser.add_argument(
+            "--heartbeat",
+            help="File touched after every successful run with --loop (for health checks).",
+        )
 
-    def handle(self, *args, loop=False, interval=60, **options):
+    def handle(self, *args, loop=False, interval=60, heartbeat=None, **options):
         if not loop:
             run_once()
             return
@@ -88,5 +100,5 @@ class Command(BaseCommand):
         for signum in (signal.SIGTERM, signal.SIGINT):
             signal.signal(signum, lambda *_: stop.set())
         logger.info("Reminder worker started (every %d s)", interval)
-        run_forever(interval, stop)
+        run_forever(interval, stop, heartbeat)
         logger.info("Reminder worker stopped")

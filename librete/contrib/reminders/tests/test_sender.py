@@ -372,3 +372,26 @@ def test_a_reminder_deleted_after_claiming_is_not_sent(webpush, monkeypatch):
     sender.send_due_reminders(now=NOW)
 
     webpush.assert_not_called()
+
+
+def test_loop_touches_the_heartbeat_after_successful_runs_only(no_top_up, tmp_path):
+    heartbeat = tmp_path / "heartbeat"
+    stop = threading.Event()
+    calls = []
+
+    def flaky():
+        calls.append(heartbeat.exists())
+        if len(calls) == 1:
+            raise RuntimeError("database restarting")
+        if len(calls) == 3:
+            stop.set()
+        return sender.SendResult()
+
+    command = "librete.contrib.reminders.management.commands.send_reminders"
+    with (
+        mock.patch(f"{command}.send_due_reminders", side_effect=flaky),
+        mock.patch(f"{command}.close_old_connections"),
+    ):
+        run_forever(interval=0, stop=stop, heartbeat=heartbeat)
+    assert calls == [False, False, True]
+    assert heartbeat.exists()
