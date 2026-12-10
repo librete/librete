@@ -27,7 +27,7 @@ jobs:
       - run: npm run check:i18n
       - run: npm run test:ci
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pwa
           path: client/www
@@ -51,7 +51,7 @@ jobs:
       - run: npx cap sync android
       - run: ./gradlew assembleDebug
         working-directory: client/android
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: librete-debug-apk
           path: client/android/app/build/outputs/apk/debug/*.apk
