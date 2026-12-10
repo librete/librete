@@ -9,7 +9,8 @@ on:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    # Playwright's --with-deps doesn't know ubuntu-latest (26.04) package names yet.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: client

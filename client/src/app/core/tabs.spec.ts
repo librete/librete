@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Preferences } from '@capacitor/preferences';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { API, FakeTokenStorage, flushPromises, setup } from '../testing';
 import { AuthService } from './auth.service';
@@ -103,7 +103,6 @@ describe('several tabs', () => {
     const create = notes.create({ name: 'New', category: 1, text: '' });
     http.expectOne(`${API}/api/notes/`).flush(note(5, 'New'));
     await create;
-    await new Promise((resolve) => setTimeout(resolve, 300)); // debounced
-    expect(channel.posted).toContain('data');
+    await vi.waitFor(() => expect(channel.posted).toContain('data'), { timeout: 2000 });
   });
 });
