@@ -12,6 +12,11 @@ describe('reminders', () => {
     expect(reminderLabel(10080)).toEqual({ key: 'reminders.weeks', params: { count: 1 } });
   });
 
+  it('says "at the due time" for tasks', () => {
+    expect(reminderLabel(0, 'task')).toEqual({ key: 'reminders.atDue' });
+    expect(reminderLabel(60, 'task')).toEqual({ key: 'reminders.hours', params: { count: 1 } });
+  });
+
   it('normalizes like the API: unique, earliest first', () => {
     expect(normalizeReminders([15, 1440, 15, 0])).toEqual([1440, 15, 0]);
   });

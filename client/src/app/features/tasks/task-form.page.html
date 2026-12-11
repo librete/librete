@@ -99,6 +99,30 @@
       >
     }
 
+    @if (due()) {
+      <app-repeat-picker formControlName="repeat" [start]="due()" />
+      <app-form-error [control]="form.controls.repeat" [submitted]="submitted()" />
+
+      <ion-select
+        formControlName="reminders"
+        fill="outline"
+        labelPlacement="floating"
+        interface="alert"
+        [multiple]="true"
+        [label]="'reminders.title' | translate"
+        [placeholder]="'reminders.none' | translate"
+        [cancelText]="'common.cancel' | translate"
+        [okText]="'common.ok' | translate"
+      >
+        @for (minutes of reminderOptions; track minutes) {
+          <ion-select-option [value]="minutes">{{ minutes | reminder: 'task' }}</ion-select-option>
+        }
+      </ion-select>
+      @if (push.supported && push.state() !== 'on' && form.controls.reminders.value?.length) {
+        <ion-note class="hint">{{ 'reminders.push.hint' | translate }}</ion-note>
+      }
+    }
+
     <ion-select
       formControlName="parent"
       fill="outline"

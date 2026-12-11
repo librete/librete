@@ -129,6 +129,15 @@ export default class SettingsPage {
     }
   }
 
+  async changeDefaultTaskReminders(minutes: number[]) {
+    try {
+      await this.auth.updateProfile({ default_task_reminders: normalizeReminders(minutes) });
+      await this.ui.saved();
+    } catch (error) {
+      await this.ui.error(error);
+    }
+  }
+
   async changeDefaultReminders(minutes: number[]) {
     try {
       await this.auth.updateProfile({ default_reminders: normalizeReminders(minutes) });

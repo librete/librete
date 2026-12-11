@@ -113,7 +113,15 @@ export class AuthService {
 
   async updateProfile(
     changes: Partial<
-      Pick<User, 'first_name' | 'last_name' | 'language' | 'default_reminders' | 'time_zone'>
+      Pick<
+        User,
+        | 'first_name'
+        | 'last_name'
+        | 'language'
+        | 'default_reminders'
+        | 'default_task_reminders'
+        | 'time_zone'
+      >
     >,
   ) {
     const user = await firstValueFrom(this.http.patch<User>('/api/users/me/', changes));

@@ -286,11 +286,13 @@
     "title": "Напомняния",
     "none": "Без напомняне",
     "atStart": "При започване",
+    "atDue": "В крайния срок",
     "minutes": "{count, plural, one{# минута} other{# минути}} преди това",
     "hours": "{count, plural, one{# час} other{# часа}} преди това",
     "days": "{count, plural, one{# ден} other{# дни}} преди това",
     "weeks": "{count, plural, one{# седмица} other{# седмици}} преди това",
     "defaults": "Напомняния по подразбиране за нови събития",
+    "taskDefaults": "Напомняния по подразбиране за нови задачи",
     "notification": "Започва {time}",
     "channel": {
       "name": "Напомняния за събития",
@@ -409,7 +411,6 @@
     "dueOn": "Срок {date}",
     "startsOn": "Начало {date}",
     "unknownCategory": "Няма категория „{name}“; текстът остава в името.",
-    "repeatNotSupported": "Повтарящите се елементи предстоят: записва се еднократно.",
     "add": "Добави"
   },
   "markdown": {

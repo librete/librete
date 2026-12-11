@@ -286,11 +286,13 @@
     "title": "Reminders",
     "none": "No reminders",
     "atStart": "At the start",
+    "atDue": "At the due time",
     "minutes": "{count, plural, one{# minute} other{# minutes}} before",
     "hours": "{count, plural, one{# hour} other{# hours}} before",
     "days": "{count, plural, one{# day} other{# days}} before",
     "weeks": "{count, plural, one{# week} other{# weeks}} before",
     "defaults": "Default reminders for new events",
+    "taskDefaults": "Default reminders for new tasks",
     "notification": "Starts {time}",
     "channel": {
       "name": "Event reminders",
@@ -409,7 +411,6 @@
     "dueOn": "Due {date}",
     "startsOn": "Starts {date}",
     "unknownCategory": "There is no category “{name}”; the text stays in the name.",
-    "repeatNotSupported": "Repeating items are coming soon: this is saved once.",
     "add": "Add"
   },
   "markdown": {

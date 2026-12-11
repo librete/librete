@@ -23,6 +23,8 @@ import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { ReminderPipe } from '../../shared/reminders';
+import { RepeatRulePipe } from '../../shared/repeat/repeat-rule.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { priorityColor, toggleTask } from './task-status';
 
@@ -46,6 +48,8 @@ import { priorityColor, toggleTask } from './task-status';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    ReminderPipe,
+    RepeatRulePipe,
     SyncMarkerNote,
     RouterLink,
     TranslatePipe,

@@ -1,4 +1,3 @@
-import { RECURRENCE_SUPPORTED } from '../../core/features';
 import { CalendarEventInput, NoteInput, TaskInput } from '../../core/models';
 import { QuickAddResult } from './types';
 
@@ -9,16 +8,15 @@ export type QuickAddInput =
 
 /**
  * Store input for a (possibly edited) quick add result. The repetition is sent as
- * `recurrence` (events) / `repeat` (tasks) only when the API supports it.
+ * `recurrence` (events) / `repeat` (tasks).
  */
 export function toQuickAddInput(
   result: QuickAddResult,
   category: number,
   reminders: number[],
-  recurrenceSupported = RECURRENCE_SUPPORTED,
 ): QuickAddInput {
   const name = result.title.trim();
-  const repetition = recurrenceSupported && result.recurrence ? result.recurrence : null;
+  const repetition = result.recurrence;
   switch (result.kind) {
     case 'note':
       return { kind: 'note', input: { name, category, text: result.text.trim() || name } };

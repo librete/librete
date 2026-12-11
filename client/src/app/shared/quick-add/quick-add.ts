@@ -20,7 +20,6 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/auth.service';
-import { RECURRENCE_SUPPORTED } from '../../core/features';
 import { LanguageService } from '../../core/language.service';
 import { Priority } from '../../core/models';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
@@ -195,9 +194,6 @@ interface Edits {
             {{ 'quickAdd.unknownCategory' | translate: { name: draft.unknownCategory } }}
           </p>
         }
-        @if (draft.recurrence && draft.kind !== 'note' && !recurrenceSupported) {
-          <p class="notice" role="note">{{ 'quickAdd.repeatNotSupported' | translate }}</p>
-        }
 
         @switch (editing()) {
           @case ('date') {
@@ -296,7 +292,6 @@ export class QuickAdd {
 
   protected readonly kinds: QuickKind[] = ['event', 'task', 'note'];
   protected readonly priorities: Priority[] = ['', 'high', 'medium', 'low'];
-  protected readonly recurrenceSupported = RECURRENCE_SUPPORTED;
 
   protected readonly text = signal('');
   protected readonly editing = signal<Chip | null>(null);

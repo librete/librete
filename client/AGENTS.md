@@ -49,7 +49,6 @@ src/app/
     connectivity.service.ts  online / offline / unavailable (server down) + backoff probing
     merge.ts          three-way merge (base / mine / theirs), diff3 line merge of
                       `text`/`description`, client ids
-    features.ts       feature flags (RECURRENCE_SUPPORTED)
     conflicts.service.ts  conflicts stored on the device + resolution actions (Sync page)
     sync.service.ts   delta sync from /api/sync/ (cursor in the device DB), syncAll()
     sync-markers.service.ts  per-item "not synced yet" / "conflict" markers
@@ -134,6 +133,10 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   injection tokens (`LOCAL_NOTIFICATIONS`, `NATIVE_PLUGINS`, `SwPush`) so unit tests use
   fakes (Angular's Vitest builder does not support `vi.mock`).
 
+- Task reminders and repetitions count from the due date (`end_date`, else `start_date`); the
+  task form shows them only when a date is set. Label offsets with `minutes | reminder:
+  'task'` ("At the due time" instead of "At the start").
+
 - Category colours: `Category.color` is `#rrggbb` (lower-case) or null; use
   `categoryColor(category)` (validates) and `contrastColor` for text on it. Rows show it with
   `SwipeItem [color]` (stripe), chips with `.category-chip.colored`.
@@ -162,8 +165,7 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   23:59; a passed time without a day means tomorrow. Tests use a fixed `now` and set
   `TZ=Europe/Sofia`. The parser (with chrono) is a lazy chunk loaded on first focus.
 - Repetitions ("every Monday", "всеки понеделник") become an RRULE in `recurrence`; the
-  save path (`toQuickAddInput`) sends it as `Event.recurrence` / `Task.repeat` only when
-  `RECURRENCE_SUPPORTED` (`core/features.ts`) is true.
+  save path (`toQuickAddInput`) sends it as `Event.recurrence` / `Task.repeat`.
 - **Markdown** (`shared/markdown/`): notes stay plain text. `renderMarkdown` = marked (GFM,
   breaks) + DOMPurify; raw HTML is escaped, links get `target=_blank rel=noopener
   noreferrer`. `MarkdownView` sets `innerHTML` itself (Angular's sanitizer would drop the

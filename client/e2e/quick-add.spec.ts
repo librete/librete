@@ -73,6 +73,21 @@ test('quick add a task with a priority on the tasks list', async ({ page }) => {
     .toBe('high');
 });
 
+test('quick add a repeating task', async ({ page }) => {
+  await navigate(page, 'Tasks');
+  const quick = quickAdd(page, 'app-task-list');
+  await quick.input.fill('Water plants every Thursday');
+  await expect(quick.preview.locator('ion-chip', { hasText: 'Every week on Thu' })).toBeVisible();
+  await quick.input.press('Enter');
+
+  await expect(
+    page.locator('app-task-list app-swipe-item', { hasText: 'Water plants' }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await (await api(page)).get('tasks')).results[0]?.repeat)
+    .toBe('FREQ=WEEKLY;BYDAY=TH');
+});
+
 test('quick add a note and switch the type in the preview', async ({ page }) => {
   const quick = quickAdd(page);
   await quick.input.fill('Note: books to read #work');

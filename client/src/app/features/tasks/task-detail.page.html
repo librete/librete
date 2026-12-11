@@ -75,6 +75,28 @@
             </ion-label>
           </ion-item>
         }
+        @if (task.repeat) {
+          <ion-item class="repeat">
+            <ion-icon slot="start" name="repeat-outline" aria-hidden="true" />
+            <ion-label>
+              <p>{{ 'repeat.label' | translate }}</p>
+              <h3>{{ task.repeat | repeatRule }}</h3>
+            </ion-label>
+          </ion-item>
+        }
+        @if (task.reminders?.length && (task.end_date || task.start_date)) {
+          <ion-item class="reminders">
+            <ion-icon slot="start" name="notifications-outline" aria-hidden="true" />
+            <ion-label>
+              <p>{{ 'reminders.title' | translate }}</p>
+              <h3>
+                @for (minutes of task.reminders; track minutes; let last = $last) {
+                  {{ minutes | reminder: 'task' }}{{ last ? '' : ', ' }}
+                }
+              </h3>
+            </ion-label>
+          </ion-item>
+        }
       </ion-list>
 
       @if (task.description) {

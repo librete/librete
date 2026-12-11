@@ -19,7 +19,7 @@ const base: QuickAddResult = {
 
 describe('toQuickAddInput', () => {
   it('makes an event with the default reminders', () => {
-    expect(toQuickAddInput(base, 3, [15], false)).toEqual({
+    expect(toQuickAddInput({ ...base, recurrence: null }, 3, [15])).toEqual({
       kind: 'event',
       input: {
         name: 'Standup',
@@ -33,21 +33,27 @@ describe('toQuickAddInput', () => {
     });
   });
 
-  it('sends the repetition only when the API supports it', () => {
-    expect(toQuickAddInput(base, 3, [], true).input).toMatchObject({
+  it('sends the repetition as recurrence (events) or repeat (tasks)', () => {
+    expect(toQuickAddInput(base, 3, []).input).toMatchObject({
       recurrence: 'FREQ=WEEKLY;BYDAY=MO',
     });
-    expect(toQuickAddInput(base, 3, [], false).input).not.toHaveProperty('recurrence');
     const task = { ...base, kind: 'task' as const, start: null };
-    expect(toQuickAddInput(task, 3, [], true).input).toMatchObject({
+    expect(toQuickAddInput(task, 3, []).input).toMatchObject({
       repeat: 'FREQ=WEEKLY;BYDAY=MO',
     });
-    expect(toQuickAddInput(task, 3, [], false).input).not.toHaveProperty('repeat');
+    const single = { ...base, recurrence: null };
+    expect(toQuickAddInput(single, 3, []).input).not.toHaveProperty('recurrence');
   });
 
   it('makes a task with a due date and priority', () => {
-    const task = { ...base, kind: 'task' as const, start: null, priority: 'high' as const };
-    expect(toQuickAddInput(task, 1, [15], false)).toEqual({
+    const task = {
+      ...base,
+      kind: 'task' as const,
+      start: null,
+      priority: 'high' as const,
+      recurrence: null,
+    };
+    expect(toQuickAddInput(task, 1, [15])).toEqual({
       kind: 'task',
       input: {
         name: 'Standup',
@@ -63,7 +69,7 @@ describe('toQuickAddInput', () => {
   });
 
   it('makes a note whose text defaults to its name', () => {
-    expect(toQuickAddInput({ ...base, kind: 'note', title: 'Books' }, 2, [], false)).toEqual({
+    expect(toQuickAddInput({ ...base, kind: 'note', title: 'Books' }, 2, [])).toEqual({
       kind: 'note',
       input: { name: 'Books', category: 2, text: 'Books' },
     });

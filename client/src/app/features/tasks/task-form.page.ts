@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
@@ -7,6 +8,7 @@ import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonInput } from '@ionic/angular/ion-input';
+import { IonNote } from '@ionic/angular/ion-note';
 import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
@@ -16,12 +18,16 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AuthService } from '../../core/auth.service';
 import { Priority, TaskStatus } from '../../core/models';
+import { PushService } from '../../core/push.service';
 import { applyServerErrors } from '../../core/server-errors';
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { fromLocalInput, toLocalInput } from '../../shared/dates';
 import { FormError } from '../../shared/form-error';
+import { REMINDER_OPTIONS, ReminderPipe, normalizeReminders } from '../../shared/reminders';
+import { RepeatPicker } from '../../shared/repeat/repeat-picker';
 import { endAfterStart } from '../../shared/validators';
 import { PRIORITIES } from './task-status';
 
@@ -34,6 +40,7 @@ import { PRIORITIES } from './task-status';
     IonContent,
     IonHeader,
     IonInput,
+    IonNote,
     IonRouterLink,
     IonSelect,
     IonSelectOption,
@@ -43,6 +50,8 @@ import { PRIORITIES } from './task-status';
     IonToolbar,
     FormError,
     ReactiveFormsModule,
+    ReminderPipe,
+    RepeatPicker,
     RouterLink,
     TranslatePipe,
   ],
@@ -54,6 +63,9 @@ export default class TaskFormPage implements OnInit {
   protected readonly categories = inject(CategoriesStore);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
+  private readonly auth = inject(AuthService);
+  protected readonly push = inject(PushService);
+  protected readonly reminderOptions = REMINDER_OPTIONS;
 
   readonly id = input<string>();
   readonly category = input<string>();
@@ -72,9 +84,14 @@ export default class TaskFormPage implements OnInit {
       priority: ['' as Priority],
       status: ['active' as TaskStatus],
       description: [''],
+      reminders: [[] as number[]],
+      repeat: [null as string | null],
     },
     { validators: endAfterStart() },
   );
+  private readonly dates = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  /** Reminders and repetitions count from the due date (`end_date`, else `start_date`). */
+  protected readonly due = computed(() => this.dates().end_date || this.dates().start_date || '');
 
   /** A task cannot be moved under itself or one of its subtasks. */
   protected readonly parentOptions = computed(() => {
@@ -105,6 +122,7 @@ export default class TaskFormPage implements OnInit {
         const task = await this.store.get(Number(id));
         this.form.patchValue({
           ...task,
+          repeat: task.repeat ?? null,
           start_date: toLocalInput(task.start_date),
           end_date: toLocalInput(task.end_date),
         });
@@ -116,6 +134,7 @@ export default class TaskFormPage implements OnInit {
               ? this.categories.items()[0].id
               : null,
           parent: this.parent() ? Number(this.parent()) : null,
+          reminders: this.auth.user()?.default_task_reminders ?? [],
         });
       }
     } catch (error) {
@@ -136,6 +155,9 @@ export default class TaskFormPage implements OnInit {
       category: value.category!,
       start_date: fromLocalInput(value.start_date),
       end_date: fromLocalInput(value.end_date),
+      reminders: normalizeReminders(value.reminders ?? []),
+      // The API refuses a repetition without a date; the picker is hidden then.
+      repeat: (this.due() && value.repeat) || null,
     };
     try {
       const id = this.id();

@@ -43,6 +43,23 @@
         <ion-select-option [value]="minutes">{{ minutes | reminder }}</ion-select-option>
       }
     </ion-select>
+    <ion-select
+      class="default-task-reminders"
+      fill="outline"
+      labelPlacement="floating"
+      interface="alert"
+      [multiple]="true"
+      [label]="'reminders.taskDefaults' | translate"
+      [placeholder]="'reminders.none' | translate"
+      [cancelText]="'common.cancel' | translate"
+      [okText]="'common.ok' | translate"
+      [value]="auth.user()?.default_task_reminders ?? []"
+      (ionChange)="changeDefaultTaskReminders($any($event).detail.value)"
+    >
+      @for (minutes of reminderOptions; track minutes) {
+        <ion-select-option [value]="minutes">{{ minutes | reminder: 'task' }}</ion-select-option>
+      }
+    </ion-select>
     @if (push.supported) {
       <ion-item lines="none" class="push">
         <ion-toggle
