@@ -5,6 +5,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 
 export type PermissionState = 'granted' | 'denied' | 'prompt';
 
+export type ReminderKind = 'event' | 'task';
+
 /** A reminder notification scheduled on the device. */
 export interface DeviceReminder {
   id: number;
@@ -12,7 +14,23 @@ export interface DeviceReminder {
   at: number;
   title: string;
   body: string;
-  eventId: number;
+  kind: ReminderKind;
+  /** The event's or task's id. */
+  itemId: number;
+  /** Original start (ISO) of a repeating event's occurrence; null otherwise. */
+  occurrence: string | null;
+  /** Scheduled by the snooze button: left alone by the scheduler until it fires. */
+  snooze?: boolean;
+}
+
+/** What the user did with a reminder: tapped it, or one of its buttons. */
+export type ReminderAction = 'open' | 'snooze' | 'done';
+
+/** Button titles, in the user's language. */
+export interface ReminderActionTitles {
+  snoozeEvent: string;
+  snoozeTask: string;
+  done: string;
 }
 
 /** The device APIs the reminder scheduler uses (replaceable in tests). */
@@ -25,16 +43,44 @@ export interface LocalNotificationsApi {
   exactAlarms(): Promise<PermissionState>;
   openExactAlarmSettings(): Promise<void>;
   createChannel(name: string, description: string): Promise<void>;
+  /** Registers the reminder buttons (events: snooze; tasks: done, snooze). */
+  registerActions(titles: ReminderActionTitles): Promise<void>;
   pending(): Promise<DeviceReminder[]>;
   schedule(reminders: DeviceReminder[]): Promise<void>;
   cancel(ids: number[]): Promise<void>;
-  /** The user tapped a reminder. */
-  onOpen(handler: (eventId: number) => void): void;
+  /** The user tapped a reminder or one of its buttons. */
+  onAction(handler: (action: ReminderAction, reminder: DeviceReminder) => void): void;
   /** The app came back to the foreground. */
   onResume(handler: () => void): void;
 }
 
 export const CHANNEL_ID = 'event-reminders';
+const ACTION_TYPES: Record<ReminderKind, string> = {
+  event: 'event-reminder',
+  task: 'task-reminder',
+};
+
+type Extra = Record<string, unknown> | undefined;
+
+/** The reminder stored in a notification's `extra` (older ones only had `eventId`). */
+function fromNotification(notification: {
+  id: number;
+  title: string;
+  body: string;
+  extra?: Extra;
+}): DeviceReminder {
+  const extra = notification.extra ?? {};
+  return {
+    id: notification.id,
+    at: Number(extra['at'] ?? 0),
+    title: notification.title,
+    body: notification.body,
+    kind: extra['kind'] === 'task' ? 'task' : 'event',
+    itemId: Number(extra['itemId'] ?? extra['eventId'] ?? 0),
+    occurrence: typeof extra['occurrence'] === 'string' ? extra['occurrence'] : null,
+    ...(extra['snooze'] ? { snooze: true } : {}),
+  };
+}
 
 function toState(value: string): PermissionState {
   return value === 'granted' ? 'granted' : value === 'denied' ? 'denied' : 'prompt';
@@ -66,14 +112,25 @@ export const LOCAL_NOTIFICATIONS = new InjectionToken<LocalNotificationsApi>(
           visibility: 1,
         });
       },
+      registerActions: async (titles) => {
+        await LocalNotifications.registerActionTypes({
+          types: [
+            {
+              id: ACTION_TYPES.event,
+              actions: [{ id: 'snooze', title: titles.snoozeEvent }],
+            },
+            {
+              id: ACTION_TYPES.task,
+              actions: [
+                { id: 'done', title: titles.done },
+                { id: 'snooze', title: titles.snoozeTask },
+              ],
+            },
+          ],
+        });
+      },
       pending: async () =>
-        (await LocalNotifications.getPending()).notifications.map((notification) => ({
-          id: notification.id,
-          at: Number(notification.extra?.at ?? 0),
-          title: notification.title,
-          body: notification.body,
-          eventId: Number(notification.extra?.eventId ?? 0),
-        })),
+        (await LocalNotifications.getPending()).notifications.map(fromNotification),
       schedule: async (reminders) => {
         if (!reminders.length) return;
         await LocalNotifications.schedule({
@@ -85,7 +142,14 @@ export const LOCAL_NOTIFICATIONS = new InjectionToken<LocalNotificationsApi>(
             smallIcon: 'ic_stat_librete',
             iconColor: '#2f5977',
             schedule: { at: new Date(reminder.at), allowWhileIdle: true },
-            extra: { eventId: reminder.eventId, at: reminder.at },
+            actionTypeId: ACTION_TYPES[reminder.kind],
+            extra: {
+              kind: reminder.kind,
+              itemId: reminder.itemId,
+              occurrence: reminder.occurrence,
+              at: reminder.at,
+              snooze: !!reminder.snooze,
+            },
           })),
         });
       },
@@ -93,10 +157,12 @@ export const LOCAL_NOTIFICATIONS = new InjectionToken<LocalNotificationsApi>(
         if (!ids.length) return;
         await LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) });
       },
-      onOpen: (handler) => {
-        void LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
-          const eventId = Number(action.notification.extra?.eventId);
-          if (eventId) handler(eventId);
+      onAction: (handler) => {
+        void LocalNotifications.addListener('localNotificationActionPerformed', (performed) => {
+          const reminder = fromNotification(performed.notification);
+          if (!reminder.itemId) return;
+          const action = performed.actionId;
+          handler(action === 'snooze' || action === 'done' ? action : 'open', reminder);
         });
       },
       onResume: (handler) => {

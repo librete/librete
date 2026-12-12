@@ -294,9 +294,15 @@
     "defaults": "Default reminders for new events",
     "taskDefaults": "Default reminders for new tasks",
     "notification": "Starts {time}",
+    "taskNotification": "Due {time}",
+    "actions": {
+      "snoozeEvent": "Snooze 10 min",
+      "snoozeTask": "Snooze 1 h",
+      "done": "Mark done"
+    },
     "channel": {
-      "name": "Event reminders",
-      "description": "Reminders before your events start"
+      "name": "Reminders",
+      "description": "Reminders for your events and tasks"
     },
     "permission": {
       "off": "Notifications are off for Librete, so reminders cannot be shown.",

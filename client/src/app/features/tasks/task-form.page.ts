@@ -21,6 +21,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
 import { Priority, TaskStatus } from '../../core/models';
 import { PushService } from '../../core/push.service';
+import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { applyServerErrors } from '../../core/server-errors';
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
@@ -65,6 +66,7 @@ export default class TaskFormPage implements OnInit {
   private readonly ui = inject(UiService);
   private readonly auth = inject(AuthService);
   protected readonly push = inject(PushService);
+  private readonly reminders = inject(ReminderScheduler);
   protected readonly reminderOptions = REMINDER_OPTIONS;
 
   readonly id = input<string>();
@@ -162,6 +164,10 @@ export default class TaskFormPage implements OnInit {
     try {
       const id = this.id();
       const task = id ? await this.store.update(Number(id), input) : await this.store.create(input);
+      if (input.reminders.length && this.due()) {
+        // First task with a reminder: ask for the notification permission (Android).
+        void this.reminders.requestPermission();
+      }
       await this.ui.saved();
       await this.router.navigate(['/tasks', task.id], { replaceUrl: true });
     } catch (error) {

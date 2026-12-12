@@ -4,74 +4,133 @@ import { TranslateService } from '@ngx-translate/core';
 import { debounceTime, merge } from 'rxjs';
 
 import { AuthService } from './auth.service';
-import { LanguageService } from './language.service';
-import { DeviceReminder, LOCAL_NOTIFICATIONS, PermissionState } from './local-notifications';
-import { CalendarEvent } from './models';
 import { ConnectivityService } from './connectivity.service';
+import { LanguageService } from './language.service';
+import {
+  DeviceReminder,
+  LOCAL_NOTIFICATIONS,
+  PermissionState,
+  ReminderAction,
+} from './local-notifications';
+import { CalendarEvent, Task } from './models';
 import { OutboxService } from './outbox.service';
-import { EventsStore } from './stores';
+import { CategoriesStore, EventsStore, TasksStore, isSeries } from './stores';
 
-/** Reminders are scheduled for events starting within this many days. */
+/** Reminders are scheduled for events starting (tasks due) within this many days. */
 export const WINDOW_DAYS = 30;
 /** Upper bound of reminders scheduled on the device at any time. */
 export const MAX_REMINDERS = 100;
+/** Snooze lengths, as in the server's push notifications. */
+export const SNOOZE_MINUTES = { event: 10, task: 60 } as const;
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
-/** Stable, positive 31-bit notification id for an event's reminder (FNV-1a). */
-export function reminderId(eventId: number, minutesBefore: number): number {
+/** Stable, positive 31-bit notification id for a reminder (FNV-1a). */
+export function reminderId(key: number | string, minutesBefore: number): number {
   let hash = 0x811c9dc5;
-  for (const char of `${eventId}:${minutesBefore}`) {
+  for (const char of `${key}:${minutesBefore}`) {
     hash ^= char.charCodeAt(0);
     hash = Math.imul(hash, 0x01000193);
   }
   return hash >>> 1 || 1;
 }
 
-export interface ReminderText {
-  /** Notification text for an event, e.g. "Starts at 18:00 · NDK". */
-  body(event: CalendarEvent): string;
+/**
+ * What a reminder is for: an event (`<id>`, as before occurrences existed, so scheduled ids
+ * stay put), one occurrence of a series (`<id>@<original start>`) or a task (`task-<id>`).
+ */
+function itemKey(reminder: Pick<DeviceReminder, 'kind' | 'itemId' | 'occurrence'>): string {
+  if (reminder.kind === 'task') return `task-${reminder.itemId}`;
+  return reminder.occurrence ? `${reminder.itemId}@${reminder.occurrence}` : `${reminder.itemId}`;
 }
 
-/** The reminders that should be scheduled now, earliest first. */
+/** One snooze per item: snoozing again replaces it. */
+export function snoozeId(reminder: Pick<DeviceReminder, 'kind' | 'itemId' | 'occurrence'>) {
+  return reminderId(`snooze-${itemKey(reminder)}`, 0);
+}
+
+/** A task's due date: `end_date`, else `start_date` (as on the server). */
+export function dueDate(task: Task): string | null {
+  return task.end_date ?? task.start_date;
+}
+
+export interface ReminderText {
+  /** Notification text for an event, e.g. "Starts at 18:00 · NDK". */
+  event(event: CalendarEvent): string;
+  /** Notification text for a task, e.g. "Due at 18:00 · Home". */
+  task(task: Task): string;
+}
+
+/**
+ * The reminders that should be scheduled now, earliest first. `events` are stored events and
+ * occurrences of series (`is_occurrence`), not the series themselves.
+ */
 export function computeReminders(
   events: readonly CalendarEvent[],
+  tasks: readonly Task[],
   now: number,
   text: ReminderText,
 ): DeviceReminder[] {
   const until = now + WINDOW_DAYS * DAY;
   const reminders: DeviceReminder[] = [];
-  for (const event of events) {
-    const start = new Date(event.start_date).getTime();
-    if (Number.isNaN(start) || start > until) continue;
-    for (const minutes of event.reminders ?? []) {
-      const at = start - minutes * MINUTE;
+  const add = (
+    item: Pick<DeviceReminder, 'kind' | 'itemId' | 'occurrence' | 'title'>,
+    start: string,
+    offsets: readonly number[] | undefined,
+    body: () => string,
+  ) => {
+    const time = new Date(start).getTime();
+    if (Number.isNaN(time) || time > until) return;
+    for (const minutes of offsets ?? []) {
+      const at = time - minutes * MINUTE;
       if (at <= now) continue;
-      reminders.push({
-        id: reminderId(event.id, minutes),
-        at,
-        title: event.name,
-        body: text.body(event),
-        eventId: event.id,
-      });
+      reminders.push({ ...item, id: reminderId(itemKey(item), minutes), at, body: body() });
     }
+  };
+  for (const event of events) {
+    const occurrence = event.is_occurrence ? (event.occurrence_start ?? null) : null;
+    add(
+      { kind: 'event', itemId: event.id, occurrence, title: event.name },
+      event.start_date,
+      event.reminders,
+      () => text.event(event),
+    );
+  }
+  for (const task of tasks) {
+    const due = dueDate(task);
+    if (task.status === 'finished' || !due) continue;
+    add(
+      { kind: 'task', itemId: task.id, occurrence: null, title: task.name },
+      due,
+      task.reminders,
+      () => text.task(task),
+    );
   }
   return reminders.sort((a, b) => a.at - b.at).slice(0, MAX_REMINDERS);
 }
 
 function sameReminder(a: DeviceReminder, b: DeviceReminder): boolean {
-  return a.at === b.at && a.title === b.title && a.body === b.body && a.eventId === b.eventId;
+  return (
+    a.at === b.at &&
+    a.title === b.title &&
+    a.body === b.body &&
+    a.kind === b.kind &&
+    a.itemId === b.itemId &&
+    a.occurrence === b.occurrence
+  );
 }
 
 /**
- * Keeps the event reminders scheduled on the device (Android app) in line with the user's
- * events. Browsers get reminders by server push instead.
+ * Keeps the event and task reminders scheduled on the device (Android app) in line with the
+ * user's data, and handles their buttons. Browsers get reminders by server push instead.
  */
 @Injectable({ providedIn: 'root' })
 export class ReminderScheduler {
   private readonly api = inject(LOCAL_NOTIFICATIONS);
   private readonly events = inject(EventsStore);
+  private readonly tasks = inject(TasksStore);
+  private readonly categories = inject(CategoriesStore);
   private readonly auth = inject(AuthService);
   private readonly outbox = inject(OutboxService);
   private readonly connectivity = inject(ConnectivityService);
@@ -102,12 +161,12 @@ export class ReminderScheduler {
         this.translate.instant('reminders.channel.description'),
       )
       .catch(() => undefined);
-    this.api.onOpen((eventId) => void this.router.navigate(['/events', eventId]));
+    this.api.onAction((action, reminder) => void this.handle(action, reminder));
     this.api.onResume(() => {
       void this.refreshPermissions();
       void this.sync();
     });
-    merge(this.events.changed, this.outbox.results)
+    merge(this.events.changed, this.tasks.changed, this.outbox.results)
       .pipe(debounceTime(1000))
       .subscribe(() => void this.sync());
     this.auth.signedOut.subscribe(() => void this.cancelAll());
@@ -116,7 +175,7 @@ export class ReminderScheduler {
 
   /**
    * Asks for the notification permission if it has not been decided yet (called when the user
-   * saves an event with reminders, not on first launch).
+   * saves an item with reminders, not on first launch).
    */
   async requestPermission(): Promise<void> {
     if (!this.available) return;
@@ -135,7 +194,7 @@ export class ReminderScheduler {
     await this.refreshPermissions();
   }
 
-  /** Reconciles the scheduled reminders with the events (serialised; reruns if needed). */
+  /** Reconciles the scheduled reminders with the data (serialised; reruns if needed). */
   async sync(): Promise<void> {
     if (!this.available) return;
     if (this.running) {
@@ -157,18 +216,55 @@ export class ReminderScheduler {
     await this.api.cancel(pending.map((reminder) => reminder.id)).catch(() => undefined);
   }
 
+  private async handle(action: ReminderAction, reminder: DeviceReminder): Promise<void> {
+    if (action === 'snooze') {
+      const minutes = SNOOZE_MINUTES[reminder.kind];
+      await this.api.schedule([
+        {
+          ...reminder,
+          id: snoozeId(reminder),
+          at: Date.now() + minutes * MINUTE,
+          snooze: true,
+        },
+      ]);
+    } else if (action === 'done' && reminder.kind === 'task') {
+      // Through the store, so it also works offline (outbox); a repeating task's next
+      // instance is created by the server.
+      await this.tasks.load().catch(() => undefined);
+      await this.tasks.update(reminder.itemId, { status: 'finished' }).catch(() => undefined);
+      await this.api.cancel([snoozeId(reminder)]);
+    } else if (reminder.kind === 'task') {
+      await this.router.navigate(['/tasks', reminder.itemId]);
+    } else {
+      await this.router.navigate(
+        ['/events', reminder.itemId],
+        reminder.occurrence ? { queryParams: { occurrence: reminder.occurrence } } : {},
+      );
+    }
+  }
+
   private async reconcile(): Promise<void> {
     if (!this.auth.isAuthenticated()) {
       await this.cancelAll();
       return;
     }
     if ((await this.api.permission()) !== 'granted') return;
+    await this.api
+      .registerActions({
+        snoozeEvent: this.translate.instant('reminders.actions.snoozeEvent'),
+        snoozeTask: this.translate.instant('reminders.actions.snoozeTask'),
+        done: this.translate.instant('reminders.actions.done'),
+      })
+      .catch(() => undefined);
 
     const now = Date.now();
-    const desired = computeReminders(await this.upcomingEvents(now), now, {
-      body: (event) => this.body(event),
+    const [events, tasks] = await Promise.all([this.upcomingEvents(now), this.loadTasks()]);
+    const desired = computeReminders(events, tasks, now, {
+      event: (event) => this.eventBody(event),
+      task: (task) => this.taskBody(task),
     });
-    const pending = await this.api.pending();
+    // Snoozes stay until they fire (or the task is marked done).
+    const pending = (await this.api.pending()).filter((reminder) => !reminder.snooze);
     const wanted = new Map(desired.map((reminder) => [reminder.id, reminder]));
     const existing = new Map(pending.map((reminder) => [reminder.id, reminder]));
 
@@ -187,35 +283,65 @@ export class ReminderScheduler {
     await this.api.schedule(schedule);
   }
 
-  /** Events starting in the reminder window; offline, the cached ones. */
+  /**
+   * Events starting in the reminder window and the occurrences of series there; offline, from
+   * the cache.
+   */
   private async upcomingEvents(now: number): Promise<CalendarEvent[]> {
+    const until = now + WINDOW_DAYS * DAY;
     const params = {
       end_date__gte: new Date(now).toISOString(),
-      start_date__lte: new Date(now + WINDOW_DAYS * DAY).toISOString(),
+      start_date__lte: new Date(until).toISOString(),
       ordering: 'start_date',
     };
+    let stored = this.events.items();
     if (this.connectivity.reachable()) {
       try {
-        return await this.events.fetchMatching(params);
+        [stored] = await Promise.all([
+          this.events.fetchMatching(params),
+          this.events.loadRepeating().catch(() => undefined),
+        ]);
       } catch {
-        // Fall back to the cache below.
+        // Use the cache.
       }
     }
-    return this.events.items();
+    return [
+      ...stored.filter((event) => !isSeries(event)),
+      ...this.events.occurrencesIn(new Date(now), new Date(until)),
+    ];
   }
 
-  private body(event: CalendarEvent): string {
-    const start = new Date(event.start_date);
+  /** All tasks (a small collection, loaded once per session); offline, the cached ones. */
+  private async loadTasks(): Promise<Task[]> {
+    await this.tasks.load().catch(() => undefined);
+    return this.tasks.items();
+  }
+
+  private eventBody(event: CalendarEvent): string {
+    const text = this.translate.instant('reminders.notification', {
+      time: this.formatTime(event.start_date),
+    });
+    return event.location ? `${text} · ${event.location}` : text;
+  }
+
+  private taskBody(task: Task): string {
+    const text = this.translate.instant('reminders.taskNotification', {
+      time: this.formatTime(dueDate(task)!),
+    });
+    const category = this.categories.find(task.category)?.name;
+    return category ? `${text} · ${category}` : text;
+  }
+
+  private formatTime(iso: string): string {
+    const date = new Date(iso);
     const locale = this.language.current() === 'bg' ? 'bg-BG' : 'en-GB';
-    const today = new Date().toDateString() === start.toDateString();
-    const time = new Intl.DateTimeFormat(
+    const today = new Date().toDateString() === date.toDateString();
+    return new Intl.DateTimeFormat(
       locale,
       today
         ? { hour: '2-digit', minute: '2-digit' }
         : { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
-    ).format(start);
-    const text = this.translate.instant('reminders.notification', { time });
-    return event.location ? `${text} · ${event.location}` : text;
+    ).format(date);
   }
 
   private async refreshPermissions(): Promise<void> {

@@ -60,8 +60,9 @@ src/app/
     outbox.service.ts offline queue: changes made offline (or while a backlog exists) are
                       applied locally with temporary negative ids, persisted per user in
                       Preferences and sent in order on reconnect (ids and references remapped)
-    reminder-scheduler.service.ts  Android: schedules event reminders on the device for the
-                      next 30 days (computeReminders + reconcile with pending notifications)
+    reminder-scheduler.service.ts  Android: schedules event, occurrence and task reminders
+                      on the device for the next 30 days (computeReminders + reconcile with
+                      pending notifications) and handles their buttons (snooze, done)
     local-notifications.ts  LOCAL_NOTIFICATIONS token wrapping @capacitor/local-notifications
     push.service.ts   PWA: Web Push subscription via SwPush + /api/push/... (server sends)
     native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
@@ -127,9 +128,14 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   FakeTokenStorage, interceptor). E2E: use role/label locators; on the phone layout the
   menu is a hidden drawer — scope to `getByRole('main')`, use `navigate()` helper.
 
-- Reminders: events carry `reminders` (minutes before start). Android schedules them
-  locally (ReminderScheduler, re-synced on store `changed`, resume, sync); browsers rely on
-  server push (PushService) — never both on one device. Device/browser APIs sit behind
+- Reminders: events and tasks carry `reminders` (minutes before the start / due date).
+  Android schedules them locally (ReminderScheduler, re-synced on store `changed`, resume,
+  sync), including occurrences of series (expanded with `EventsStore.occurrencesIn`);
+  browsers rely on server push (PushService) — never both on one device. Notification buttons
+  match the push payload: events snooze 10 min, tasks "Mark done" (a store update, so it works
+  offline) or snooze 1 h. Snoozes are notifications flagged `snooze`, which reconciling leaves
+  alone; ids come from `reminderId(<item key>, minutes)`, so keep the event key `<id>`
+  unchanged or every scheduled reminder is replaced once. Device/browser APIs sit behind
   injection tokens (`LOCAL_NOTIFICATIONS`, `NATIVE_PLUGINS`, `SwPush`) so unit tests use
   fakes (Angular's Vitest builder does not support `vi.mock`).
 
