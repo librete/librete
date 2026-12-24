@@ -51,7 +51,11 @@ export default defineConfig({
           env: {
             PATH: `${process.env['HOME']}/.local/bin:${process.env['PATH']}`,
             DEBUG: '1',
-            DATABASE_URL: `sqlite:///${database}`,
+            // A throwaway database needn't survive a power cut. Waiting for the disk on every
+            // commit makes sign-up take seconds (and tests fail) while the disk is busy.
+            DATABASE_URL:
+              `sqlite:///${database}` +
+              '?init_command=PRAGMA synchronous=OFF;PRAGMA journal_mode=MEMORY',
             EMAIL_URL: `filemail:///${mailDir}`,
             ACCOUNT_EMAIL_VERIFICATION: 'mandatory',
             THROTTLE_ANON: '10000/minute',
