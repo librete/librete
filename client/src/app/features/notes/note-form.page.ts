@@ -20,6 +20,7 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { AssistantService } from '../../core/assistant.service';
 import { applyServerErrors } from '../../core/server-errors';
 import { CategoriesStore, NotesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
@@ -61,11 +62,14 @@ export default class NoteFormPage implements OnInit {
   protected readonly categories = inject(CategoriesStore);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
+  private readonly assistant = inject(AssistantService);
 
   readonly id = input<string>();
   readonly category = input<string>();
   /** `?checklist=1`: a new note with an empty checklist. */
   readonly checklist = input<string>();
+  /** `?proposal=<id>`: prefilled with a suggestion of the assistant, accepted by saving. */
+  readonly proposal = input<string>();
 
   private readonly translate = inject(TranslateService);
   private readonly textarea = viewChild.required(IonTextarea);
@@ -107,6 +111,8 @@ export default class NoteFormPage implements OnInit {
           text: '- [ ] ',
         });
       }
+      const proposal = await this.assistant.proposal(this.proposal());
+      if (proposal) this.form.patchValue(proposal.payload);
     } catch (error) {
       await this.ui.loadError(error);
     }
@@ -148,7 +154,11 @@ export default class NoteFormPage implements OnInit {
     const input = { ...value, category: value.category! };
     try {
       const id = this.id();
-      const note = id ? await this.store.update(Number(id), input) : await this.store.create(input);
+      const proposal = await this.assistant.proposal(this.proposal());
+      const note = id
+        ? await this.store.update(Number(id), input)
+        : await this.store.create(input, proposal?.client_id);
+      await this.assistant.accepted(proposal);
       await this.ui.saved();
       await this.router.navigate(['/notes', note.id], { replaceUrl: true });
     } catch (error) {

@@ -254,9 +254,9 @@ export abstract class ResourceStore<T extends Entity, TInput>
     return stored;
   }
 
-  async create(input: TInput): Promise<T> {
+  async create(input: TInput, clientId = newClientId()): Promise<T> {
     // The client id makes retries safe: the server returns the existing item.
-    const body = { ...input, client_id: newClientId() } as Record<string, unknown>;
+    const body = { ...input, client_id: clientId } as Record<string, unknown>;
     if (!this.mustQueue()) {
       try {
         const item = await firstValueFrom(this.http.post<T>(this.url, body));

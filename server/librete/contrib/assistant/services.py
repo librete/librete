@@ -69,6 +69,10 @@ def start_run(user, kind, text=""):
                 user=user, kind=kind, backend=backend.name, model=backend.model
             )
             if kind == Run.Kind.CHAT:
+                # Trying again replaces the question that got no answer.
+                Message.objects.filter(
+                    user=user, text=text, run__status=Run.Status.FAILED
+                ).delete()
                 Message.objects.create(user=user, run=run, role=Message.Role.USER, text=text)
     except IntegrityError as exc:
         raise RunRefused("active", _("The assistant is still answering."), 409) from exc

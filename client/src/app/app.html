@@ -20,7 +20,7 @@
           <ion-item lines="full" class="sync-status">
             <app-sync-status />
           </ion-item>
-          @for (page of pages; track page.url) {
+          @for (page of pages(); track page.url) {
             <ion-menu-toggle [autoHide]="false">
               <ion-item
                 [routerLink]="page.url"

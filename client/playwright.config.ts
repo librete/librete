@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 /**
  * Full-stack end-to-end tests: starts the Django API from `../server` (override with
- * E2E_API_DIR) with a fresh SQLite database, and the app with `ng serve`.
+ * E2E_API_DIR) with a fresh SQLite database, a fake AI service, and the app with `ng serve`.
  * Emails are written to files so the tests can read verification codes.
  */
 const apiDir = resolve(process.env['E2E_API_DIR'] ?? '../server');
@@ -61,7 +61,19 @@ export default defineConfig({
             THROTTLE_ANON: '10000/minute',
             THROTTLE_USER: '10000/minute',
             CORS_ALLOWED_ORIGINS: 'http://localhost:4200',
+            ASSISTANT_BACKENDS: 'fake',
+            ASSISTANT_FAKE_MODEL: 'compatible:fake',
+            ASSISTANT_FAKE_BASE_URL: 'http://127.0.0.1:8009/v1',
+            ASSISTANT_FAKE_HOSTED_BY: 'Example AI',
+            ASSISTANT_FAKE_LABEL: 'Fake',
+            ASSISTANT_FAKE_ACCESS: 'all',
+            ASSISTANT_INLINE: '1',
           },
+        },
+        {
+          command: 'node e2e/fake-ai.mjs',
+          url: 'http://127.0.0.1:8009/',
+          reuseExistingServer: false,
         },
         {
           command: 'npx ng serve --port 4200',

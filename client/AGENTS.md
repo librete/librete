@@ -65,6 +65,8 @@ src/app/
                       pending notifications) and handles their buttons (snooze, done)
     local-notifications.ts  LOCAL_NOTIFICATIONS token wrapping @capacitor/local-notifications
     push.service.ts   PWA: Web Push subscription via SwPush + /api/push/... (server sends)
+    assistant.service.ts  AI assistant: settings, conversation, polling a run, accepting
+                      suggestions through the stores (online only, nothing on the device)
     native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
     language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
   shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
@@ -74,11 +76,12 @@ src/app/
     quick-add/        QuickAdd field + parser (parse.ts, grammar-en/-bg, recurrence)
     markdown/         renderMarkdown/toggleTask/applyFormat + MarkdownView (note pages)
   features/           auth, home, events, notes, tasks, categories, settings, sync,
-                      calendar (/calendar), search (/search)
+                      calendar (/calendar), search (/search), assistant (/assistant)
                       (<entity>-list/-detail/-form.page.ts; form handles create + edit)
 src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
 public/i18n/          en.json, bg.json (must have identical keys)
-e2e/                  auth, organizer, sync, reminders, calendar, search, smoke specs; helpers
+e2e/                  auth, organizer, sync, reminders, calendar, search, assistant, smoke specs;
+                      helpers; fake-ai.mjs (stands in for the AI service)
 android/              Capacitor project (committed)
 resources/            icon.png / splash.png sources (placeholder icon, scripts/make-icons.py)
 ```
@@ -160,6 +163,12 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 - Search (`/search`, toolbar icon on list pages, home and calendar, menu): minimum 2
   characters; device results are labelled "on this device". Show matched text only through
   `<app-highlight>` / `highlight()` (text nodes, never `innerHTML`).
+- Assistant (`features/assistant`): the menu entry and the settings section show only when the
+  server offers an AI service (`assistant.available()`). Its texts are model output: show them
+  with interpolation, never as HTML or Markdown (images could send data to other sites).
+  Requests for runs and messages carry `ngsw-bypass`, because the service worker would answer
+  them from its cache. A suggestion is applied through the stores with its own `client_id`;
+  "Edit" opens the normal form with `?proposal=<id>`, and saving the form accepts it.
 - New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
 
 ## Quick add, Markdown notes, line merge

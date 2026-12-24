@@ -1,0 +1,91 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>{{ 'assistant.title' | translate }}</ion-title>
+    @if (assistant.messages().length) {
+      <ion-buttons slot="end">
+        <ion-button (click)="clear()" [attr.aria-label]="'assistant.clear.title' | translate">
+          <ion-icon slot="icon-only" name="trash-outline" />
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="page-narrow" role="log" [attr.aria-label]="'assistant.conversation' | translate">
+    @if (assistant.settings(); as settings) {
+      @if (!settings.active) {
+        <app-empty-state icon="sparkles-outline" message="assistant.off">
+          <ion-button routerLink="/settings">{{ 'menu.settings' | translate }}</ion-button>
+        </app-empty-state>
+      } @else if (loaded() && !assistant.messages().length) {
+        <app-empty-state icon="sparkles-outline" message="assistant.empty" />
+      }
+    }
+    @for (message of assistant.messages(); track message.id) {
+      <article [class]="message.role">
+        <p class="text">{{ message.text }}</p>
+        @for (fact of message.facts; track fact.id) {
+          <p class="fact">
+            {{ 'assistant.remembered' | translate: { text: fact.text } }}
+            <ion-button size="small" fill="clear" (click)="forget(fact.id)">
+              {{ 'assistant.undo' | translate }}
+            </ion-button>
+          </p>
+        }
+        @for (proposal of message.proposals; track proposal.id) {
+          <app-proposal-card [proposal]="proposal" />
+        }
+      </article>
+      @if (message.role === 'user' && message.run.status === 'failed') {
+        <div class="failed" role="alert">
+          <p>{{ 'assistant.errors.' + message.run.error | translate }}</p>
+          @if ($last) {
+            <ion-button
+              size="small"
+              fill="outline"
+              [disabled]="busy()"
+              (click)="send(message.text)"
+            >
+              {{ 'assistant.retry' | translate }}
+            </ion-button>
+          }
+        </div>
+      }
+    }
+    @if (assistant.thinking()) {
+      <p class="thinking" role="status">
+        <ion-spinner name="dots" aria-hidden="true" />
+        {{ 'assistant.thinking' | translate }}
+      </p>
+    }
+  </div>
+</ion-content>
+
+@if (assistant.settings()?.active) {
+  <ion-footer>
+    <form class="page-narrow" (ngSubmit)="submit()">
+      <ion-textarea
+        name="text"
+        [(ngModel)]="text"
+        [autoGrow]="true"
+        [rows]="1"
+        [maxlength]="4000"
+        [placeholder]="'assistant.placeholder' | translate"
+        [attr.aria-label]="'assistant.placeholder' | translate"
+        (keydown.enter)="enter($event)"
+      />
+      <ion-button
+        type="submit"
+        [disabled]="busy() || assistant.thinking() || !text().trim()"
+        [attr.aria-label]="'assistant.send' | translate"
+      >
+        <ion-icon slot="icon-only" name="send-outline" />
+      </ion-button>
+    </form>
+    <p class="notice">{{ 'assistant.notice' | translate }}</p>
+  </ion-footer>
+}

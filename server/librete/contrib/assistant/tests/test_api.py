@@ -102,6 +102,17 @@ def test_chat_is_queued(auth_client, user, enabled):
     assert Message.objects.count() == 1
 
 
+def test_asking_again_replaces_the_question_without_an_answer(auth_client, user, enabled):
+    failed = make_run(user, status="failed")
+    answered = make_run(user)
+    for run in (failed, answered):
+        Message.objects.create(user=user, run=run, role="user", text="Hi")
+    assert auth_client.post(RUNS, {"kind": "chat", "text": "Hi"}).status_code == 202
+    runs = [message["run"]["id"] for message in auth_client.get(MESSAGES).json()]
+    assert failed.pk not in runs
+    assert answered.pk in runs and len(runs) == 2
+
+
 def test_inline_runs_answer_at_once(auth_client, enabled, model, settings):
     settings.ASSISTANT_INLINE = True
     model.steps = [{"reply": "Hello", "facts": [{"text": "Has a car"}]}]

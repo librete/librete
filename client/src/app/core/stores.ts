@@ -47,8 +47,8 @@ abstract class CategorizedStore<
     return this.injector.get(CategoriesStore);
   }
 
-  override async create(input: TInput): Promise<T> {
-    const item = await super.create(input);
+  override async create(input: TInput, clientId?: string): Promise<T> {
+    const item = await super.create(input, clientId);
     this.categories.adjustCount(item.category, this.countField, 1);
     return item;
   }

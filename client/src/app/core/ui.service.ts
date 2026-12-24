@@ -125,6 +125,22 @@ export class UiService {
     return role === 'confirm' ? ((data?.values as T | undefined) ?? null) : null;
   }
 
+  /** Asks for a text; resolves to null if cancelled. */
+  async prompt(header: string, value: string): Promise<string | null> {
+    const t = (key: string) => this.translate_.instant(key);
+    const alert = await this.alerts.create({
+      header: t(header),
+      inputs: [{ name: 'text', type: 'textarea', value, attributes: { maxlength: 500 } }],
+      buttons: [
+        { text: t('common.cancel'), role: 'cancel' },
+        { text: t('common.save'), role: 'confirm' },
+      ],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss();
+    return role === 'confirm' ? (data?.values?.text ?? '') : null;
+  }
+
   /** Asks for the account password; resolves to null if cancelled. */
   async promptPassword(header: string, message: string): Promise<string | null> {
     const t = (key: string) => this.translate_.instant(key);

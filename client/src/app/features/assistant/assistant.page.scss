@@ -1,0 +1,61 @@
+article {
+  max-width: 88%;
+  width: fit-content;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--ion-color-light);
+  color: var(--ion-color-light-contrast);
+  overflow-wrap: anywhere;
+}
+
+article.user {
+  margin-inline-start: auto;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+.text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.fact {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+
+.failed {
+  text-align: end;
+  color: var(--ion-color-danger);
+
+  p {
+    margin: 4px 0;
+  }
+}
+
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ion-color-medium);
+}
+
+form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+form ion-button[type='submit'] {
+  margin: 0 0 8px;
+}
+
+.notice {
+  margin: 0;
+  padding: 0 12px 6px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--ion-color-medium);
+}

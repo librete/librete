@@ -490,5 +490,70 @@
       "until": "{rule}, until {date}",
       "custom": "Custom repetition"
     }
+  },
+  "assistant": {
+    "title": "Assistant",
+    "conversation": "Conversation with the assistant",
+    "off": "Turn on the assistant in the settings to talk about your tasks, events and notes.",
+    "empty": "Tell me what you’re planning, for example “I’ll change the oil tomorrow”, or ask what needs attention.",
+    "placeholder": "Write a message",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "retry": "Try again",
+    "notice": "The assistant can be wrong. Check important information.",
+    "accept": "Accept",
+    "dismiss": "Dismiss",
+    "undo": "Undo",
+    "remembered": "Remembered: {text}",
+    "asOf": "As of {date}",
+    "newName": "New name: {name}",
+    "unknownTask": "A task that no longer exists",
+    "actions": {
+      "create_task": "New task",
+      "update_task": "Change task",
+      "complete_task": "Mark as finished",
+      "create_event": "New event",
+      "create_note": "New note"
+    },
+    "statuses": {
+      "accepted": "Accepted",
+      "dismissed": "Dismissed"
+    },
+    "changed": {
+      "title": "Task changed",
+      "message": "“{name}” was changed after the assistant suggested this. Apply it anyway?"
+    },
+    "clear": {
+      "title": "Delete conversation",
+      "message": "All messages and open suggestions will be deleted. Remembered facts stay."
+    },
+    "errors": {
+      "configuration": "The AI service is not set up correctly. Please tell the administrator.",
+      "quota": "The AI service has reached its limit. Please try again later.",
+      "timeout": "The AI service took too long to answer.",
+      "unavailable": "The AI service can’t be reached right now.",
+      "answer": "The AI service gave an answer Librete couldn’t use."
+    },
+    "privacy": {
+      "self": "Your data is processed on Librete’s own server.",
+      "other": "Your messages, tasks, events, notes and remembered facts are sent to {operator}."
+    },
+    "consent": {
+      "title": "Share your data?",
+      "agree": "Agree",
+      "self": "To answer you, the assistant reads your tasks, events, notes and remembered facts. They are processed on Librete’s own server and not sent to another company.",
+      "other": "To answer you, the assistant sends your messages, tasks, events, notes and remembered facts to {operator}, which processes them under its own terms. You can leave out categories below and turn this off at any time."
+    },
+    "settings": {
+      "enabled": "Use the assistant",
+      "backend": "AI service",
+      "excluded": "Categories the assistant can’t see",
+      "excludedNone": "None",
+      "excludedHint": "What you write in the conversation yourself is still sent.",
+      "facts": "What the assistant remembers",
+      "fact": "Remembered fact",
+      "editFact": "Edit “{text}”",
+      "forget": "Forget “{text}”"
+    }
   }
 }

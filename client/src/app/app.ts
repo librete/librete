@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   Injector,
+  computed,
   effect,
   inject,
   untracked,
@@ -28,6 +29,7 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AssistantService } from './core/assistant.service';
 import { AuthService } from './core/auth.service';
 import { NativeService } from './core/native.service';
 import { ConnectivityService } from './core/connectivity.service';
@@ -82,8 +84,12 @@ export class App {
     inject(TasksStore),
   ];
 
-  protected readonly pages = [
+  private readonly assistant = inject(AssistantService);
+  protected readonly pages = computed(() => [
     { title: 'menu.home', url: '/home', icon: 'home-outline' },
+    ...(this.assistant.available()
+      ? [{ title: 'assistant.title', url: '/assistant', icon: 'sparkles-outline' }]
+      : []),
     { title: 'menu.calendar', url: '/calendar', icon: 'calendar-number-outline' },
     { title: 'menu.events', url: '/events', icon: 'calendar-outline' },
     { title: 'menu.notes', url: '/notes', icon: 'document-text-outline' },
@@ -92,7 +98,7 @@ export class App {
     { title: 'menu.search', url: '/search', icon: 'search-outline' },
     { title: 'menu.sync', url: '/sync', icon: 'sync-outline' },
     { title: 'menu.settings', url: '/settings', icon: 'settings-outline' },
-  ];
+  ]);
 
   private readonly outlet = viewChild.required(IonRouterOutlet);
 
@@ -106,6 +112,13 @@ export class App {
         untracked(
           () => void this.auth.updateProfile({ time_zone: timeZone }).catch(() => undefined),
         );
+      }
+    });
+
+    // Whether the server offers the assistant (its menu entry), once per session.
+    effect(() => {
+      if (this.auth.user() && this.connectivity.reachable() && !this.assistant.settings()) {
+        untracked(() => void this.assistant.loadSettings().catch(() => undefined));
       }
     });
 

@@ -18,6 +18,7 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AssistantService } from '../../core/assistant.service';
 import { AuthService } from '../../core/auth.service';
 import { PushService } from '../../core/push.service';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
@@ -76,6 +77,7 @@ export default class EventFormPage implements OnInit {
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
   private readonly auth = inject(AuthService);
+  private readonly assistant = inject(AssistantService);
   private readonly reminders = inject(ReminderScheduler);
   protected readonly push = inject(PushService);
   protected readonly reminderOptions = REMINDER_OPTIONS;
@@ -86,6 +88,8 @@ export default class EventFormPage implements OnInit {
   readonly category = input<string>();
   /** Optional `?start=<ISO date>` (e.g. a calendar slot): prefills start, and end an hour later. */
   readonly start = input<string>();
+  /** `?proposal=<id>`: prefilled with a suggestion of the assistant, accepted by saving. */
+  readonly proposal = input<string>();
 
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
@@ -139,6 +143,14 @@ export default class EventFormPage implements OnInit {
       } else if (!id && this.categories.items().length === 1) {
         this.form.patchValue({ category: this.categories.items()[0].id });
       }
+      const payload = (await this.assistant.proposal(this.proposal()))?.payload;
+      if (payload) {
+        this.form.patchValue({
+          ...payload,
+          start_date: toLocalInput(payload.start_date),
+          end_date: toLocalInput(payload.end_date),
+        } as object);
+      }
     } catch (error) {
       await this.ui.loadError(error);
     }
@@ -162,9 +174,11 @@ export default class EventFormPage implements OnInit {
     };
     try {
       const id = this.id();
+      const proposal = await this.assistant.proposal(this.proposal());
       const event = id
         ? await this.store.update(Number(id), input)
-        : await this.store.create(input);
+        : await this.store.create(input, proposal?.client_id);
+      await this.assistant.accepted(proposal);
       if (input.reminders.length) {
         // First event with a reminder: ask for the notification permission (Android).
         void this.reminders.requestPermission();

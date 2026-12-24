@@ -142,6 +142,7 @@ Online only: nothing here is synced or kept for offline use, and the rows have a
 - `POST /api/assistant/runs/` `{"kind": "chat", "text"}` (≤ 4000 chars) or `{"kind":
   "review"}` → 202 with the run; refused with `{"detail", "code"}`: 403 `disabled`, 409
   `active` (one run per user at a time), 429 `user_limit` / `backend_limit` (24 h).
+  A chat with the same text as a failed one replaces that question ("Try again").
   `GET /api/assistant/runs/<id>/`: `status` queued → running → done | failed, `error`
   (`configuration`, `quota`, `timeout`, `unavailable`, `answer`), `result` (reviews:
   `{"summary", "items": [{"text", "type", "id"}]}`; type and id null when not about an item)

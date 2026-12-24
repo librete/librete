@@ -18,6 +18,7 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AssistantService } from '../../core/assistant.service';
 import { AuthService } from '../../core/auth.service';
 import { Priority, RepeatFrom, TaskStatus } from '../../core/models';
 import { PushService } from '../../core/push.service';
@@ -66,6 +67,7 @@ export default class TaskFormPage implements OnInit {
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
   private readonly auth = inject(AuthService);
+  private readonly assistant = inject(AssistantService);
   protected readonly push = inject(PushService);
   private readonly reminders = inject(ReminderScheduler);
   protected readonly reminderOptions = REMINDER_OPTIONS;
@@ -73,6 +75,8 @@ export default class TaskFormPage implements OnInit {
   readonly id = input<string>();
   readonly category = input<string>();
   readonly parent = input<string>();
+  /** `?proposal=<id>`: prefilled with a suggestion of the assistant, accepted by saving. */
+  readonly proposal = input<string>();
 
   protected readonly priorities = PRIORITIES;
   protected readonly busy = signal(false);
@@ -153,6 +157,14 @@ export default class TaskFormPage implements OnInit {
           reminders: this.auth.user()?.default_task_reminders ?? [],
         });
       }
+      const payload = (await this.assistant.proposal(this.proposal()))?.payload;
+      if (payload) {
+        this.form.patchValue({
+          ...payload,
+          ...(payload.start_date && { start_date: toLocalInput(payload.start_date) }),
+          ...(payload.end_date && { end_date: toLocalInput(payload.end_date) }),
+        } as object);
+      }
     } catch (error) {
       await this.ui.loadError(error);
     }
@@ -188,7 +200,11 @@ export default class TaskFormPage implements OnInit {
     };
     try {
       const id = this.id();
-      const task = id ? await this.store.update(Number(id), input) : await this.store.create(input);
+      const proposal = await this.assistant.proposal(this.proposal());
+      const task = id
+        ? await this.store.update(Number(id), input)
+        : await this.store.create(input, proposal?.client_id);
+      await this.assistant.accepted(proposal);
       if (input.reminders.length && this.due()) {
         // First task with a reminder: ask for the notification permission (Android).
         void this.reminders.requestPermission();

@@ -19,6 +19,7 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AssistantService } from '../../core/assistant.service';
 import { AuthService } from '../../core/auth.service';
 import { LANGUAGES, LanguageService } from '../../core/language.service';
 import { Language } from '../../core/models';
@@ -28,6 +29,7 @@ import { PushService } from '../../core/push.service';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { IonToggle } from '@ionic/angular/ion-toggle';
 import { UiService } from '../../core/ui.service';
+import { AssistantSettingsSection } from '../assistant/assistant-settings';
 import { confirmSignOut } from '../../shared/confirm-sign-out';
 import { FormError } from '../../shared/form-error';
 import {
@@ -58,6 +60,7 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
     IonSegmentButton,
     IonTitle,
     IonToolbar,
+    AssistantSettingsSection,
     FormError,
     IonSelect,
     IonSelectOption,
@@ -71,6 +74,7 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
 })
 export default class SettingsPage {
   protected readonly auth = inject(AuthService);
+  protected readonly assistant = inject(AssistantService);
   protected readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);

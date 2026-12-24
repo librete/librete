@@ -89,6 +89,10 @@
       }
     }
 
+    @if (assistant.available()) {
+      <app-assistant-settings />
+    }
+
     <ion-list-header>
       <ion-label>{{ 'settings.profile.title' | translate }}</ion-label>
     </ion-list-header>
