@@ -1,11 +1,13 @@
 """Starting runs: who may ask, how often, and cleaning up what got stuck."""
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from librete.utils.recurrence import zone
 
 from .backends import all_backends, available_backends
 from .models import AssistantSettings, Message, Run
@@ -47,6 +49,16 @@ def fail_stale_runs(now=None):
     Run.objects.filter(status=Run.Status.QUEUED, created_at__lt=now - MAX_QUEUED).update(
         status=Run.Status.FAILED, error=Run.Error.UNAVAILABLE, finished_at=now
     )
+
+
+def todays_review(user):
+    """The latest review since midnight in the user's time zone; a failed one only if there
+    is no other."""
+    fail_stale_runs()
+    tz = zone(user.time_zone)
+    midnight = datetime.combine(timezone.localdate(timezone=tz), time.min, tzinfo=tz)
+    reviews = Run.objects.filter(user=user, kind=Run.Kind.REVIEW, created_at__gte=midnight)
+    return reviews.exclude(status=Run.Status.FAILED).first() or reviews.first()
 
 
 def start_run(user, kind, text=""):

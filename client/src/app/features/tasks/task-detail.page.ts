@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonBadge } from '@ionic/angular/ion-badge';
@@ -18,6 +18,7 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AssistantService } from '../../core/assistant.service';
 import { Task } from '../../core/models';
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
@@ -62,9 +63,11 @@ export default class TaskDetailPage {
   private readonly categories = inject(CategoriesStore);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
+  protected readonly assistant = inject(AssistantService);
 
   readonly id = input.required<string>();
   protected readonly priorityColor = priorityColor;
+  protected readonly asking = signal(false);
 
   protected readonly task = computed(() => this.store.find(Number(this.id())));
   protected readonly colorOf = categoryColor;
@@ -94,6 +97,21 @@ export default class TaskDetailPage {
   toggle(task: Task, event?: Event) {
     event?.stopPropagation();
     void toggleTask(task, this.store, this.ui);
+  }
+
+  /** Asks in the assistant's conversation, where the suggestions appear. */
+  protected async suggestRelated(task: Task) {
+    this.asking.set(true);
+    try {
+      await this.assistant.send(
+        this.ui.translate('assistant.related.question', { name: task.name }),
+      );
+      await this.router.navigateByUrl('/assistant');
+    } catch (error) {
+      await this.ui.error(error);
+    } finally {
+      this.asking.set(false);
+    }
   }
 
   async remove() {

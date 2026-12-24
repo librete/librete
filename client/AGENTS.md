@@ -169,6 +169,8 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   Requests for runs and messages carry `ngsw-bypass`, because the service worker would answer
   them from its cache. A suggestion is applied through the stores with its own `client_id`;
   "Edit" opens the normal form with `?proposal=<id>`, and saving the form accepts it.
+  The home page's `ReviewCard` starts the day's review once (`dailyReview()`, also when the app
+  comes back to the foreground on another day) unless the server already has one of today.
 - New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
 
 ## Quick add, Markdown notes, line merge

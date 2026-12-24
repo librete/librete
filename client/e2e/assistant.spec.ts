@@ -119,3 +119,45 @@ test('finishes a task, dismisses, retries and clears', async ({ page }) => {
   await expect(chat).toContainText('Tell me what you’re planning');
   await expect(chat.locator('article')).toHaveCount(0);
 });
+
+test('reviews the day once, on the first visit of the home page, and on request', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/tasks/new');
+  await fill(page, 'Name', 'Clean the gutters');
+  await page.locator('ion-select[formcontrolname="category"]').click();
+  await page.getByRole('radio', { name: 'Personal' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/tasks\/\d+$/);
+  await turnOn(page);
+
+  let started = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/assistant/runs/')) started++;
+  });
+  await navigate(page, 'Home');
+  const card = page.locator('app-review-card');
+  await expect(card).toContainText('A calm day.', ANSWER);
+  await expect(card.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(card.getByRole('heading', { name: 'Later' })).toBeVisible();
+  await expect(card.getByRole('heading', { name: 'This week' })).toHaveCount(0);
+
+  await card.getByRole('button', { name: 'Accept' }).click();
+  await expect(card.locator('app-proposal-card').getByRole('status')).toHaveText('Accepted');
+  expect((await list(page, 'tasks/'))[0].priority).toBe('high');
+
+  // Opened again the same day: the same review.
+  await page.reload();
+  await expect(card.locator('app-proposal-card').getByRole('status')).toHaveText('Accepted');
+  expect(started).toBe(1);
+  await card.getByRole('button', { name: 'Review now' }).click();
+  await expect(card.getByRole('button', { name: 'Accept' })).toBeVisible(ANSWER);
+  expect(started).toBe(2);
+
+  await card.getByRole('link', { name: 'Clean the gutters before it rains.' }).click();
+  await expect(page).toHaveURL(/tasks\/\d+$/);
+  await page.getByRole('button', { name: 'Related suggestions' }).click();
+  await expect(page).toHaveURL(/\/assistant$/);
+  await expect(page.locator('app-assistant article.assistant')).toContainText('Hello!', ANSWER);
+});

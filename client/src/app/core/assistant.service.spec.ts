@@ -3,7 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { API, flushPromises, setup } from '../testing';
-import { AssistantMessage, AssistantService, POLL_MS, Proposal, Run } from './assistant.service';
+import {
+  AssistantMessage,
+  AssistantService,
+  AssistantSettings,
+  POLL_MS,
+  Proposal,
+  Review,
+  Run,
+} from './assistant.service';
 import { AuthService } from './auth.service';
 import { Task } from './models';
 
@@ -128,5 +136,62 @@ describe('AssistantService', () => {
     http.expectNone(`${API}/api/tasks/`);
     http.expectOne(`${url}proposals/5/`).flush({ ...proposal, status: 'accepted' });
     await again;
+  });
+
+  describe('daily review', () => {
+    const review = (status: Run['status']): Review => ({
+      ...run(status),
+      kind: 'review',
+      result: status === 'done' ? { summary: 'Calm', items: [] } : null,
+      proposals: [],
+    });
+    const starts = () => http.match({ method: 'POST', url: `${url}runs/` });
+
+    async function open(daily_review: boolean, existing: Review | null) {
+      const settings = assistant.loadSettings();
+      http.expectOne(`${url}settings/`).flush({ active: true, daily_review } as AssistantSettings);
+      await settings;
+      const done = assistant.dailyReview();
+      http.expectOne((r) => r.url === `${url}review/`).flush({ review: existing });
+      await vi.advanceTimersByTimeAsync(0);
+      return done;
+    }
+
+    it('starts one when there is none today, and looks only once a day', async () => {
+      const done = open(true, null);
+      await vi.advanceTimersByTimeAsync(0);
+      starts()[0].flush(review('queued'));
+      await done;
+      expect(assistant.reviewing()).toBe(true);
+      await assistant.dailyReview();
+      http.expectNone((r) => r.url === `${url}review/`);
+
+      await vi.advanceTimersByTimeAsync(POLL_MS);
+      runRequests()[0].flush(review('done'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(assistant.reviewing()).toBe(false);
+      expect(assistant.review()?.result?.summary).toBe('Calm');
+    });
+
+    it('shows the one of today without starting another', async () => {
+      await open(true, review('done'));
+      expect(starts()).toHaveLength(0);
+      expect(assistant.review()?.result?.summary).toBe('Calm');
+    });
+
+    it('starts none when the user turned it off', async () => {
+      await open(false, null);
+      expect(starts()).toHaveLength(0);
+      expect(assistant.review()).toBeNull();
+    });
+
+    it('keeps the earlier review when a new one fails', async () => {
+      await open(true, review('done'));
+      const again = assistant.startReview();
+      starts()[0].flush({ ...review('failed'), id: 2, error: 'quota' });
+      await again;
+      expect(assistant.reviewError()).toBe('quota');
+      expect(assistant.review()?.id).toBe(1);
+    });
   });
 });

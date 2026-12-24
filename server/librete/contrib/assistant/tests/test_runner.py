@@ -207,7 +207,7 @@ def test_review_keeps_only_links_to_known_items(chat, user):
         {
             "summary": "Calm week",
             "items": [
-                {"text": "Do it", "type": "task", "id": task.id},
+                {"text": "Do it", "when": "today", "type": "task", "id": task.id},
                 {"text": "What?", "type": "task", "id": task.id + 1},
             ],
         },
@@ -216,8 +216,8 @@ def test_review_keeps_only_links_to_known_items(chat, user):
     assert run.result == {
         "summary": "Calm week",
         "items": [
-            {"text": "Do it", "type": "task", "id": task.id},
-            {"text": "What?", "type": None, "id": None},
+            {"text": "Do it", "when": "today", "type": "task", "id": task.id},
+            {"text": "What?", "when": "later", "type": None, "id": None},
         ],
     }
     assert not Message.objects.exists()

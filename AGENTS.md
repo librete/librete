@@ -145,8 +145,11 @@ Online only: nothing here is synced or kept for offline use, and the rows have a
   A chat with the same text as a failed one replaces that question ("Try again").
   `GET /api/assistant/runs/<id>/`: `status` queued → running → done | failed, `error`
   (`configuration`, `quota`, `timeout`, `unavailable`, `answer`), `result` (reviews:
-  `{"summary", "items": [{"text", "type", "id"}]}`; type and id null when not about an item)
-  and `proposals`.
+  `{"summary", "items": [{"text", "when": "today" | "week" | "later", "type", "id"}]}`; type
+  and id null when not about an item) and `proposals`.
+- `GET /api/assistant/review/` → `{"review": <run as above> | null}`: the latest review since
+  midnight in the user's `time_zone` (a failed one only if there is no other). With
+  `daily_review` the app starts one when this is null, on the first open of the day.
 - `GET /api/assistant/messages/`: the last 100 messages, oldest first, each with its `run`,
   and for answers `proposals` and `facts`. `DELETE` clears the conversation (204).
 - Proposals change nothing by themselves. `payload` is the body of the normal API request:

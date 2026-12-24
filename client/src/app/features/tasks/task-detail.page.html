@@ -148,6 +148,12 @@
       </p>
 
       <div class="actions">
+        @if (assistant.settings()?.active && task.id > 0) {
+          <ion-button fill="outline" [disabled]="asking()" (click)="suggestRelated(task)">
+            <ion-icon slot="start" name="sparkles-outline" />
+            {{ 'assistant.related.button' | translate }}
+          </ion-button>
+        }
         <ion-button fill="outline" color="danger" (click)="remove()">
           <ion-icon slot="start" name="trash-outline" />
           {{ 'common.delete' | translate }}

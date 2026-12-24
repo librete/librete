@@ -220,6 +220,7 @@ def _review_result(answer, snapshot):
         items.append(
             {
                 "text": item.text,
+                "when": item.when,
                 "type": item.type if known else None,
                 "id": item.id if known else None,
             }

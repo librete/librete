@@ -18,8 +18,9 @@ from .serializers import (
     ProposalSerializer,
     RunDetailSerializer,
     RunInputSerializer,
+    TodaysReviewSerializer,
 )
-from .services import RunRefused, start_run
+from .services import RunRefused, start_run, todays_review
 
 MESSAGES_SHOWN = 100
 REFUSED = inline_serializer(
@@ -74,6 +75,14 @@ class MessagesView(APIView):
         Message.objects.filter(user=request.user).delete()
         Proposal.objects.filter(user=request.user, run__kind=Run.Kind.CHAT).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class TodaysReviewView(APIView):
+    """The user's latest review of today, or null: the app then starts one."""
+
+    @extend_schema(responses=TodaysReviewSerializer)
+    def get(self, request):
+        return Response(TodaysReviewSerializer({"review": todays_review(request.user)}).data)
 
 
 class OwnRowsMixin:

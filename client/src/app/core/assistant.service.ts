@@ -54,6 +54,19 @@ export interface Proposal {
   status: ProposalStatus;
 }
 
+export interface ReviewItem {
+  text: string;
+  when: 'today' | 'week' | 'later';
+  /** The item it is about, if any. */
+  type: 'task' | 'event' | 'note' | null;
+  id: number | null;
+}
+
+export interface Review extends Run {
+  result: { summary: string; items: ReviewItem[] } | null;
+  proposals: Proposal[];
+}
+
 export interface Fact {
   id: number;
   text: string;
@@ -75,6 +88,11 @@ const URL = '/api/assistant/';
 export const POLL_MS = 1500;
 const POLL_MAX_MS = 5000;
 
+/** Today as YYYY-MM-DD. */
+function localDay(): string {
+  return new Date().toLocaleDateString('sv');
+}
+
 function isActive(run: Run): boolean {
   return run.status === 'queued' || run.status === 'running';
 }
@@ -94,7 +112,12 @@ export class AssistantService {
 
   private readonly _settings = signal<AssistantSettings | null>(null);
   private readonly _messages = signal<AssistantMessage[]>([]);
-  private polling: ReturnType<typeof setTimeout> | null = null;
+  private readonly _review = signal<Review | null>(null);
+  private readonly lastReview = signal<Review | null>(null);
+  /** The runs being waited for, by id. */
+  private readonly polling = new Map<number, ReturnType<typeof setTimeout>>();
+  /** The day (local) `dailyReview` last looked for a review. */
+  private reviewDay = '';
 
   readonly settings = this._settings.asReadonly();
   readonly messages = this._messages.asReadonly();
@@ -104,12 +127,22 @@ export class AssistantService {
     const run = this._messages().at(-1)?.run;
     return !!run && isActive(run);
   });
+  /** The latest finished review of the day. */
+  readonly review = this._review.asReadonly();
+  readonly reviewing = computed(() => {
+    const run = this.lastReview();
+    return !!run && isActive(run);
+  });
+  readonly reviewError = computed(() => this.lastReview()?.error || null);
 
   constructor() {
     this.auth.signedOut.subscribe(() => {
-      this.stopPolling();
+      for (const id of this.polling.keys()) this.stopPolling(id);
       this._settings.set(null);
       this._messages.set([]);
+      this._review.set(null);
+      this.lastReview.set(null);
+      this.reviewDay = '';
     });
   }
 
@@ -125,7 +158,7 @@ export class AssistantService {
 
   async loadMessages(): Promise<void> {
     this._messages.set(await this.fetch<AssistantMessage[]>('messages/'));
-    if (this.thinking()) this.schedulePoll(POLL_MS);
+    if (this.thinking()) this.follow(this._messages().at(-1)!.run.id, () => this.loadMessages());
   }
 
   async send(text: string): Promise<void> {
@@ -135,28 +168,68 @@ export class AssistantService {
 
   async clear(): Promise<void> {
     await firstValueFrom(this.http.delete(`${URL}messages/`));
-    this.stopPolling();
+    const run = this._messages().at(-1)?.run;
+    if (run) this.stopPolling(run.id);
     this._messages.set([]);
+  }
+
+  // Review
+
+  /** Shows today's review; once a day it starts one, unless the user turned that off. */
+  async dailyReview(): Promise<void> {
+    const today = localDay();
+    if (this.reviewDay === today) return;
+    this.reviewDay = today;
+    try {
+      const { review } = await this.fetch<{ review: Review | null }>('review/');
+      this._review.set(null); // yesterday's
+      if (review) this.showReview(review);
+      else if (this._settings()?.daily_review) await this.startReview();
+    } catch (error) {
+      this.reviewDay = '';
+      throw error;
+    }
+  }
+
+  async startReview(): Promise<void> {
+    const body = { kind: 'review' };
+    this.showReview(await firstValueFrom(this.http.post<Review>(`${URL}runs/`, body)));
+  }
+
+  private showReview(review: Review) {
+    this.lastReview.set(review);
+    if (review.status === 'done') this._review.set(review);
+    if (isActive(review)) this.follow(review.id, (run) => this.showReview(run as Review));
   }
 
   /** The proposal a form was opened with (`?proposal=<id>`), if any. */
   async proposal(param: string | undefined): Promise<Proposal | undefined> {
     if (!param) return undefined;
     const id = Number(param);
-    if (!this._messages().length) await this.loadMessages();
-    return this._messages()
-      .flatMap((message) => message.proposals)
-      .find((proposal) => proposal.id === id);
+    const find = () =>
+      [...this._messages(), this._review()]
+        .flatMap((source) => source?.proposals ?? [])
+        .find((proposal) => proposal.id === id);
+    if (!find()) {
+      const [, { review }] = await Promise.all([
+        this.loadMessages(),
+        this.fetch<{ review: Review | null }>('review/'),
+      ]);
+      if (review) this.showReview(review);
+    }
+    return find();
   }
 
   async setStatus(id: number, status: ProposalStatus): Promise<void> {
     await firstValueFrom(this.http.patch(`${URL}proposals/${id}/`, { status }));
-    this.patchMessages((message) => ({
-      ...message,
-      proposals: message.proposals.map((proposal) =>
+    const change = <T extends { proposals: Proposal[] }>(source: T): T => ({
+      ...source,
+      proposals: source.proposals.map((proposal) =>
         proposal.id === id ? { ...proposal, status } : proposal,
       ),
-    }));
+    });
+    this.patchMessages(change);
+    this._review.update((review) => review && change(review));
   }
 
   /** The task a proposal changes; `changed` when it was edited since the assistant saw it. */
@@ -223,8 +296,8 @@ export class AssistantService {
   }
 
   async updateFact(id: number, text: string): Promise<Fact> {
-    const as_of = new Date().toLocaleDateString('sv'); // local YYYY-MM-DD
-    return firstValueFrom(this.http.patch<Fact>(`${URL}facts/${id}/`, { text, as_of }));
+    const body = { text, as_of: localDay() };
+    return firstValueFrom(this.http.patch<Fact>(`${URL}facts/${id}/`, body));
   }
 
   /** Forgets a fact; `restore` brings back the older one it replaced (undo). */
@@ -247,31 +320,32 @@ export class AssistantService {
     this._messages.update((messages) => messages.map(change));
   }
 
-  private schedulePoll(delay: number) {
-    this.stopPolling();
-    this.polling = setTimeout(() => void this.poll(delay), delay);
+  /** Asks for a run until it is finished, then calls `finished`. */
+  private follow(id: number, finished: (run: Run) => unknown, delay = POLL_MS) {
+    this.stopPolling(id);
+    this.polling.set(
+      id,
+      setTimeout(async () => {
+        const again = () => this.follow(id, finished, Math.min(delay * 1.3, POLL_MAX_MS));
+        const timer = this.polling.get(id);
+        try {
+          const run = await this.fetch<Run>(`runs/${id}/`);
+          // Cleared or signed out meanwhile.
+          if (this.polling.get(id) !== timer) return;
+          if (isActive(run)) return again();
+          await finished(run);
+          this.polling.delete(id);
+        } catch (error) {
+          const status = error instanceof HttpErrorResponse ? error.status : 0;
+          // The server or the network may come back; a missing run or session won't.
+          if (this.polling.get(id) === timer && (status === 0 || status >= 500)) again();
+        }
+      }, delay),
+    );
   }
 
-  private async poll(delay: number) {
-    this.polling = null;
-    const id = this._messages().at(-1)?.run.id;
-    if (!id) return;
-    const next = Math.min(delay * 1.3, POLL_MAX_MS);
-    try {
-      const run = await this.fetch<Run>(`runs/${id}/`);
-      // Cleared or signed out meanwhile.
-      if (this._messages().at(-1)?.run.id !== id) return;
-      if (isActive(run)) this.schedulePoll(next);
-      else await this.loadMessages();
-    } catch (error) {
-      const status = error instanceof HttpErrorResponse ? error.status : 0;
-      // The server or the network may come back; a missing run or session won't.
-      if (this.thinking() && (status === 0 || status >= 500)) this.schedulePoll(next);
-    }
-  }
-
-  private stopPolling() {
-    if (this.polling) clearTimeout(this.polling);
-    this.polling = null;
+  private stopPolling(id: number) {
+    clearTimeout(this.polling.get(id));
+    this.polling.delete(id);
   }
 }

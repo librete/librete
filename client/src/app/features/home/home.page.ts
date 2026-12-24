@@ -31,6 +31,7 @@ import { StatsService } from '../../core/stats.service';
 import { EventsStore, TasksStore, dueDate, isSeries, occurrenceKey } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { ActivityChart, ChartSeries } from '../../shared/activity-chart';
+import { ReviewCard } from '../assistant/review-card';
 import { eventParams } from '../events/event-list.page';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { QuickAdd } from '../../shared/quick-add/quick-add';
@@ -66,6 +67,7 @@ const DAY = 24 * 60 * 60 * 1000;
     ActivityChart,
     LocalDatePipe,
     QuickAdd,
+    ReviewCard,
     RouterLink,
     TranslatePipe,
   ],

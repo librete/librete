@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+import time_machine
 from django.utils import timezone
 
 from librete.contrib.assistant.models import (
@@ -17,6 +18,7 @@ pytestmark = pytest.mark.django_db
 
 SETTINGS = "/api/assistant/settings/"
 RUNS = "/api/assistant/runs/"
+REVIEW = "/api/assistant/review/"
 MESSAGES = "/api/assistant/messages/"
 FACTS = "/api/assistant/facts/"
 
@@ -159,6 +161,26 @@ def test_clearing_the_conversation_keeps_the_count(auth_client, user, other_user
     assert Run.objects.filter(user=user).exists()
     assert Message.objects.filter(user=other_user).exists()
     assert Proposal.objects.filter(user=other_user).exists()
+
+
+def test_todays_review_starts_at_local_midnight(auth_client, user, other_user):
+    user.time_zone = "Europe/Sofia"
+    user.save()
+    with time_machine.travel("2030-01-10T21:30Z", tick=False):  # 23:30 in Sofia
+        make_run(user, kind="review")
+
+    with time_machine.travel("2030-01-10T22:30Z", tick=False):
+        make_run(user)
+        make_run(other_user, kind="review")
+        assert auth_client.get(REVIEW).json() == {"review": None}
+        review = make_run(user, kind="review", result={"summary": "S", "items": []})
+        failed = make_run(user, kind="review", status="failed")
+        data = auth_client.get(REVIEW).json()["review"]
+        assert data["id"] == review.pk
+        assert data["result"]["summary"] == "S"
+        assert data["proposals"] == []
+        review.delete()
+        assert auth_client.get(REVIEW).json()["review"]["id"] == failed.pk
 
 
 def test_only_the_status_of_a_proposal_can_change(auth_client, user):

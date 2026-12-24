@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
@@ -55,6 +55,10 @@ export default class AssistantPage {
   protected readonly text = signal('');
   protected readonly busy = signal(false);
   protected readonly loaded = signal(false);
+  /** The server answers one request of a user at a time. */
+  protected readonly waiting = computed(
+    () => this.assistant.thinking() || this.assistant.reviewing(),
+  );
   private readonly content = viewChild.required(IonContent);
 
   constructor() {
@@ -86,7 +90,7 @@ export default class AssistantPage {
   protected enter(event: Event) {
     if ((event as KeyboardEvent).shiftKey || (event as KeyboardEvent).isComposing) return;
     event.preventDefault();
-    if (!this.busy() && !this.assistant.thinking()) this.submit();
+    if (!this.busy() && !this.waiting()) this.submit();
   }
 
   protected async send(text: string) {

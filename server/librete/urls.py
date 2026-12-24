@@ -12,6 +12,7 @@ from .contrib.assistant.views import (
     MessagesView,
     ProposalViewSet,
     RunViewSet,
+    TodaysReviewView,
 )
 from .contrib.categories.views import CategoryViewSet
 from .contrib.events.views import EventViewSet
@@ -49,6 +50,7 @@ urlpatterns = [
     path("api/users/me/delete/", AccountDeleteView.as_view(), name="user-delete"),
     path("api/users/me/ics/", FeedSettingsView.as_view(), name="user-ics"),
     path("api/assistant/settings/", AssistantSettingsView.as_view(), name="assistant-settings"),
+    path("api/assistant/review/", TodaysReviewView.as_view(), name="assistant-review"),
     path("api/assistant/messages/", MessagesView.as_view(), name="assistant-messages"),
     path("api/stats/", StatsView.as_view(), name="stats"),
     path("api/sync/", SyncView.as_view(), name="sync"),

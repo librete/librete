@@ -1,5 +1,5 @@
 // Stands in for the AI service (OpenAI-compatible API) in the end-to-end tests: the answer
-// depends only on the user's message.
+// depends only on the user's message and items.
 import { createServer } from 'node:http';
 
 const PORT = 8009;
@@ -42,6 +42,20 @@ function answer(prompt) {
   return { reply: 'Hello!' };
 }
 
+function review(prompt) {
+  const task = Number(prompt.match(/\[task (\d+)\]/)?.[1]);
+  return {
+    summary: 'A calm day.',
+    items: [
+      { text: 'Clean the gutters before it rains.', when: 'today', type: 'task', id: task },
+      { text: 'Buy winter washer fluid.', when: 'later' },
+    ],
+    suggestions: [
+      { action: 'update_task', reason: 'Rain is coming.', task_id: task, priority: 'high' },
+    ],
+  };
+}
+
 function text(content) {
   return typeof content === 'string' ? content : content.map((part) => part.text ?? '').join('\n');
 }
@@ -50,14 +64,17 @@ createServer(async (request, response) => {
   if (request.method === 'GET') return response.end('ok');
   let body = '';
   for await (const chunk of request) body += chunk;
-  const user = JSON.parse(body).messages.filter(({ role }) => role === 'user');
+  const { messages, tools } = JSON.parse(body);
+  const user = messages.filter(({ role }) => role === 'user');
   const prompt = text(user.at(-1).content);
   response.setHeader('Content-Type', 'application/json');
   if (prompt.split('</data>').at(-1).includes('fail')) {
     response.statusCode = 429;
     return response.end(JSON.stringify({ error: { message: 'Limit', type: 'error', code: null } }));
   }
-  const call = { name: 'final_result', arguments: JSON.stringify(answer(prompt)) };
+  const output = tools.find((tool) => tool.function.name === 'final_result').function;
+  const result = 'summary' in output.parameters.properties ? review(prompt) : answer(prompt);
+  const call = { name: 'final_result', arguments: JSON.stringify(result) };
   const message = {
     role: 'assistant',
     content: null,

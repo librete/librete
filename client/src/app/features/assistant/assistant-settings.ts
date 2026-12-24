@@ -44,6 +44,16 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
       @if (current(); as backend) {
         <ion-note class="notice">{{ privacy(backend) }}</ion-note>
       }
+      @if (saved.active) {
+        <ion-item lines="none">
+          <ion-toggle
+            [checked]="saved.daily_review"
+            (ionChange)="setDailyReview($any($event).detail.checked)"
+          >
+            {{ 'assistant.settings.dailyReview' | translate }}
+          </ion-toggle>
+        </ion-item>
+      }
       @if (saved.backends.length > 1) {
         <ion-select
           class="backend"
@@ -163,6 +173,11 @@ export class AssistantSettingsSection {
     if (on === this.assistant.settings()?.active) return;
     const done = on ? await this.use(this.current()!) : await this.save({ enabled: false });
     if (!done) (event.target as HTMLIonToggleElement).checked = !on;
+  }
+
+  protected setDailyReview(daily_review: boolean) {
+    // Also fired when the value is set from the settings.
+    if (daily_review !== this.assistant.settings()?.daily_review) void this.save({ daily_review });
   }
 
   protected async choose(event: CustomEvent<{ value: string }>) {

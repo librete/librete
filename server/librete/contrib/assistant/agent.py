@@ -89,7 +89,11 @@ class ChatAnswer(BaseModel):
 
 
 class ReviewItem(BaseModel):
-    text: str = Field(description="One or two sentences.")
+    text: str = Field(description="One or two sentences: what, and why now.")
+    when: Literal["today", "week", "later"] = Field(
+        "later",
+        description="today: needs attention today; week: within 7 days; later: after that.",
+    )
     type: Literal["task", "event", "note"] | None = None
     id: int | None = Field(None, description="Id of the item this is about, if any.")
 

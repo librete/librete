@@ -47,7 +47,7 @@
             <ion-button
               size="small"
               fill="outline"
-              [disabled]="busy()"
+              [disabled]="busy() || waiting()"
               (click)="send(message.text)"
             >
               {{ 'assistant.retry' | translate }}
@@ -55,6 +55,12 @@
           }
         </div>
       }
+    }
+    @if (assistant.reviewing()) {
+      <p class="thinking" role="status">
+        <ion-spinner name="dots" aria-hidden="true" />
+        {{ 'assistant.review.wait' | translate }}
+      </p>
     }
     @if (assistant.thinking()) {
       <p class="thinking" role="status">
@@ -80,7 +86,7 @@
       />
       <ion-button
         type="submit"
-        [disabled]="busy() || assistant.thinking() || !text().trim()"
+        [disabled]="busy() || waiting() || !text().trim()"
         [attr.aria-label]="'assistant.send' | translate"
       >
         <ion-icon slot="icon-only" name="send-outline" />

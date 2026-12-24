@@ -130,6 +130,7 @@ class FactSerializer(serializers.ModelSerializer):
 
 class ReviewItemSerializer(serializers.Serializer):
     text = serializers.CharField()
+    when = serializers.ChoiceField(choices=["today", "week", "later"])
     type = serializers.ChoiceField(choices=["task", "event", "note"], allow_null=True)
     id = serializers.IntegerField(allow_null=True)
 
@@ -154,6 +155,10 @@ class RunDetailSerializer(RunSerializer):
     class Meta(RunSerializer.Meta):
         fields = (*RunSerializer.Meta.fields, "proposals")
         read_only_fields = fields
+
+
+class TodaysReviewSerializer(serializers.Serializer):
+    review = RunDetailSerializer(allow_null=True)
 
 
 class RunInputSerializer(serializers.Serializer):

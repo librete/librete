@@ -553,7 +553,21 @@
       "facts": "What the assistant remembers",
       "fact": "Remembered fact",
       "editFact": "Edit “{text}”",
-      "forget": "Forget “{text}”"
+      "forget": "Forget “{text}”",
+      "dailyReview": "Review my day when I first open Librete"
+    },
+    "review": {
+      "title": "Review of the day",
+      "today": "Today",
+      "week": "This week",
+      "later": "Later",
+      "start": "Review now",
+      "working": "Looking through your tasks and events…",
+      "wait": "The review of your day is being prepared. You can write when it’s ready."
+    },
+    "related": {
+      "button": "Related suggestions",
+      "question": "What goes together with my task “{name}”? Suggest related tasks and what to prepare or check."
     }
   }
 }
