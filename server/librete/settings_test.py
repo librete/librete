@@ -13,4 +13,6 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+ASSISTANT_BACKENDS = {}
+ASSISTANT_INLINE = False
 LOGGING = {"version": 1, "disable_existing_loggers": False}

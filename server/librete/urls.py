@@ -6,6 +6,13 @@ from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
+from .contrib.assistant.views import (
+    AssistantSettingsView,
+    FactViewSet,
+    MessagesView,
+    ProposalViewSet,
+    RunViewSet,
+)
 from .contrib.categories.views import CategoryViewSet
 from .contrib.events.views import EventViewSet
 from .contrib.ics.views import FeedSettingsView, FeedView
@@ -24,6 +31,10 @@ router.register("notes", NoteViewSet, basename="note")
 router.register("tasks", TaskViewSet, basename="task")
 router.register("push/subscriptions", PushSubscriptionViewSet, basename="push-subscription")
 
+router.register("assistant/runs", RunViewSet, basename="assistant-run")
+router.register("assistant/proposals", ProposalViewSet, basename="assistant-proposal")
+router.register("assistant/facts", FactViewSet, basename="assistant-fact")
+
 
 def health(request):
     with connection.cursor() as cursor:
@@ -37,6 +48,8 @@ urlpatterns = [
     path("api/users/me/", MeView.as_view(), name="user-me"),
     path("api/users/me/delete/", AccountDeleteView.as_view(), name="user-delete"),
     path("api/users/me/ics/", FeedSettingsView.as_view(), name="user-ics"),
+    path("api/assistant/settings/", AssistantSettingsView.as_view(), name="assistant-settings"),
+    path("api/assistant/messages/", MessagesView.as_view(), name="assistant-messages"),
     path("api/stats/", StatsView.as_view(), name="stats"),
     path("api/sync/", SyncView.as_view(), name="sync"),
     path("api/search/", SearchView.as_view(), name="search"),

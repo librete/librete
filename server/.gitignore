@@ -12,6 +12,7 @@ htmlcov/
 .vscode/
 .idea/
 deploy/.env
+deploy/assistant.env
 deploy/backups/
 deploy/web/*
 !deploy/web/.gitkeep

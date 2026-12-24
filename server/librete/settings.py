@@ -5,6 +5,7 @@ All deployment-specific values come from environment variables (or a `.env` file
 project root). See `.env.example` for the full list.
 """
 
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -67,6 +68,7 @@ INSTALLED_APPS = [
     "librete.contrib.reminders.apps.RemindersConfig",
     "librete.contrib.sync.apps.SyncConfig",
     "librete.contrib.search.apps.SearchConfig",
+    "librete.contrib.assistant.apps.AssistantConfig",
 ]
 
 if DEBUG:
@@ -216,6 +218,9 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "SyncTypeEnum": "librete.contrib.sync.models.Change.Type",
         "SyncOpEnum": "librete.contrib.sync.models.Change.Op",
+        "TaskStatusEnum": "librete.contrib.tasks.models.Task.Status",
+        "AssistantRunStatusEnum": "librete.contrib.assistant.models.Run.Status",
+        "ProposalStatusEnum": "librete.contrib.assistant.models.Proposal.Status",
     },
 }
 
@@ -259,6 +264,39 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
 VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:admin@localhost")
+
+
+# No banner in the worker's log and no daily version check at a third party.
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
+os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
+
+# Assistant: the AI services users can choose from, by name (see contrib/assistant). The
+# feature is hidden while the list is empty.
+
+
+def _assistant_backend(name):
+    prefix = f"ASSISTANT_{name.upper()}"
+    return {
+        "model": env(f"{prefix}_MODEL"),
+        "api_key": env(f"{prefix}_API_KEY", default=""),
+        "base_url": env(f"{prefix}_BASE_URL", default=""),
+        "hosted_by": env(f"{prefix}_HOSTED_BY", default=""),
+        "label": env(f"{prefix}_LABEL", default=""),
+        "access": env(f"{prefix}_ACCESS", default="selected"),
+        "context": env.int(f"{prefix}_CONTEXT", default=16_000),
+        "concurrency": env.int(f"{prefix}_CONCURRENCY", default=1),
+        "timeout": env.int(f"{prefix}_TIMEOUT", default=300),
+        "daily_runs": env.int(f"{prefix}_DAILY_RUNS", default=0),
+    }
+
+
+ASSISTANT_BACKENDS = {
+    name: _assistant_backend(name) for name in env.list("ASSISTANT_BACKENDS", default=[])
+}
+# Requests per user in 24 hours, over all backends.
+ASSISTANT_USER_DAILY_RUNS = env.int("ASSISTANT_USER_DAILY_RUNS", default=50)
+# Run requests inside the web request instead of the worker (development and tests only).
+ASSISTANT_INLINE = env.bool("ASSISTANT_INLINE", default=False)
 
 
 # Internationalization

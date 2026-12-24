@@ -2,7 +2,7 @@
 #   cp .env.example .env   # then edit
 #   docker compose up -d --build
 
-# Shared by the API and the reminder worker.
+# Shared by the API and the workers.
 x-app-environment: &app-environment
   SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in deploy/.env}
   DATABASE_URL: postgres://librete:${POSTGRES_PASSWORD}@db:5432/librete
@@ -43,6 +43,9 @@ services:
     build: ..
     restart: unless-stopped
     environment: *app-environment
+    env_file: &assistant-env
+      - path: assistant.env  # the AI services (see assistant.env.example)
+        required: false
     depends_on:
       db:
         condition: service_healthy
@@ -66,6 +69,45 @@ services:
       api:
         condition: service_healthy
 
+  # Answers requests to the AI assistant; idle while no AI service is configured.
+  assistant:
+    build: ..
+    restart: unless-stopped
+    command: ["python", "manage.py", "run_assistant", "--loop", "--heartbeat", "/tmp/worker-heartbeat"]
+    environment:
+      <<: *app-environment
+      RUN_MIGRATIONS: "0"  # the API container runs them
+    env_file: *assistant-env
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/worker-heartbeat -mmin -5 | grep -q ."]
+      interval: 60s
+      start_period: 120s
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  # Optional: open models such as Qwen on this machine (docker compose --profile ollama up -d).
+  # Its API has no login, so never publish the port.
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
+    restart: unless-stopped
+    environment:
+      # The default (4096 on small GPUs) would silently cut off most of the user's items.
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-16384}
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama-data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -88,3 +130,4 @@ volumes:
   db-data:
   caddy-data:
   caddy-config:
+  ollama-data:

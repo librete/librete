@@ -7,7 +7,7 @@ reminders, recurrence and offline sync contracts are in the root `AGENTS.md`.
 ## Stack
 - Python 3.13 (`.python-version`), **uv** (`pyproject.toml`, `uv.lock`)
 - Django **5.2 LTS**, Django REST framework, django-filter, drf-spectacular (OpenAPI),
-  python-dateutil (RRULE expansion)
+  python-dateutil (RRULE expansion), Pydantic AI (assistant)
 - **django-allauth headless** ("app" client) for authentication; django-parler for the
   translated default categories
 - PostgreSQL in Docker/production, SQLite by default locally; WhiteNoise, gunicorn, Caddy
@@ -25,6 +25,8 @@ uv run python manage.py makemessages -l bg --ignore=.venv --ignore=staticfiles -
 uv run python manage.py compilemessages -l bg --ignore=.venv   # commit the .mo file too
 uv run python manage.py generate_vapid_keys         # Web Push key pair (with DEBUG=1)
 uv run python manage.py send_reminders [--loop] [--heartbeat FILE]  # due reminders + top-up
+uv run python manage.py run_assistant [--loop] [--heartbeat FILE]   # queued AI requests
+uv run python manage.py assistant_eval --backend NAME  # real requests: slow or costs money
 docker compose up --build                 # API + reminder worker + Postgres on :8000
 ```
 `uv` may live in `~/.local/bin`. Run the suite against Postgres with
@@ -67,6 +69,12 @@ librete/
                        WorkerRun, commands generate_vapid_keys / send_reminders
     sync/              offline sync: Change (per-user change log), signals that record
                        it, resources.py (type → model/serializer/queryset), SyncView
+    assistant/         AI assistant: backends.py (services from ASSISTANT_* and who may use
+                       them), services.py (start_run, limits, stale runs), context.py
+                       (Snapshot + prompt), agent.py (Pydantic AI: instructions, tools, answer
+                       structure), proposals.py (suggestion → checked API payload), runner.py
+                       (claim, ask, save), evaluation.py (scenarios), commands run_assistant /
+                       assistant_eval
     search/            SearchView (/api/search/); migration 0001 = pg_trgm + GIN trigram
                        indexes (PostgreSQL only, no-op elsewhere)
     ics/               calendar feed: feed.py (build_feed, iCalendar via `icalendar`),
@@ -75,7 +83,7 @@ librete/
   tests/               factories, cross-cutting tests (ownership, pagination, i18n, misc)
 conftest.py            fixtures: api_client, user, other_user, auth_client, client_for
 locale/bg/             Bulgarian catalogue
-deploy/                production compose (Postgres, API, reminder worker, Caddy), Caddyfile,
+deploy/                production compose (Postgres, API, workers, optional Ollama, Caddy), Caddyfile,
                        backup.sh, README
 ```
 
@@ -101,6 +109,26 @@ greatest `similarity`/`word_similarity` over the fields (events name/location/de
 notes name/text, tasks name/description, categories name/description); match when ≥ 0.3 or
 icontains (score ≥ 0.5). SQLite: icontains only (ASCII-only case folding), score 1.0. Sorted
 by score, then `updated_at`, descending. `item` is exactly the detail payload.
+
+## Assistant
+- Backends come only from the environment (`deploy/assistant.env.example`), never from users:
+  the server sends requests to these URLs. Nothing switches a user to another backend.
+- Order of trust: `usable_backend` (enabled, access, consent for the operator) is checked when a
+  run starts and again before anything is sent. `load_snapshot` drops excluded categories
+  first; whatever the model sees or proposes goes through the `Snapshot`.
+- **Tools must not use the ORM**: Pydantic AI runs them in other threads, i.e. on other
+  database connections. They read the `Snapshot`.
+- The model never writes. Its suggestions are checked with the normal serializers, sent back
+  once when invalid, then dropped, and stored as `Proposal`s the app applies.
+- Never log prompts, answers or exception messages of a run (they quote both), and don't
+  register messages, proposals, facts or results in the admin.
+- `agent.py` and `runner.py` import the AI libraries, which takes seconds; the web process must
+  not import them at start (only `ASSISTANT_INLINE` does, lazily).
+- No transaction or row lock is held while a model answers. A run is saved only while it is
+  still `running` with the same `started_at` (it may have been given up or requeued).
+- Tests use the `model` fixture (`FakeModel` steps); real requests are blocked. `test_http.py`
+  runs the real client against a local server. After changing instructions, tools or the
+  answer structure run `assistant_eval` against every backend in use.
 
 ## Conventions and rules
 - **Every user-owned model extends `OwnedModel`**; viewsets extend `OwnedModelViewSet`

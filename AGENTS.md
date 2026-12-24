@@ -130,6 +130,32 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
   Nothing if that `client_id` exists for the author or the rule ended. Un-finishing
   doesn't delete it.
 
+### Assistant
+Online only: nothing here is synced or kept for offline use, and the rows have a `user` FK
+(not `OwnedModel`). The app talks only to this API; the server calls the AI services.
+- `GET/PATCH /api/assistant/settings/`: `enabled`, `backend`, `consent_operator`,
+  `consent_at` (read-only), `excluded_categories`, `daily_review`, and read-only `active` and
+  `backends` (`[{name, label, operator}]`, what this user may choose; empty → the app hides the
+  feature). `operator` is who receives the data (`self` = the server's own). Turning it on needs
+  `consent_operator` = the chosen backend's `operator`; when a backend's operator changes, or
+  the user picks one of another operator, `active` is false until they agree again.
+- `POST /api/assistant/runs/` `{"kind": "chat", "text"}` (≤ 4000 chars) or `{"kind":
+  "review"}` → 202 with the run; refused with `{"detail", "code"}`: 403 `disabled`, 409
+  `active` (one run per user at a time), 429 `user_limit` / `backend_limit` (24 h).
+  `GET /api/assistant/runs/<id>/`: `status` queued → running → done | failed, `error`
+  (`configuration`, `quota`, `timeout`, `unavailable`, `answer`), `result` (reviews:
+  `{"summary", "items": [{"text", "type", "id"}]}`; type and id null when not about an item)
+  and `proposals`.
+- `GET /api/assistant/messages/`: the last 100 messages, oldest first, each with its `run`,
+  and for answers `proposals` and `facts`. `DELETE` clears the conversation (204).
+- Proposals change nothing by themselves. `payload` is the body of the normal API request:
+  POST for `create_task|event|note`, adding the proposal's `client_id`; PATCH on task
+  `target_id` with `If-Match: target_version` for `update_task|complete_task`. The app applies
+  it, then sends `PATCH /api/assistant/proposals/<id>/` `{"status": "accepted" | "dismissed"}`.
+- `/api/assistant/facts/`: `{id, text, as_of, created_at}`, paginated. A newer fact hides the
+  one it replaces; `DELETE …/<id>/` removes both, `?restore=1` brings the older one back (undo).
+- Replies, reasons and review texts are plain text from a model: never render them as HTML.
+
 ### Offline sync
 Applies to categories, events, notes and tasks (everything on `OwnedModel`). New fields
 (`Category.color` — `#rrggbb` or null, input any case; event recurrence fields; task

@@ -11,3 +11,4 @@ htmlcov
 .coverage
 deploy/web/*
 deploy/.env
+deploy/assistant.env
