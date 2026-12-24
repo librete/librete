@@ -26,6 +26,18 @@ ion-segment {
   margin: 8px 0 0;
 }
 
+.overdue {
+  color: var(--ion-color-danger);
+}
+
+ion-item-divider.overdue {
+  --color: var(--ion-color-danger);
+}
+
+.due.overdue {
+  font-weight: 500;
+}
+
 .finished h2 {
   text-decoration: line-through;
   color: var(--ion-color-medium);

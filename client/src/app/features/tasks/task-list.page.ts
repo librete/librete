@@ -3,6 +3,7 @@ import { IonBadge } from '@ionic/angular/ion-badge';
 import { IonCheckbox } from '@ionic/angular/ion-checkbox';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
+import { IonItemDivider } from '@ionic/angular/ion-item-divider';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonSegment } from '@ionic/angular/ion-segment';
 import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
@@ -11,7 +12,7 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Task } from '../../core/models';
-import { CategoriesStore, TasksStore } from '../../core/stores';
+import { CategoriesStore, TasksStore, dueDate } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
 import { confirmDelete } from '../../shared/confirm-delete';
@@ -21,10 +22,23 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { QuickAdd } from '../../shared/quick-add/quick-add';
 import { SwipeItem } from '../../shared/swipe-item';
 import { matchesSearch } from '../search';
-import { comparePriority, priorityColor, toggleTask } from './task-status';
+import {
+  DueGroup,
+  compareDue,
+  comparePriority,
+  dueGroup,
+  isOverdue,
+  priorityColor,
+  toggleTask,
+} from './task-status';
 
 type Filter = 'active' | 'finished' | 'all';
-type Order = 'newest' | 'oldest' | 'priority' | 'start' | 'name';
+interface Row {
+  key: number | string;
+  group?: DueGroup;
+  task?: Task;
+}
+type Order = 'due' | 'priority' | 'newest' | 'oldest' | 'name';
 
 @Component({
   selector: 'app-task-list',
@@ -33,6 +47,7 @@ type Order = 'newest' | 'oldest' | 'priority' | 'start' | 'name';
     IonCheckbox,
     IonIcon,
     IonItem,
+    IonItemDivider,
     IonLabel,
     IonSegment,
     IonSegmentButton,
@@ -54,9 +69,11 @@ export default class TaskListPage {
   protected readonly markers = inject(SyncMarkers);
 
   protected readonly filter = signal<Filter>('active');
-  protected readonly order = signal<Order>('priority');
+  protected readonly order = signal<Order>('due');
   protected readonly search = signal('');
   protected readonly priorityColor = priorityColor;
+  protected readonly dueDate = dueDate;
+  protected readonly isOverdue = isOverdue;
 
   protected readonly tasks = computed(() => {
     const filter = this.filter();
@@ -70,8 +87,8 @@ export default class TaskListPage {
         switch (order) {
           case 'oldest':
             return time(a.created_at) - time(b.created_at);
-          case 'start':
-            return time(a.start_date) - time(b.start_date);
+          case 'due':
+            return compareDue(a, b) || comparePriority(a, b);
           case 'name':
             return a.name.localeCompare(b.name);
           case 'priority':
@@ -80,6 +97,24 @@ export default class TaskListPage {
             return time(b.created_at) - time(a.created_at);
         }
       });
+  });
+
+  /** The list, with group headings (overdue, today…) for active tasks sorted by due date. */
+  protected readonly rows = computed<Row[]>(() => {
+    const tasks = this.tasks();
+    if (this.filter() !== 'active' || this.order() !== 'due') {
+      return tasks.map((task) => ({ key: task.id, task }));
+    }
+    const now = new Date();
+    const rows: Row[] = [];
+    let previous: DueGroup | null = null;
+    for (const task of tasks) {
+      const group = dueGroup(task, now);
+      if (group !== previous) rows.push({ key: group, group });
+      rows.push({ key: task.id, task });
+      previous = group;
+    }
+    return rows;
   });
 
   protected readonly refresh = () => this.load(true);

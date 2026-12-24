@@ -23,3 +23,8 @@
     color: var(--ion-color-medium);
   }
 }
+
+ion-note.overdue {
+  color: var(--ion-color-danger);
+  font-weight: 500;
+}

@@ -28,12 +28,13 @@ import { AuthService } from '../../core/auth.service';
 import { LanguageService } from '../../core/language.service';
 import { Stats } from '../../core/models';
 import { StatsService } from '../../core/stats.service';
-import { EventsStore, TasksStore, isSeries, occurrenceKey } from '../../core/stores';
+import { EventsStore, TasksStore, dueDate, isSeries, occurrenceKey } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { ActivityChart, ChartSeries } from '../../shared/activity-chart';
 import { eventParams } from '../events/event-list.page';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { QuickAdd } from '../../shared/quick-add/quick-add';
+import { compareDue, isOverdue } from '../tasks/task-status';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -108,11 +109,11 @@ export default class HomePage {
     this.tasks
       .items()
       .filter((task) => task.status === 'active')
-      .sort((a, b) =>
-        (a.end_date ?? a.start_date ?? '9999').localeCompare(b.end_date ?? b.start_date ?? '9999'),
-      )
+      .sort(compareDue)
       .slice(0, 5),
   );
+  protected readonly dueDate = dueDate;
+  protected readonly isOverdue = isOverdue;
 
   protected readonly chartLabels = computed(() => {
     const locale = this.language.current() === 'bg' ? 'bg-BG' : 'en-GB';

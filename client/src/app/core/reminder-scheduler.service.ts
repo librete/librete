@@ -14,7 +14,7 @@ import {
 } from './local-notifications';
 import { CalendarEvent, Task } from './models';
 import { OutboxService } from './outbox.service';
-import { CategoriesStore, EventsStore, TasksStore, isSeries } from './stores';
+import { CategoriesStore, EventsStore, TasksStore, dueDate, isSeries } from './stores';
 
 /** Reminders are scheduled for events starting (tasks due) within this many days. */
 export const WINDOW_DAYS = 30;
@@ -48,11 +48,6 @@ function itemKey(reminder: Pick<DeviceReminder, 'kind' | 'itemId' | 'occurrence'
 /** One snooze per item: snoozing again replaces it. */
 export function snoozeId(reminder: Pick<DeviceReminder, 'kind' | 'itemId' | 'occurrence'>) {
   return reminderId(`snooze-${itemKey(reminder)}`, 0);
-}
-
-/** A task's due date: `end_date`, else `start_date` (as on the server). */
-export function dueDate(task: Task): string | null {
-  return task.end_date ?? task.start_date;
 }
 
 export interface ReminderText {

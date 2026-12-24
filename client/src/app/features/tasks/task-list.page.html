@@ -30,51 +30,59 @@
       [value]="order()"
       (ionChange)="order.set($any($event).detail.value)"
     >
+      <ion-select-option value="due">{{ 'common.order.due' | translate }}</ion-select-option>
       <ion-select-option value="priority">{{
         'common.order.priority' | translate
       }}</ion-select-option>
-      <ion-select-option value="start">{{ 'common.order.start' | translate }}</ion-select-option>
       <ion-select-option value="newest">{{ 'common.order.newest' | translate }}</ion-select-option>
       <ion-select-option value="oldest">{{ 'common.order.oldest' | translate }}</ion-select-option>
       <ion-select-option value="name">{{ 'common.order.name' | translate }}</ion-select-option>
     </ion-select>
   </ion-item>
 
-  @for (task of tasks(); track task.id) {
-    <app-swipe-item
-      [link]="['/tasks', task.id]"
-      [marker]="markers.marker('tasks', task.id)"
-      [color]="colorOf(task.category)"
-      [muted]="task.status === 'finished'"
-      (delete)="remove(task)"
-    >
-      <ion-checkbox
-        slot="start"
-        [checked]="task.status === 'finished'"
-        [attr.aria-label]="'tasks.toggle' | translate: { name: task.name }"
-        (click)="toggle(task, $event)"
-      />
-      <ion-label>
-        <h2>{{ task.name }}</h2>
-        <p class="meta">
-          @if (parentName(task); as parent) {
-            <span><ion-icon name="git-branch-outline" />{{ parent }}</span>
-          }
-          <span
-            ><ion-icon name="folder-outline" [style.color]="colorOf(task.category)" />{{
-              categories.byId().get(task.category)?.name
-            }}</span
-          >
-          @if (task.start_date) {
-            <span><ion-icon name="time-outline" />{{ task.start_date | localDate: 'short' }}</span>
-          }
-        </p>
-      </ion-label>
-      @if (task.priority) {
-        <ion-badge slot="end" [color]="priorityColor(task.priority)">
-          {{ 'tasks.priorities.' + task.priority | translate }}
-        </ion-badge>
-      }
-    </app-swipe-item>
+  @for (row of rows(); track row.key) {
+    @if (row.group; as group) {
+      <ion-item-divider [class.overdue]="group === 'overdue'">
+        <ion-label>{{ 'tasks.groups.' + group | translate }}</ion-label>
+      </ion-item-divider>
+    } @else if (row.task; as task) {
+      <app-swipe-item
+        [link]="['/tasks', task.id]"
+        [marker]="markers.marker('tasks', task.id)"
+        [color]="colorOf(task.category)"
+        [muted]="task.status === 'finished'"
+        (delete)="remove(task)"
+      >
+        <ion-checkbox
+          slot="start"
+          [checked]="task.status === 'finished'"
+          [attr.aria-label]="'tasks.toggle' | translate: { name: task.name }"
+          (click)="toggle(task, $event)"
+        />
+        <ion-label>
+          <h2>{{ task.name }}</h2>
+          <p class="meta">
+            @if (parentName(task); as parent) {
+              <span><ion-icon name="git-branch-outline" />{{ parent }}</span>
+            }
+            <span
+              ><ion-icon name="folder-outline" [style.color]="colorOf(task.category)" />{{
+                categories.byId().get(task.category)?.name
+              }}</span
+            >
+            @if (dueDate(task); as due) {
+              <span class="due" [class.overdue]="isOverdue(task)"
+                ><ion-icon name="flag-outline" />{{ due | localDate: 'short' }}</span
+              >
+            }
+          </p>
+        </ion-label>
+        @if (task.priority) {
+          <ion-badge slot="end" [color]="priorityColor(task.priority)">
+            {{ 'tasks.priorities.' + task.priority | translate }}
+          </ion-badge>
+        }
+      </app-swipe-item>
+    }
   }
 </app-entity-list>

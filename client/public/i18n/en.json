@@ -15,12 +15,12 @@
     "search": "Search",
     "sortBy": "Sort by",
     "order": {
+      "due": "Due date",
       "newest": "Newest first",
       "oldest": "Oldest first",
       "updated": "Recently updated",
       "name": "Name",
-      "priority": "Priority",
-      "start": "Start date"
+      "priority": "Priority"
     },
     "add": "Add",
     "edit": "Edit",
@@ -170,6 +170,13 @@
         "finished": "No finished tasks yet.",
         "all": "No tasks yet. Tap + to add one."
       }
+    },
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "later": "Later",
+      "none": "No due date"
     },
     "detail": {
       "title": "Task",

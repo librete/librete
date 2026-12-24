@@ -73,6 +73,68 @@ test('tasks: create, add a subtask, finish', async ({ page }) => {
   await expect(page.locator('ion-item', { hasText: 'Buy paint' })).toBeVisible();
 });
 
+test('tasks are grouped by due date and overdue ones stand out', async ({ page }) => {
+  const headers = { 'X-Session-Token': await sessionToken(page) };
+  const [category] = (
+    await (await page.request.get(`${API_URL}/api/categories/`, { headers })).json()
+  ).results;
+  const inDays = (days: number, hours: number, minutes = 0) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    date.setHours(hours, minutes, 0, 0);
+    return date.toISOString();
+  };
+  for (const [name, end_date, start_date] of [
+    ['Someday', null, null],
+    ['Book holiday', inDays(20, 12), null],
+    ['Call the bank', inDays(3, 12), null],
+    ['Water plants', inDays(0, 23, 59), null],
+    ['Pay rent', inDays(-2, 18), null],
+    ['Send invoice', null, inDays(-1, 9)], // a start date only counts as the due date
+  ]) {
+    const response = await page.request.post(`${API_URL}/api/tasks/`, {
+      headers,
+      data: { name, category: category.id, end_date, start_date, description: '' },
+    });
+    expect(response.status()).toBe(201);
+  }
+
+  await page.goto('/tasks'); // a fresh start loads the tasks created above
+  const main = page.getByRole('main');
+  await expect(main.locator('ion-item-divider, app-swipe-item h2')).toHaveText([
+    'Overdue',
+    'Pay rent',
+    'Send invoice',
+    'Today',
+    'Water plants',
+    'Next 7 days',
+    'Call the bank',
+    'Later',
+    'Book holiday',
+    'No due date',
+    'Someday',
+  ]);
+  await expect(main.locator('app-swipe-item', { hasText: 'Pay rent' }).locator('.due')).toHaveClass(
+    /overdue/,
+  );
+  await expect(
+    main.locator('app-swipe-item', { hasText: 'Water plants' }).locator('.due'),
+  ).not.toHaveClass(/overdue/);
+
+  // Other sort orders list the tasks without headings.
+  await main.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Name' }).click();
+  await expect(main.locator('ion-item-divider')).toHaveCount(0);
+
+  await navigate(page, 'Home');
+  const openTasks = page.locator('ion-card', { hasText: 'Open tasks' });
+  await expect(openTasks.locator('ion-item').first()).toContainText('Pay rent');
+  await expect(openTasks.locator('ion-item', { hasText: 'Pay rent' })).toContainText('Overdue');
+  await expect(openTasks.locator('ion-item', { hasText: 'Water plants' })).not.toContainText(
+    'Overdue',
+  );
+});
+
 test('notes: create, search and delete', async ({ page }) => {
   for (const [name, text] of [
     ['Shopping', 'milk, eggs'],

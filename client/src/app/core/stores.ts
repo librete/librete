@@ -370,6 +370,11 @@ export class NotesStore extends CategorizedStore<Note, NoteInput> {
   }
 }
 
+/** A task's due date: `end_date`, else `start_date` (as on the server). */
+export function dueDate(task: Task): string | null {
+  return task.end_date ?? task.start_date;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TasksStore extends CategorizedStore<Task, TaskInput> {
   protected readonly path = 'tasks';

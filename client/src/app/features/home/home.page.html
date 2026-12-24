@@ -89,8 +89,15 @@
             <ion-item [routerLink]="['/tasks', task.id]" button>
               <ion-icon slot="start" name="ellipse-outline" color="primary" aria-hidden="true" />
               <ion-label>{{ task.name }}</ion-label>
-              @if (task.end_date ?? task.start_date; as date) {
-                <ion-note slot="end">{{ date | localDate: 'short' }}</ion-note>
+              @if (dueDate(task); as date) {
+                @if (isOverdue(task)) {
+                  <ion-note slot="end" class="overdue"
+                    >{{ 'tasks.groups.overdue' | translate }} ·
+                    {{ date | localDate: 'short' }}</ion-note
+                  >
+                } @else {
+                  <ion-note slot="end">{{ date | localDate: 'short' }}</ion-note>
+                }
               }
             </ion-item>
           } @empty {
