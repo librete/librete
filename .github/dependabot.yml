@@ -17,7 +17,3 @@ updates:
         patterns: ["@angular/*", "@angular-devkit/*", "angular-eslint"]
       capacitor:
         patterns: ["@capacitor/*"]
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly

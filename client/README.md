@@ -52,7 +52,7 @@ npm run android      # production build, sync, open in Android Studio
 npm run android:dev  # development build against the API on the host (emulator: 10.0.2.2:8000)
 ```
 
-CI builds a debug APK on every push (artifact `librete-debug-apk`). For a release build,
+CI checks that the debug APK builds but doesn't keep it. For a release build,
 create a signing key and use *Build → Generate Signed App Bundle* in Android Studio.
 
 ### Icons

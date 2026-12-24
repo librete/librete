@@ -1,0 +1,18 @@
+when:
+  - event: push
+    branch: master
+    path: [server/**, contracts/**, client/**, .woodpecker/e2e.yaml]
+  - event: pull_request
+    path: [server/**, contracts/**, client/**, .woodpecker/e2e.yaml]
+
+steps:
+  - name: e2e
+    image: node:24
+    directory: client
+    commands:
+      - curl -LsSf https://astral.sh/uv/install.sh | sh
+      # Not left to Playwright, which would count it towards the API's start-up time limit.
+      - ~/.local/bin/uv sync --locked --project ../server
+      - npm ci
+      - npx playwright install --with-deps chromium
+      - npm run e2e

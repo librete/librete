@@ -17,7 +17,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: process.env['CI'] ? 1 : 0,
-  reporter: process.env['CI'] ? 'github' : 'list',
+  reporter: 'list',
   grep: deployment ? /@smoke/ : undefined,
   use: {
     baseURL: deployment ?? 'http://localhost:4200',

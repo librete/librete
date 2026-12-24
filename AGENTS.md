@@ -8,7 +8,8 @@ server/      Django project: REST API, data model + migrations, reminder worker,
              calendar feed, Docker image and production deployment (server/deploy/)
 client/      Angular + Ionic app: Android (Capacitor) and installable PWA, from one code base
 contracts/   test data both sides must agree on (rrule_vectors.json)
-.github/     CI (server.yml, client.yml, e2e.yml, path-filtered) and dependabot
+.woodpecker/ CI on ci.contuga.eu (server, client, e2e; path-filtered)
+.github/     dependabot
 ```
 
 Each part has its own `AGENTS.md` with its stack, commands, layout and conventions — read

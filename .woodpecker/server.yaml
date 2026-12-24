@@ -1,0 +1,42 @@
+when:
+  - event: push
+    branch: master
+    path: [server/**, contracts/**, .woodpecker/server.yaml]
+  - event: pull_request
+    path: [server/**, contracts/**, .woodpecker/server.yaml]
+
+services:
+  - name: postgres
+    image: postgres:17
+    environment:
+      POSTGRES_DB: librete
+      POSTGRES_USER: librete
+      POSTGRES_PASSWORD: librete
+
+steps:
+  - name: wait-for-postgres
+    image: postgres:17
+    depends_on: []
+    commands:
+      - timeout 60 sh -c 'until pg_isready -h postgres -U librete; do sleep 1; done'
+
+  - name: test
+    image: ghcr.io/astral-sh/uv:0.13-python3.13-trixie-slim
+    depends_on: [wait-for-postgres]
+    directory: server
+    environment:
+      DATABASE_URL: postgres://librete:librete@postgres:5432/librete
+    commands:
+      - uv sync --locked
+      - uv run ruff check .
+      - uv run ruff format --check .
+      - uv run pytest --cov=librete --cov-report=term-missing
+
+  # Kaniko, because building with Docker needs a privileged (trusted) repository.
+  - name: docker
+    image: woodpeckerci/plugin-kaniko:2
+    depends_on: []
+    settings:
+      context: server
+      dockerfile: server/Dockerfile
+      dry-run: true
