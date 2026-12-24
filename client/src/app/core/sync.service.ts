@@ -108,6 +108,9 @@ export class SyncService {
         for (const change of response.changes) {
           if (this.apply(change)) touched.add(change.type);
         }
+        // The position must not get ahead of the data: if the app closes in between, these
+        // changes would never be requested again.
+        await Promise.all(Object.values(this.stores).map((store) => store.whenPersisted()));
         cursor = response.cursor;
         await this.saveCursor(cursor);
         if (!response.has_more) break;

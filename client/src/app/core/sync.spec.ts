@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { API, FakeTokenStorage, flushPromises, setup } from '../testing';
 import { AuthService } from './auth.service';
@@ -123,6 +123,35 @@ describe('SyncService', () => {
     const db = TestBed.inject(LOCAL_DB);
     expect((await db.notes.toArray()).map((n) => n.id).sort()).toEqual([1, 3]);
     expect((await db.meta.get('sync-cursor'))?.value).toBe(13);
+  });
+
+  it('moves the saved position only once the changes are stored on the device', async () => {
+    await initAt(40);
+    const db = TestBed.inject(LOCAL_DB);
+    let store!: () => void;
+    const stored = new Promise<void>((resolve) => (store = resolve));
+    const table = db.table_<Note>('notes');
+    const bulkPut = table.bulkPut.bind(table);
+    const write = vi
+      .spyOn(table, 'bulkPut')
+      .mockImplementation(((items: Note[]) =>
+        stored.then(() => bulkPut(items))) as unknown as typeof table.bulkPut);
+
+    const run = sync.sync();
+    (await next(syncRequest(40))).flush({
+      cursor: 41,
+      has_more: false,
+      changes: [{ seq: 41, type: 'notes', id: 1, op: 'upsert', data: note(1) }],
+    });
+    for (let i = 0; i < 20; i++) await flushPromises();
+    expect(write).toHaveBeenCalled();
+    // Closing the app now must not lose the note: the next sync has to bring it again.
+    expect((await db.meta.get('sync-cursor'))?.value).toBe(40);
+
+    store();
+    await run;
+    expect((await db.meta.get('sync-cursor'))?.value).toBe(41);
+    expect(await db.notes.get(1)).toMatchObject({ name: 'Note 1' });
   });
 
   it('leaves items with queued local changes alone', async () => {
