@@ -50,9 +50,11 @@ class FakeModel:
     def __init__(self):
         self.steps = []
         self.requests = []
+        self.tools = []  # names of the tools offered with each request
 
     def __call__(self, messages, info):
         self.requests.append(messages)
+        self.tools.append([tool.name for tool in info.function_tools])
         step = self.steps.pop(0)
         if isinstance(step, Exception):
             raise step

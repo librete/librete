@@ -179,6 +179,15 @@ def test_tools_read_the_snapshot(chat, model, user, category):
     ]
 
 
+def test_search_is_withdrawn_after_three_without_a_result(chat, model, user, category):
+    NoteFactory(author=user, category=category, name="Manual")
+    words = ["manual", "insurance", "policy", "contract"]
+    run = chat(*[("search_items", {"query": word}) for word in words], {"reply": "Not found"})
+    assert run.status == "done"
+    assert ["search_items" in tools for tools in model.tools] == [True] * 4 + [False]
+    assert all("read_item" in tools for tools in model.tools)
+
+
 def test_facts_are_remembered_and_replaced(chat, user):
     chat({"reply": "Noted", "facts": [{"text": "Car: 110,000 km", "as_of": "2026-01-01"}]})
     old = Fact.objects.get()
