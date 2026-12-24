@@ -219,6 +219,7 @@ def test_review_keeps_only_links_to_known_items(chat, user):
             {"text": "Do it", "when": "today", "type": "task", "id": task.id},
             {"text": "What?", "when": "later", "type": None, "id": None},
         ],
+        "nudge": "",
     }
     assert not Message.objects.exists()
 

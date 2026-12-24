@@ -10,11 +10,11 @@ from django.db import close_old_connections, connection
 
 from librete.contrib.assistant.backends import all_backends
 from librete.contrib.assistant.runner import requeue, run_next
-from librete.contrib.assistant.services import fail_stale_runs
+from librete.contrib.assistant.services import fail_stale_runs, schedule_reviews
 
 logger = logging.getLogger("librete.contrib.assistant")
 
-CLEANUP_INTERVAL = 30
+HOUSEKEEPING_INTERVAL = 30
 # Docker kills the container 10 s after SIGTERM; unfinished runs go back in the queue first.
 STOP_TIMEOUT = 5
 
@@ -51,12 +51,13 @@ def run_forever(stop, interval, heartbeat=None):
         close_old_connections()
         try:
             fail_stale_runs()
+            schedule_reviews()
         except Exception as error:
-            logger.error("Assistant cleanup failed: %s", type(error).__name__)
+            logger.error("Assistant housekeeping failed: %s", type(error).__name__)
         else:
             if heartbeat:
                 Path(heartbeat).touch()
-        stop.wait(CLEANUP_INTERVAL)
+        stop.wait(HOUSEKEEPING_INTERVAL)
     deadline = time.monotonic() + STOP_TIMEOUT
     for thread in threads:
         thread.join(max(0, deadline - time.monotonic()))
@@ -84,6 +85,7 @@ class Command(BaseCommand):
     def handle(self, *args, loop=False, interval=1, heartbeat=None, **options):
         if not loop:
             fail_stale_runs()
+            schedule_reviews()
             for backend in all_backends().values():
                 while run_next(backend):
                     pass

@@ -13,6 +13,7 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 from .agent import REVIEW, ChatAnswer, ReviewAnswer, agent
 from .context import build_prompt, load_snapshot, output_tokens
 from .models import AssistantSettings, Fact, Message, Proposal, Run
+from .nudges import push_nudge
 from .proposals import check_all
 from .services import usable_backend
 
@@ -23,6 +24,7 @@ LIMITS = UsageLimits(request_limit=10, tool_calls_limit=15)
 MAX_NEW_FACTS = 5
 MAX_FACTS = 100
 MAX_REVIEW_ITEMS = 6
+MAX_NUDGE_LENGTH = 200
 # Not worth starting a correction with less time left than this (seconds).
 MIN_CORRECTION_TIME = 10
 
@@ -87,7 +89,9 @@ def run_next(backend, pk=None, on_claim=None):
         save, status = None, Run.Status.FAILED
     else:
         code, status = "", Run.Status.DONE
-    _finish(run, status, code, usage, save)
+    saved = _finish(run, status, code, usage, save)
+    if saved and saved.scheduled and saved.result and saved.result["nudge"]:
+        push_nudge(saved)
     return run
 
 
@@ -107,6 +111,7 @@ def _log_failure(run, error, expected):
 
 
 def _finish(run, status, error, usage, save):
+    """The saved run, or None if it isn't ours any more."""
     with transaction.atomic():
         current = (
             Run.objects.select_for_update()
@@ -114,7 +119,7 @@ def _finish(run, status, error, usage, save):
             .first()
         )
         if current is None:  # given up as stale, requeued, or the account was deleted
-            return
+            return None
         current.status = status
         current.error = error
         current.input_tokens = usage.input_tokens or 0
@@ -123,6 +128,7 @@ def _finish(run, status, error, usage, save):
         if save:
             save(current)
         current.save()
+        return current
 
 
 def _answer(run, backend, usage):
@@ -225,7 +231,8 @@ def _review_result(answer, snapshot):
                 "id": item.id if known else None,
             }
         )
-    return {"summary": answer.summary, "items": items}
+    nudge = (answer.nudge or "").strip()[:MAX_NUDGE_LENGTH]
+    return {"summary": answer.summary, "items": items, "nudge": nudge}
 
 
 def _save_facts(run, facts, snapshot):

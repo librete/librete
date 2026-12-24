@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
@@ -10,6 +11,7 @@ from librete.utils.serializers import OwnedPrimaryKeyRelatedField
 from .backends import available_backends
 from .models import AssistantSettings, Fact, Message, Proposal, Run
 from .services import usable_backend
+from .weather import PRECISION
 
 MESSAGE_MAX_LENGTH = 4000
 
@@ -22,6 +24,27 @@ class BackendSerializer(serializers.Serializer):
     )
 
 
+class PlaceSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=200)
+    latitude = serializers.FloatField(min_value=-90, max_value=90)
+    longitude = serializers.FloatField(min_value=-180, max_value=180)
+
+    def validate_latitude(self, value):
+        return round(value, PRECISION)
+
+    validate_longitude = validate_latitude
+
+
+class NudgeSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    body = serializers.CharField()
+
+
+class CurrentNudgeSerializer(serializers.Serializer):
+    nudge = NudgeSerializer(allow_null=True)
+
+
 class AssistantSettingsSerializer(serializers.ModelSerializer):
     excluded_categories = OwnedPrimaryKeyRelatedField(
         queryset=Category.objects.all(), many=True, required=False
@@ -32,6 +55,12 @@ class AssistantSettingsSerializer(serializers.ModelSerializer):
         max_length=64,
         help_text="The `operator` of the chosen backend, sent when the user agrees to share "
         "their data with it. Needed to turn the assistant on.",
+    )
+    home = PlaceSerializer(
+        required=False, allow_null=True, help_text="For the weather forecast; rounded to 0.1°."
+    )
+    weather = serializers.SerializerMethodField(
+        help_text="Whether the server uses a weather service, i.e. `home` has an effect."
     )
     active = serializers.SerializerMethodField(
         help_text="Whether requests are possible now: enabled, and the chosen backend is "
@@ -50,10 +79,22 @@ class AssistantSettingsSerializer(serializers.ModelSerializer):
             "consent_at",
             "excluded_categories",
             "daily_review",
+            "review_hour",
+            "home",
+            "weather",
             "active",
             "backends",
         )
         read_only_fields = ("consent_at",)
+        extra_kwargs = {
+            "review_hour": {
+                "help_text": "Local hour (0-23) at which the server makes the day's review by "
+                "itself and may send a nudge; null: never."
+            }
+        }
+
+    def get_weather(self, instance) -> bool:
+        return settings.ASSISTANT_WEATHER
 
     def get_active(self, instance) -> bool:
         return usable_backend(instance) is not None

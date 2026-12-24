@@ -68,6 +68,7 @@ export default defineConfig({
             ASSISTANT_FAKE_LABEL: 'Fake',
             ASSISTANT_FAKE_ACCESS: 'all',
             ASSISTANT_INLINE: '1',
+            ASSISTANT_WEATHER: '1',
           },
         },
         {

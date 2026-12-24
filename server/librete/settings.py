@@ -295,6 +295,9 @@ ASSISTANT_BACKENDS = {
 }
 # Requests per user in 24 hours, over all backends.
 ASSISTANT_USER_DAILY_RUNS = env.int("ASSISTANT_USER_DAILY_RUNS", default=50)
+# Forecasts from Open-Meteo for users who enter their town. Off by default: the free service is
+# for non-commercial use only.
+ASSISTANT_WEATHER = env.bool("ASSISTANT_WEATHER", default=False)
 # Run requests inside the web request instead of the worker (development and tests only).
 ASSISTANT_INLINE = env.bool("ASSISTANT_INLINE", default=False)
 

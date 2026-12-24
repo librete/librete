@@ -104,6 +104,12 @@ WireGuard or Tailscale, or a proxy that uses HTTPS and checks a token (`API_KEY`
 use it as `compatible:<model>` and start it with tool calling on (`--enable-auto-tool-choice`
 and the `--tool-call-parser` for the model).
 
+**Weather and notifications:** with `ASSISTANT_WEATHER=1` users can enter their town and the
+assistant considers the forecast. It comes from [Open-Meteo](https://open-meteo.com/en/terms),
+whose free service is for non-commercial use. Users can also choose an hour at which the
+`assistant` worker reviews their day and notifies them if something needs attention: in
+browsers through Web Push (needs the `VAPID_*` keys), in the Android app about every hour.
+
 ## Updating
 
 ```bash

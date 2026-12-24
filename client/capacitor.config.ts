@@ -1,3 +1,4 @@
+/// <reference types="@capacitor/background-runner" />
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
@@ -28,6 +29,16 @@ const config: CapacitorConfig = {
     LocalNotifications: {
       smallIcon: 'ic_stat_librete',
       iconColor: '#2f5977',
+    },
+    // The Android app asks for the assistant's nudges while it is closed (NudgeService).
+    // Android decides the exact times; 15 minutes is the minimum.
+    BackgroundRunner: {
+      label: 'eu.librete.app.nudges',
+      src: 'runners/nudges.js',
+      event: 'check',
+      repeat: true,
+      interval: 60,
+      autoStart: true,
     },
     Keyboard: {
       resizeOnFullScreen: true,

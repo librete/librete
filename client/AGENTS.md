@@ -67,6 +67,8 @@ src/app/
     push.service.ts   PWA: Web Push subscription via SwPush + /api/push/... (server sends)
     assistant.service.ts  AI assistant: settings, conversation, polling a run, accepting
                       suggestions through the stores (online only, nothing on the device)
+    nudge.service.ts  Android: gives public/runners/nudges.js (background runner) a token to ask
+                      for the assistant's nudges while the app is closed
     native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
     language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
   shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
@@ -80,7 +82,7 @@ src/app/
                       (<entity>-list/-detail/-form.page.ts; form handles create + edit)
 src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
 public/i18n/          en.json, bg.json (must have identical keys)
-e2e/                  auth, organizer, sync, reminders, calendar, search, assistant, smoke specs;
+e2e/                  auth, organizer, sync, reminders, calendar, search, assistant, nudges, smoke specs;
                       helpers; fake-ai.mjs (stands in for the AI service)
 android/              Capacitor project (committed)
 resources/            icon.png / splash.png sources (placeholder icon, scripts/make-icons.py)
@@ -171,6 +173,11 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   "Edit" opens the normal form with `?proposal=<id>`, and saving the form accepts it.
   The home page's `ReviewCard` starts the day's review once (`dailyReview()`, also when the app
   comes back to the foreground on another day) unless the server already has one of today.
+- Nudges on Android: `public/runners/nudges.js` runs without a web view in the background
+  runner's own JavaScript engine (no DOM; only the APIs in the plugin's README) and has to call
+  `resolve()`/`reject()` in every handler. Its storage isn't encrypted, so it never gets the
+  session token. The plugin's manifest asks for (background) location; `AndroidManifest.xml`
+  removes that. The plugin's 4.x needs Capacitor 9.
 - New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
 
 ## Quick add, Markdown notes, line merge

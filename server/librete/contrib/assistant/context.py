@@ -19,6 +19,7 @@ from librete.contrib.tasks.models import Task
 from librete.utils.recurrence import zone
 
 from .models import Fact, Message
+from .weather import forecast
 
 TASK, EVENT, NOTE = "task", "event", "note"
 SOON = timedelta(days=30)
@@ -57,6 +58,7 @@ class Snapshot:
     upcoming: tuple = ()  # keys of the events of the next weeks, soonest first
     facts: dict = field(default_factory=dict)  # {id: line}
     history: tuple = ()  # lines, oldest first
+    weather: tuple = ()  # lines, one per day
 
     def of_type(self, type):
         return [item for item in self.items.values() if item.type == type]
@@ -228,6 +230,7 @@ def load_snapshot(user, assistant_settings, run=None, now=None):
         upcoming=upcoming,
         facts=facts,
         history=_history(user, now.tzinfo, run),
+        weather=forecast(assistant_settings.home),
     )
 
 
@@ -282,11 +285,13 @@ def build_prompt(snapshot, question, context):
     category_lines = [f"{pk}: {name}" for pk, name in snapshot.categories.items()]
     categories = budget.take(category_lines, 0.3)
     facts = budget.take(snapshot.facts.values(), 0.3)
+    weather = budget.take(snapshot.weather, 0.2)
     history = budget.take(reversed(snapshot.history), 0.3)[::-1]
     parts = [
         f"Now: {snapshot.now:%A %Y-%m-%d %H:%M} ({snapshot.now.tzinfo})",
         _section("Categories (id: name)", categories, len(category_lines) - len(categories)),
         _section("Remembered facts", facts, len(snapshot.facts) - len(facts)),
+        _section("Weather forecast at the user's home", weather, 0),
         section("Items matching the message", snapshot.search(question)[:SEARCH_RESULTS], 0.4),
         section("Tasks overdue or due within 30 days", soon, 0.6),
         section("Events of the next 3 weeks", [snapshot.items[k] for k in snapshot.upcoming], 0.5),

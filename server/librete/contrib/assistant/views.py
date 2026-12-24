@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.utils.translation import gettext as _
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     OpenApiParameter,
@@ -7,22 +9,31 @@ from drf_spectacular.utils import (
     inline_serializer,
 )
 from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import AssistantSettings, Fact, Message, Proposal, Run
+from .nudges import create_token, current_nudge, find_token
 from .serializers import (
     AssistantSettingsSerializer,
+    CurrentNudgeSerializer,
     FactSerializer,
     MessageSerializer,
+    PlaceSerializer,
     ProposalSerializer,
     RunDetailSerializer,
     RunInputSerializer,
     TodaysReviewSerializer,
 )
-from .services import RunRefused, start_run, todays_review
+from .services import RunRefused, fail_stale_runs, mark_seen, start_run, todays_review
+from .weather import WeatherUnavailable, find_places
 
 MESSAGES_SHOWN = 100
+NUDGE_HEADER = "X-Nudge-Token"
+NUDGE_PARAMETER = OpenApiParameter(
+    NUDGE_HEADER, str, OpenApiParameter.HEADER, required=True, description="From `nudge-tokens/`."
+)
 REFUSED = inline_serializer(
     "AssistantRefused",
     {
@@ -45,7 +56,9 @@ class AssistantSettingsView(APIView):
 
     @extend_schema(responses=AssistantSettingsSerializer)
     def get(self, request):
-        return self._response(self._settings())
+        response = self._response(self._settings())
+        mark_seen(request.user)
+        return response
 
     @extend_schema(request=AssistantSettingsSerializer, responses=AssistantSettingsSerializer)
     def patch(self, request):
@@ -82,7 +95,66 @@ class TodaysReviewView(APIView):
 
     @extend_schema(responses=TodaysReviewSerializer)
     def get(self, request):
+        fail_stale_runs()
+        mark_seen(request.user)
         return Response(TodaysReviewSerializer({"review": todays_review(request.user)}).data)
+
+
+class PlacesView(APIView):
+    """Towns by name, to choose `home` from (Open-Meteo, asked by this server)."""
+
+    @extend_schema(
+        parameters=[OpenApiParameter("q", str, required=True, description="At least 2 letters.")],
+        responses={
+            200: PlaceSerializer(many=True),
+            503: OpenApiResponse(description="No answer."),
+        },
+    )
+    def get(self, request):
+        query = request.query_params.get("q", "").strip()[:100]
+        if not settings.ASSISTANT_WEATHER or len(query) < 2:
+            return Response([])
+        try:
+            places = find_places(query, request.user.language)
+        except WeatherUnavailable:
+            return Response(
+                {"detail": _("The weather service can't be reached.")},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response(PlaceSerializer(places, many=True).data)
+
+
+class NudgeTokensView(APIView):
+    """Creates a token with which one Android device can ask for nudges while it is closed."""
+
+    @extend_schema(
+        request=None,
+        responses={201: inline_serializer("NudgeToken", {"token": serializers.CharField()})},
+    )
+    def post(self, request):
+        return Response({"token": create_token(request.user)}, status=status.HTTP_201_CREATED)
+
+
+class NudgeView(APIView):
+    """The current nudge of the token's user (no login). DELETE revokes the token."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        self.token = find_token(request.headers.get(NUDGE_HEADER, ""))
+        if self.token is None:
+            raise PermissionDenied
+
+    @extend_schema(parameters=[NUDGE_PARAMETER], responses=CurrentNudgeSerializer)
+    def get(self, request):
+        return Response(CurrentNudgeSerializer({"nudge": current_nudge(self.token.user)}).data)
+
+    @extend_schema(parameters=[NUDGE_PARAMETER], responses={204: None})
+    def delete(self, request):
+        self.token.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class OwnRowsMixin:

@@ -19,6 +19,13 @@ export interface AssistantBackend {
   operator: string;
 }
 
+/** A town for the weather forecast, with a rounded position. */
+export interface Place {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface AssistantSettings {
   enabled: boolean;
   backend: string;
@@ -26,6 +33,11 @@ export interface AssistantSettings {
   consent_at: string | null;
   excluded_categories: number[];
   daily_review: boolean;
+  /** Local hour at which the server reviews the day and may send a nudge; null = never. */
+  review_hour: number | null;
+  home: Place | null;
+  /** Whether the server uses a weather service, i.e. `home` has an effect. */
+  weather: boolean;
   /** Whether requests are possible now. */
   active: boolean;
   /** Empty: the server offers no assistant, so nothing about it is shown. */
@@ -287,6 +299,11 @@ export class AssistantService {
 
   categoryName(id: number | undefined): string {
     return (id && this.categories.byId().get(id)?.name) || '';
+  }
+
+  /** Towns with this name. */
+  findPlaces(q: string): Promise<Place[]> {
+    return firstValueFrom(this.http.get<Place[]>(`${URL}places/`, { params: { q } }));
   }
 
   // Facts

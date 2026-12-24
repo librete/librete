@@ -1,5 +1,6 @@
 """Starting runs: who may ask, how often, and cleaning up what got stuck."""
 
+from contextlib import suppress
 from datetime import datetime, time, timedelta
 
 from django.conf import settings
@@ -17,6 +18,11 @@ DAY = timedelta(days=1)
 # hour in the queue (no worker, or its backend was removed).
 STALE_MARGIN = timedelta(minutes=1)
 MAX_QUEUED = timedelta(hours=1)
+# The server makes no reviews by itself for users who haven't opened the app this long.
+AWAY = timedelta(days=14)
+SEEN_PRECISION = timedelta(minutes=10)
+# After downtime a review is still made this many hours after the chosen one.
+CATCH_UP_HOURS = 4
 
 
 class RunRefused(Exception):
@@ -51,17 +57,39 @@ def fail_stale_runs(now=None):
     )
 
 
-def todays_review(user):
+def mark_seen(user, now=None):
+    now = now or timezone.now()
+    AssistantSettings.objects.filter(user=user).exclude(
+        last_seen_at__gt=now - SEEN_PRECISION
+    ).update(last_seen_at=now)
+
+
+def schedule_reviews(now=None):
+    """Queue the review of every user whose hour has come and who has none today."""
+    now = now or timezone.now()
+    due = AssistantSettings.objects.filter(
+        enabled=True, review_hour__isnull=False, last_seen_at__gte=now - AWAY
+    ).select_related("user")
+    for assistant_settings in due:
+        user = assistant_settings.user
+        hour = now.astimezone(zone(user.time_zone)).hour
+        late = hour - assistant_settings.review_hour
+        if not (user.is_active and 0 <= late < CATCH_UP_HOURS) or todays_review(user, now):
+            continue
+        with suppress(RunRefused):  # a chat is being answered, or a limit is reached
+            start_run(user, Run.Kind.REVIEW, scheduled=True)
+
+
+def todays_review(user, now=None):
     """The latest review since midnight in the user's time zone; a failed one only if there
     is no other."""
-    fail_stale_runs()
     tz = zone(user.time_zone)
-    midnight = datetime.combine(timezone.localdate(timezone=tz), time.min, tzinfo=tz)
+    midnight = datetime.combine(timezone.localdate(now, timezone=tz), time.min, tzinfo=tz)
     reviews = Run.objects.filter(user=user, kind=Run.Kind.REVIEW, created_at__gte=midnight)
     return reviews.exclude(status=Run.Status.FAILED).first() or reviews.first()
 
 
-def start_run(user, kind, text=""):
+def start_run(user, kind, text="", scheduled=False):
     """Queue a run (or carry it out at once with `ASSISTANT_INLINE`)."""
     assistant_settings = AssistantSettings.objects.filter(user=user).first()
     backend = assistant_settings and usable_backend(assistant_settings)
@@ -78,7 +106,11 @@ def start_run(user, kind, text=""):
     try:
         with transaction.atomic():
             run = Run.objects.create(
-                user=user, kind=kind, backend=backend.name, model=backend.model
+                user=user,
+                kind=kind,
+                backend=backend.name,
+                model=backend.model,
+                scheduled=scheduled,
             )
             if kind == Run.Kind.CHAT:
                 # Trying again replaces the question that got no answer.

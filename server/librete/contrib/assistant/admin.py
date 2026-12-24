@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from .models import AssistantAccess, AssistantSettings, Run
 
-# Messages, proposals, facts and review results are private: they are not registered here.
+# Messages, proposals, facts, review results and homes are private: they are not shown here.
 
 
 @admin.register(AssistantAccess)

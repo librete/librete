@@ -74,6 +74,9 @@ export const appConfig: ApplicationConfig = {
           .init()
           .catch(() => undefined),
       );
+      void import('./core/nudge.service').then(({ NudgeService }) =>
+        injector.get(NudgeService).init(),
+      );
     }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -26,6 +27,14 @@ class AssistantSettings(models.Model):
         Category, verbose_name=_("Excluded categories"), related_name="+", blank=True
     )
     daily_review = models.BooleanField(_("Daily review"), default=True)
+    # When the server makes the review by itself and may send a hint; null = never.
+    review_hour = models.PositiveSmallIntegerField(
+        _("Review hour"), null=True, blank=True, validators=[MaxValueValidator(23)]
+    )
+    # {"name", "latitude", "longitude"} (rounded) for the weather forecast.
+    home = models.JSONField(_("Home"), null=True, blank=True)
+    # The server's own reviews stop when the user stays away.
+    last_seen_at = models.DateTimeField(_("Last seen at"), null=True, blank=True)
 
     class Meta:
         verbose_name = _("Assistant settings")
@@ -88,7 +97,9 @@ class Run(models.Model):
     kind = models.CharField(_("Kind"), max_length=16, choices=Kind)
     status = models.CharField(_("Status"), max_length=16, choices=Status, default=Status.QUEUED)
     error = models.CharField(_("Error"), max_length=32, choices=Error, blank=True)
-    # A review's summary and items (see `agent.ReviewAnswer`); null otherwise.
+    # Started by the server at the user's `review_hour`.
+    scheduled = models.BooleanField(_("Scheduled"), default=False)
+    # A review's summary, items and nudge (see `agent.ReviewAnswer`); null otherwise.
     result = models.JSONField(_("Result"), null=True, blank=True)
     backend = models.CharField(_("AI service"), max_length=64)
     model = models.CharField(_("Model"), max_length=128)
@@ -231,3 +242,23 @@ class Fact(models.Model):
 
     def __str__(self):
         return f"Fact {self.pk}"
+
+
+class NudgeToken(models.Model):
+    """Lets one Android device read the user's current nudge, and nothing else."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("User"),
+        related_name="nudge_tokens",
+        on_delete=models.CASCADE,
+    )
+    digest = models.CharField(_("Digest"), max_length=64, unique=True)
+    created_at = models.DateTimeField(_("Created at"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("Nudge token")
+        verbose_name_plural = _("Nudge tokens")
+
+    def __str__(self):
+        return f"Nudge token {self.pk}"

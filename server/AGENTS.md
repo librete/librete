@@ -73,7 +73,8 @@ librete/
                        them), services.py (start_run, limits, stale runs), context.py
                        (Snapshot + prompt), agent.py (Pydantic AI: instructions, tools, answer
                        structure), proposals.py (suggestion → checked API payload), runner.py
-                       (claim, ask, save), evaluation.py (scenarios), commands run_assistant /
+                       (claim, ask, save), weather.py (Open-Meteo), nudges.py (Web Push,
+                       tokens for Android), evaluation.py (scenarios), commands run_assistant /
                        assistant_eval
     search/            SearchView (/api/search/); migration 0001 = pg_trgm + GIN trigram
                        indexes (PostgreSQL only, no-op elsewhere)
@@ -126,6 +127,9 @@ by score, then `updated_at`, descending. `item` is exactly the detail payload.
   not import them at start (only `ASSISTANT_INLINE` does, lazily).
 - No transaction or row lock is held while a model answers. A run is saved only while it is
   still `running` with the same `started_at` (it may have been given up or requeued).
+- `run_assistant` also queues the reviews due at users' `review_hour` (`schedule_reviews`).
+- Weather: only the rounded position goes to Open-Meteo; never log it (request errors quote the
+  URL). `ASSISTANT_WEATHER` is off by default because the free service is non-commercial.
 - Tests use the `model` fixture (`FakeModel` steps); real requests are blocked. `test_http.py`
   runs the real client against a local server. After changing instructions, tools or the
   answer structure run `assistant_eval` against every backend in use.

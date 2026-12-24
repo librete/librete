@@ -43,6 +43,9 @@ def test_off_by_default_without_backends(auth_client):
         "consent_at": None,
         "excluded_categories": [],
         "daily_review": True,
+        "review_hour": None,
+        "home": None,
+        "weather": False,
         "active": False,
         "backends": [],
     }

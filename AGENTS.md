@@ -150,6 +150,18 @@ Online only: nothing here is synced or kept for offline use, and the rows have a
 - `GET /api/assistant/review/` → `{"review": <run as above> | null}`: the latest review since
   midnight in the user's `time_zone` (a failed one only if there is no other). With
   `daily_review` the app starts one when this is null, on the first open of the day.
+- Settings `review_hour` (0–23 local, null = never): the `assistant` worker makes the day's
+  review itself at that hour (up to 4 h late), unless there is one already or the user hasn't
+  opened the app (`GET settings/` or `review/`) for 14 days. Only such a review can send a
+  nudge, so at most one a day: by Web Push (`tag: "assistant"`, opens `/home`), and for Android
+  through `GET /api/assistant/nudge/` → `{"nudge": {"id", "title", "body"} | null}` (last 24 h,
+  null once the app was opened). That URL takes no login but `X-Nudge-Token`, from `POST
+  /api/assistant/nudge-tokens/` → 201 `{"token"}`; the token can do nothing else, and `DELETE
+  /api/assistant/nudge/` revokes it. Unknown token → 403.
+- Settings `home` (`{"name", "latitude", "longitude"}` rounded to 0.1°, or null), chosen from
+  `GET /api/assistant/places/?q=` (a list of these; 503 when the weather service is down). The
+  AI gets the forecast, not the place. `weather` (read-only) is false when the server doesn't
+  use a weather service; the app then hides `home`.
 - `GET /api/assistant/messages/`: the last 100 messages, oldest first, each with its `run`,
   and for answers `proposals` and `facts`. `DELETE` clears the conversation (204).
 - Proposals change nothing by themselves. `payload` is the body of the normal API request:

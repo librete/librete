@@ -102,12 +102,20 @@ class ReviewAnswer(BaseModel):
     summary: str = Field(min_length=1, description="Two or three sentences.")
     items: list[ReviewItem] = Field([], description="The most important first, at most 6.")
     suggestions: list[Suggestion] = []
+    nudge: str | None = Field(
+        None,
+        description="Text of a notification, one short sentence. Only if the user would regret "
+        "not hearing about something today, e.g. frost is coming and a task to prepare for it "
+        "is open. Leave it out on most days.",
+    )
 
 
 REVIEW = """\
 Review the user's tasks and events. Cover what needs attention today, what to prepare for the \
 next 7 days, and what should be done before the season changes. Point out overdue tasks, \
-conflicts, and chores that are probably due again judging by when they were last finished."""
+conflicts, and chores that are probably due again judging by when they were last finished. \
+If there is a weather forecast, use it to decide what can't wait (frost, heat, storms, a dry \
+day for work outside)."""
 
 agent = Agent(
     deps_type=Snapshot,

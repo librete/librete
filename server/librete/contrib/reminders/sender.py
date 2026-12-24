@@ -165,7 +165,7 @@ def build_payload(reminder, now):
     return {"notification": {"icon": ICON, "badge": BADGE, **notification}}
 
 
-def push(subscription, payload):
+def push(subscription, payload, ttl=PUSH_TTL):
     """Send one message. Returns "ok", "gone" (subscription expired) or "failed"."""
     try:
         pywebpush.webpush(
@@ -174,7 +174,7 @@ def push(subscription, payload):
             vapid_private_key=settings.VAPID_PRIVATE_KEY,
             # A new dict every time: pywebpush stores the endpoint's audience in it.
             vapid_claims={"sub": settings.VAPID_SUBJECT},
-            ttl=PUSH_TTL,
+            ttl=ttl,
             headers={"Urgency": "high"},
             timeout=PUSH_TIMEOUT,
         )

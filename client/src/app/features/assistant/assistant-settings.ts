@@ -10,7 +10,9 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
 import { IonToggle } from '@ionic/angular/ion-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { AssistantBackend, AssistantService, Fact } from '../../core/assistant.service';
+import { AssistantBackend, AssistantService, Fact, Place } from '../../core/assistant.service';
+import { PushService } from '../../core/push.service';
+import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { CategoriesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
@@ -53,6 +55,64 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
             {{ 'assistant.settings.dailyReview' | translate }}
           </ion-toggle>
         </ion-item>
+      }
+      @if (saved.active) {
+        <ion-select
+          class="review-hour"
+          fill="outline"
+          labelPlacement="floating"
+          interface="popover"
+          [label]="'assistant.settings.reviewHour' | translate"
+          [value]="saved.review_hour ?? NEVER"
+          [disabled]="busy()"
+          (ionChange)="setReviewHour($any($event).detail.value)"
+        >
+          <ion-select-option [value]="NEVER">{{
+            'assistant.settings.never' | translate
+          }}</ion-select-option>
+          @for (hour of hours; track hour) {
+            <ion-select-option [value]="hour">{{ hourLabel(hour) }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-note class="notice">{{ 'assistant.settings.reviewHourHint' | translate }}</ion-note>
+        @if (saved.review_hour !== null && push.supported && push.state() !== 'on') {
+          <ion-note class="notice" color="danger">{{
+            'assistant.settings.pushOff' | translate
+          }}</ion-note>
+        }
+        @if (saved.weather) {
+          <ion-item class="home">
+            <ion-label class="ion-text-wrap">
+              {{ 'assistant.settings.home' | translate }}
+              <p>{{ saved.home?.name ?? ('assistant.settings.noHome' | translate) }}</p>
+            </ion-label>
+            <ion-button slot="end" fill="clear" (click)="findHome()">
+              {{ 'assistant.settings.chooseHome' | translate }}
+            </ion-button>
+            @if (saved.home) {
+              <ion-button
+                slot="end"
+                fill="clear"
+                color="danger"
+                [attr.aria-label]="'assistant.settings.removeHome' | translate"
+                (click)="setHome(null)"
+              >
+                <ion-icon slot="icon-only" name="trash-outline" />
+              </ion-button>
+            }
+          </ion-item>
+          @for (place of places(); track $index) {
+            <ion-item button class="place" (click)="setHome(place)">
+              <ion-label>{{ place.name }}</ion-label>
+            </ion-item>
+          }
+          <ion-note class="notice">
+            {{ 'assistant.settings.homeHint' | translate }}
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
+              >Weather data by Open-Meteo.com</a
+            >
+          </ion-note>
+        }
       }
       @if (saved.backends.length > 1) {
         <ion-select
@@ -140,7 +200,13 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
 export class AssistantSettingsSection {
   protected readonly assistant = inject(AssistantService);
   protected readonly categories = inject(CategoriesStore);
+  protected readonly push = inject(PushService);
+  private readonly reminders = inject(ReminderScheduler);
   private readonly ui = inject(UiService);
+
+  protected readonly NEVER = 'never';
+  protected readonly hours = Array.from({ length: 24 }, (_, hour) => hour);
+  protected readonly places = signal<Place[]>([]);
 
   protected readonly busy = signal(false);
   protected readonly facts = signal<Fact[]>([]);
@@ -178,6 +244,33 @@ export class AssistantSettingsSection {
   protected setDailyReview(daily_review: boolean) {
     // Also fired when the value is set from the settings.
     if (daily_review !== this.assistant.settings()?.daily_review) void this.save({ daily_review });
+  }
+
+  protected hourLabel(hour: number): string {
+    return `${String(hour).padStart(2, '0')}:00`;
+  }
+
+  protected async setReviewHour(value: number | string) {
+    const review_hour = value === this.NEVER ? null : Number(value);
+    if (review_hour === this.assistant.settings()?.review_hour) return;
+    if ((await this.save({ review_hour })) && review_hour !== null) {
+      await this.reminders.requestPermission(); // Android
+    }
+  }
+
+  protected async findHome() {
+    const name = (await this.ui.prompt('assistant.settings.town', ''))?.trim();
+    if (!name) return;
+    try {
+      this.places.set(await this.assistant.findPlaces(name));
+      if (!this.places().length) await this.ui.toast('assistant.settings.townNotFound');
+    } catch (error) {
+      await this.ui.error(error);
+    }
+  }
+
+  protected async setHome(home: Place | null) {
+    if (await this.save({ home })) this.places.set([]);
   }
 
   protected async choose(event: CustomEvent<{ value: string }>) {

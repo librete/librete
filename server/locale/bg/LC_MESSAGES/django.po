@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 12:36+0000\n"
+"POT-Creation-Date: 2026-12-24 13:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,291 +18,329 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: librete/contrib/assistant/apps.py:8 librete/contrib/assistant/models.py:129
+#: librete/contrib/assistant/apps.py:8 librete/contrib/assistant/models.py:140
 msgid "Assistant"
 msgstr "Асистент"
 
-#: librete/contrib/assistant/models.py:15
-#: librete/contrib/assistant/models.py:43
-#: librete/contrib/assistant/models.py:84
-#: librete/contrib/assistant/models.py:128
-#: librete/contrib/assistant/models.py:133
-#: librete/contrib/assistant/models.py:170
-#: librete/contrib/assistant/models.py:202
+#: librete/contrib/assistant/models.py:16
+#: librete/contrib/assistant/models.py:52
+#: librete/contrib/assistant/models.py:93
+#: librete/contrib/assistant/models.py:139
+#: librete/contrib/assistant/models.py:144
+#: librete/contrib/assistant/models.py:181
+#: librete/contrib/assistant/models.py:213
+#: librete/contrib/assistant/models.py:252
 #: librete/contrib/reminders/models.py:127 librete/contrib/sync/models.py:27
 #: librete/contrib/users/models.py:89
 msgid "User"
 msgstr "Потребител"
 
-#: librete/contrib/assistant/models.py:19
+#: librete/contrib/assistant/models.py:20
 msgid "Enabled"
 msgstr "Включен"
 
-#: librete/contrib/assistant/models.py:20
-#: librete/contrib/assistant/models.py:47
-#: librete/contrib/assistant/models.py:93
+#: librete/contrib/assistant/models.py:21
+#: librete/contrib/assistant/models.py:56
+#: librete/contrib/assistant/models.py:104
 msgid "AI service"
 msgstr "AI услуга"
 
-#: librete/contrib/assistant/models.py:23
+#: librete/contrib/assistant/models.py:24
 msgid "Agreed to share with"
 msgstr "Съгласие за споделяне с"
 
-#: librete/contrib/assistant/models.py:24
+#: librete/contrib/assistant/models.py:25
 msgid "Agreed at"
 msgstr "Съгласие на"
 
-#: librete/contrib/assistant/models.py:26
+#: librete/contrib/assistant/models.py:27
 msgid "Excluded categories"
 msgstr "Изключени категории"
 
-#: librete/contrib/assistant/models.py:28
+#: librete/contrib/assistant/models.py:29
 msgid "Daily review"
 msgstr "Ежедневен преглед"
 
-#: librete/contrib/assistant/models.py:31
 #: librete/contrib/assistant/models.py:32
+msgid "Review hour"
+msgstr "Час на прегледа"
+
+#: librete/contrib/assistant/models.py:35
+msgid "Home"
+msgstr "Дом"
+
+#: librete/contrib/assistant/models.py:37
+msgid "Last seen at"
+msgstr "Последно видян на"
+
+#: librete/contrib/assistant/models.py:40
+#: librete/contrib/assistant/models.py:41
 msgid "Assistant settings"
 msgstr "Настройки на асистента"
 
-#: librete/contrib/assistant/models.py:50
-#: librete/contrib/assistant/models.py:51
+#: librete/contrib/assistant/models.py:59
+#: librete/contrib/assistant/models.py:60
 msgid "Assistant access"
 msgstr "Достъп до асистента"
 
-#: librete/contrib/assistant/models.py:64
+#: librete/contrib/assistant/models.py:73
 msgid "Chat"
 msgstr "Разговор"
 
-#: librete/contrib/assistant/models.py:65
+#: librete/contrib/assistant/models.py:74
 msgid "Review"
 msgstr "Преглед"
 
-#: librete/contrib/assistant/models.py:68
+#: librete/contrib/assistant/models.py:77
 msgid "Queued"
 msgstr "Изчаква"
 
-#: librete/contrib/assistant/models.py:69
+#: librete/contrib/assistant/models.py:78
 msgid "Running"
 msgstr "Изпълнява се"
 
-#: librete/contrib/assistant/models.py:70
+#: librete/contrib/assistant/models.py:79
 msgid "Done"
 msgstr "Готово"
 
-#: librete/contrib/assistant/models.py:71
+#: librete/contrib/assistant/models.py:80
 msgid "Failed"
 msgstr "Неуспешно"
 
-#: librete/contrib/assistant/models.py:74
+#: librete/contrib/assistant/models.py:83
 msgid "Wrong configuration"
 msgstr "Грешна конфигурация"
 
-#: librete/contrib/assistant/models.py:75
+#: librete/contrib/assistant/models.py:84
 msgid "Quota exhausted"
 msgstr "Изчерпана квота"
 
-#: librete/contrib/assistant/models.py:76
+#: librete/contrib/assistant/models.py:85
 msgid "Timed out"
 msgstr "Изтекло време"
 
-#: librete/contrib/assistant/models.py:77
+#: librete/contrib/assistant/models.py:86
 msgid "Service unavailable"
 msgstr "Услугата е недостъпна"
 
-#: librete/contrib/assistant/models.py:78
+#: librete/contrib/assistant/models.py:87
 msgid "Unusable answer"
 msgstr "Неизползваем отговор"
 
-#: librete/contrib/assistant/models.py:88
+#: librete/contrib/assistant/models.py:97
 msgid "Kind"
 msgstr "Вид"
 
-#: librete/contrib/assistant/models.py:89
-#: librete/contrib/assistant/models.py:186 librete/contrib/tasks/models.py:41
+#: librete/contrib/assistant/models.py:98
+#: librete/contrib/assistant/models.py:197 librete/contrib/tasks/models.py:41
 msgid "Status"
 msgstr "Статус"
 
-#: librete/contrib/assistant/models.py:90
+#: librete/contrib/assistant/models.py:99
 msgid "Error"
 msgstr "Грешка"
 
-#: librete/contrib/assistant/models.py:92
+#: librete/contrib/assistant/models.py:101
+msgid "Scheduled"
+msgstr "По график"
+
+#: librete/contrib/assistant/models.py:103
 msgid "Result"
 msgstr "Резултат"
 
-#: librete/contrib/assistant/models.py:94
+#: librete/contrib/assistant/models.py:105
 msgid "Model"
 msgstr "Модел"
 
-#: librete/contrib/assistant/models.py:95
+#: librete/contrib/assistant/models.py:106
 msgid "Input tokens"
 msgstr "Входни токени"
 
-#: librete/contrib/assistant/models.py:96
+#: librete/contrib/assistant/models.py:107
 msgid "Output tokens"
 msgstr "Изходни токени"
 
-#: librete/contrib/assistant/models.py:97
-#: librete/contrib/assistant/models.py:142
-#: librete/contrib/assistant/models.py:225
+#: librete/contrib/assistant/models.py:108
+#: librete/contrib/assistant/models.py:153
+#: librete/contrib/assistant/models.py:236
+#: librete/contrib/assistant/models.py:257
 #: librete/contrib/reminders/models.py:135 librete/contrib/sync/models.py:34
 #: librete/utils/models.py:8
 msgid "Created at"
 msgstr "Създаден на"
 
-#: librete/contrib/assistant/models.py:98
+#: librete/contrib/assistant/models.py:109
 msgid "Started at"
 msgstr "Започнато на"
 
-#: librete/contrib/assistant/models.py:99 librete/contrib/tasks/models.py:43
+#: librete/contrib/assistant/models.py:110 librete/contrib/tasks/models.py:43
 msgid "Finished at"
 msgstr "Завършена на"
 
-#: librete/contrib/assistant/models.py:103
+#: librete/contrib/assistant/models.py:114
 msgid "Assistant run"
 msgstr "Заявка към асистента"
 
-#: librete/contrib/assistant/models.py:104
+#: librete/contrib/assistant/models.py:115
 msgid "Assistant runs"
 msgstr "Заявки към асистента"
 
-#: librete/contrib/assistant/models.py:138
-#: librete/contrib/assistant/models.py:175
-#: librete/contrib/assistant/models.py:208
+#: librete/contrib/assistant/models.py:149
+#: librete/contrib/assistant/models.py:186
+#: librete/contrib/assistant/models.py:219
 msgid "Run"
 msgstr "Заявка"
 
-#: librete/contrib/assistant/models.py:140
+#: librete/contrib/assistant/models.py:151
 msgid "Role"
 msgstr "Роля"
 
-#: librete/contrib/assistant/models.py:141
-#: librete/contrib/assistant/models.py:214 librete/contrib/notes/models.py:13
+#: librete/contrib/assistant/models.py:152
+#: librete/contrib/assistant/models.py:225 librete/contrib/notes/models.py:13
 msgid "Text"
 msgstr "Текст"
 
-#: librete/contrib/assistant/models.py:146
+#: librete/contrib/assistant/models.py:157
 msgid "Assistant message"
 msgstr "Съобщение с асистента"
 
-#: librete/contrib/assistant/models.py:147
+#: librete/contrib/assistant/models.py:158
 msgid "Assistant messages"
 msgstr "Съобщения с асистента"
 
-#: librete/contrib/assistant/models.py:157
+#: librete/contrib/assistant/models.py:168
 msgid "Create a task"
 msgstr "Създаване на задача"
 
-#: librete/contrib/assistant/models.py:158
+#: librete/contrib/assistant/models.py:169
 msgid "Change a task"
 msgstr "Промяна на задача"
 
-#: librete/contrib/assistant/models.py:159
+#: librete/contrib/assistant/models.py:170
 msgid "Complete a task"
 msgstr "Завършване на задача"
 
-#: librete/contrib/assistant/models.py:160
+#: librete/contrib/assistant/models.py:171
 msgid "Create an event"
 msgstr "Създаване на събитие"
 
-#: librete/contrib/assistant/models.py:161
+#: librete/contrib/assistant/models.py:172
 msgid "Create a note"
 msgstr "Създаване на бележка"
 
-#: librete/contrib/assistant/models.py:164
+#: librete/contrib/assistant/models.py:175
 msgid "Pending"
 msgstr "Чака решение"
 
-#: librete/contrib/assistant/models.py:165
+#: librete/contrib/assistant/models.py:176
 msgid "Accepted"
 msgstr "Прието"
 
-#: librete/contrib/assistant/models.py:166
+#: librete/contrib/assistant/models.py:177
 msgid "Dismissed"
 msgstr "Отхвърлено"
 
-#: librete/contrib/assistant/models.py:177
+#: librete/contrib/assistant/models.py:188
 msgid "Action"
 msgstr "Действие"
 
-#: librete/contrib/assistant/models.py:179
+#: librete/contrib/assistant/models.py:190
 msgid "Payload"
 msgstr "Данни"
 
-#: librete/contrib/assistant/models.py:180
+#: librete/contrib/assistant/models.py:191
 msgid "Reason"
 msgstr "Причина"
 
-#: librete/contrib/assistant/models.py:182
+#: librete/contrib/assistant/models.py:193
 #: librete/contrib/reminders/models.py:28 librete/contrib/tasks/models.py:75
 msgid "Task"
 msgstr "Задача"
 
-#: librete/contrib/assistant/models.py:183
+#: librete/contrib/assistant/models.py:194
 msgid "Task version"
 msgstr "Версия на задачата"
 
-#: librete/contrib/assistant/models.py:185 librete/utils/models.py:39
+#: librete/contrib/assistant/models.py:196 librete/utils/models.py:39
 msgid "Client ID"
 msgstr "Клиентски идентификатор"
 
-#: librete/contrib/assistant/models.py:190
+#: librete/contrib/assistant/models.py:201
 msgid "Assistant proposal"
 msgstr "Предложение на асистента"
 
-#: librete/contrib/assistant/models.py:191
+#: librete/contrib/assistant/models.py:202
 msgid "Assistant proposals"
 msgstr "Предложения на асистента"
 
-#: librete/contrib/assistant/models.py:215
+#: librete/contrib/assistant/models.py:226
 msgid "As of"
 msgstr "Към дата"
 
-#: librete/contrib/assistant/models.py:219
+#: librete/contrib/assistant/models.py:230
 msgid "Replaced by"
 msgstr "Заменен от"
 
-#: librete/contrib/assistant/models.py:229
+#: librete/contrib/assistant/models.py:240
 msgid "Remembered fact"
 msgstr "Запомнен факт"
 
-#: librete/contrib/assistant/models.py:230
+#: librete/contrib/assistant/models.py:241
 msgid "Remembered facts"
 msgstr "Запомнени факти"
 
-#: librete/contrib/assistant/serializers.py:72
-#: librete/contrib/assistant/serializers.py:81
+#: librete/contrib/assistant/models.py:256
+msgid "Digest"
+msgstr "Хеш"
+
+#: librete/contrib/assistant/models.py:260
+msgid "Nudge token"
+msgstr "Ключ за подсещания"
+
+#: librete/contrib/assistant/models.py:261
+msgid "Nudge tokens"
+msgstr "Ключове за подсещания"
+
+#: librete/contrib/assistant/nudges.py:65
+msgid "Your assistant"
+msgstr "Вашият асистент"
+
+#: librete/contrib/assistant/serializers.py:113
+#: librete/contrib/assistant/serializers.py:122
 msgid "Choose one of the AI services."
 msgstr "Изберете една от AI услугите."
 
-#: librete/contrib/assistant/serializers.py:77
+#: librete/contrib/assistant/serializers.py:118
 msgid "This isn't who runs the chosen AI service."
 msgstr "Избраната AI услуга се управлява от друг."
 
-#: librete/contrib/assistant/serializers.py:84
+#: librete/contrib/assistant/serializers.py:125
 msgid "Agree to share your data with this service first."
 msgstr "Първо се съгласете да споделяте данните си с тази услуга."
 
-#: librete/contrib/assistant/serializers.py:169
+#: librete/contrib/assistant/serializers.py:215
 msgid "Write a message."
 msgstr "Напишете съобщение."
 
-#: librete/contrib/assistant/services.py:57
+#: librete/contrib/assistant/services.py:97
 msgid "Turn on the assistant in the settings first."
 msgstr "Първо включете асистента в настройките."
 
-#: librete/contrib/assistant/services.py:61
+#: librete/contrib/assistant/services.py:101
 msgid "You have reached today's limit."
 msgstr "Достигнахте лимита си за днес."
 
-#: librete/contrib/assistant/services.py:64
+#: librete/contrib/assistant/services.py:104
 msgid "This AI service has reached its limit for today."
 msgstr "Тази AI услуга достигна лимита си за днес."
 
-#: librete/contrib/assistant/services.py:74
+#: librete/contrib/assistant/services.py:122
 msgid "The assistant is still answering."
 msgstr "Асистентът още отговаря."
+
+#: librete/contrib/assistant/views.py:121
+msgid "The weather service can't be reached."
+msgstr "Няма връзка с услугата за времето."
 
 #: librete/contrib/categories/apps.py:7 librete/contrib/categories/models.py:28
 #: librete/contrib/sync/models.py:15

@@ -554,7 +554,18 @@
       "fact": "Remembered fact",
       "editFact": "Edit “{text}”",
       "forget": "Forget “{text}”",
-      "dailyReview": "Review my day when I first open Librete"
+      "dailyReview": "Review my day when I first open Librete",
+      "reviewHour": "Notify me about what matters at",
+      "never": "Never",
+      "reviewHourHint": "At this hour the assistant reviews your day by itself. You get a notification only if something needs attention.",
+      "pushOff": "To get it in this browser, turn on reminders in this browser above.",
+      "home": "Town for the weather forecast",
+      "noHome": "Not set",
+      "chooseHome": "Choose",
+      "removeHome": "Remove town",
+      "town": "Town",
+      "townNotFound": "No town with this name was found.",
+      "homeHint": "The AI service gets only the forecast, not the town."
     },
     "review": {
       "title": "Review of the day",
