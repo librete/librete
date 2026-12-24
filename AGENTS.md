@@ -111,12 +111,22 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
   else events have `occurrence_start: null, is_occurrence: false`.
 - `GET /api/events/?repeating=1` (or `true`): only stored series (`recurrence` set) and
   overrides (`recurrence_parent` set); the app keeps these and expands them itself.
+- `Task.finished_at`: set to now when the status becomes `finished` without it, cleared when
+  the task is active again, otherwise writable (the app sends the real time, which matters
+  offline). Null on a finished task = not known (finished before the field existed, or
+  cleared by the user). When both sides set it, the app's merge keeps the server's value.
+- `Task.repeat_from`: `due` (default) or `completion`. With `completion`, `repeat` may only have
+  FREQ, INTERVAL, COUNT, UNTIL and WKST (else 400 on `repeat`), and the next due date is the
+  local day of `finished_at` at the due date's local time + one interval, with month ends
+  clamped (31 August + 6 months = 28 February), not an RRULE expansion.
 - Completing a repeating task (status → finished via PUT/PATCH, the done action, admin or
   code; `Task.save` detects the transition) creates the next instance in the same
   transaction: copy of name, category, parent, description, priority, repeat (COUNT − 1),
-  reminders; `status=active`; dates shifted by (next occurrence strictly after the due
-  date − due date); `client_id = uuid5(NAMESPACE_URL, "librete:task-repeat:" + (client_id
-  as lower-case hyphenated UUID, or "id:<pk>") + ":" + next due "YYYY-MM-DDTHH:MM:SSZ")`.
+  repeat_from, reminders; `status=active`; dates shifted by (next occurrence strictly after
+  the due date − due date); `client_id = uuid5(NAMESPACE_URL, "librete:task-repeat:" + (client_id
+  as lower-case hyphenated UUID, or "id:<pk>") + ":" + next due "YYYY-MM-DDTHH:MM:SSZ")`
+  (with `completion`, the finished task's own due date instead of the next one, so finishing
+  it again on another day doesn't create a second instance).
   Nothing if that `client_id` exists for the author or the rule ended. Un-finishing
   doesn't delete it.
 

@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dateutil import rrule
+from dateutil.relativedelta import relativedelta
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
@@ -35,6 +36,9 @@ PARTS = {
     "BYWEEKNO",
     "BYDAY",
 }
+# The parts of a rule that is a plain interval, see `after_interval`.
+INTERVAL_PARTS = {"FREQ", "INTERVAL", "COUNT", "UNTIL", "WKST"}
+UNITS = {"DAILY": "days", "WEEKLY": "weeks", "MONTHLY": "months", "YEARLY": "years"}
 PART_RE = re.compile(r"([A-Z]+)=([A-Z0-9,+\-]+)")
 # Allowed ranges of numeric list parts: (lowest, highest, negative values allowed).
 NUMBER_RANGES = {
@@ -91,6 +95,10 @@ def _parts(value):
     return parts
 
 
+def _until(value):
+    return datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+
+
 def build(value, dtstart, tz):
     """The dateutil rule for `value` (already validated) starting at `dtstart` in `tz`."""
     local = dtstart.astimezone(tz).replace(microsecond=0)
@@ -120,7 +128,7 @@ def normalize(value, dtstart, tz):
         horizon = dtstart.astimezone(tz) + HORIZON
         until = None
         if "UNTIL" in parts:
-            until = datetime.strptime(parts["UNTIL"], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+            until = _until(parts["UNTIL"])
         empty = False
         if until is None or until > horizon:
             empty = next(iter(rule.replace(count=None, until=horizon)), None) is None
@@ -151,6 +159,35 @@ def next_after(value, dtstart, tz):
     rule = build(value, dtstart, tz)
     following = rule.after(dtstart.astimezone(tz).replace(microsecond=0), inc=False)
     return None if following is None else following.astimezone(UTC)
+
+
+def validate_interval(value):
+    """Refuse rules that name days: "every 2 weeks" is an interval, "every Monday" isn't."""
+    if not set(_parts(value)) <= INTERVAL_PARTS:
+        raise ValidationError(
+            _("A task repeated from its completion can't be tied to particular days."),
+            code="not_an_interval",
+        )
+
+
+def after_interval(value, base, tz):
+    """`base` plus one interval of the rule (UTC), or None when the rule ended.
+
+    Unlike an RRULE, which skips dates that don't exist, month ends are clamped: a month
+    after 31 January is 28 February.
+    """
+    parts = _parts(value)
+    if parts.get("COUNT") == "1":
+        return None
+    step = relativedelta(**{UNITS[parts["FREQ"]]: int(parts.get("INTERVAL", 1))})
+    local = base.astimezone(tz).replace(microsecond=0, fold=0)
+    try:
+        following = (local + step).astimezone(UTC)
+    except (ValueError, OverflowError):
+        return None
+    if "UNTIL" in parts and following > _until(parts["UNTIL"]):
+        return None
+    return following
 
 
 def format_utc(value):

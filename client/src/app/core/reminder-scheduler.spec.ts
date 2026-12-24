@@ -362,7 +362,10 @@ describe('ReminderScheduler', () => {
       request = http.match(`${API}/api/tasks/5/`)[0];
     }
     expect(request!.request.method).toBe('PATCH');
-    expect(request!.request.body).toEqual({ status: 'finished' });
+    expect(request!.request.body).toEqual({
+      status: 'finished',
+      finished_at: expect.any(String),
+    });
     request!.flush(task(5, 120, [30], { status: 'finished', version: 2 }));
     for (let i = 0; i < 10; i++) await flushPromises();
     expect(device.scheduled.has(snoozeId(reminder))).toBe(false);

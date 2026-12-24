@@ -48,6 +48,15 @@
             {{ 'tasks.markFinished' | translate }}
           </ion-checkbox>
         </ion-item>
+        @if (task.finished_at) {
+          <ion-item class="finished-at">
+            <ion-icon slot="start" name="checkmark-circle" aria-hidden="true" />
+            <ion-label>
+              <p>{{ 'tasks.fields.finishedAt' | translate }}</p>
+              <h3>{{ task.finished_at | localDate: 'long' }}</h3>
+            </ion-label>
+          </ion-item>
+        }
         @if (parent(); as parent) {
           <ion-item [routerLink]="['/tasks', parent.id]" button>
             <ion-icon slot="start" name="git-branch-outline" aria-hidden="true" />
@@ -81,6 +90,9 @@
             <ion-label>
               <p>{{ 'repeat.label' | translate }}</p>
               <h3>{{ task.repeat | repeatRule }}</h3>
+              @if (task.repeat_from === 'completion') {
+                <p>{{ 'tasks.repeatFrom.completionNote' | translate }}</p>
+              }
             </ion-label>
           </ion-item>
         }

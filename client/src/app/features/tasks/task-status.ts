@@ -1,5 +1,5 @@
 import { Task } from '../../core/models';
-import { TasksStore, dueDate } from '../../core/stores';
+import { TasksStore, dueDate, statusChange } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 
 export const PRIORITIES = ['high', 'medium', 'low'] as const;
@@ -48,7 +48,7 @@ export function priorityColor(priority: string): string {
 export async function toggleTask(task: Task, store: TasksStore, ui: UiService): Promise<void> {
   const status = task.status === 'finished' ? 'active' : 'finished';
   try {
-    await store.update(task.id, { status });
+    await store.update(task.id, statusChange(status));
     if (status === 'finished') {
       await ui.toast('tasks.finished', { name: task.name });
     }

@@ -107,6 +107,17 @@ export function buildRule(spec: RepeatSpec, timeZone: string): string {
   return parts.join(';');
 }
 
+/**
+ * The rule as a plain interval, for tasks repeated from their completion: "every 2 weeks on
+ * Monday" becomes "every 2 weeks". Null when it names days that would get lost (several
+ * weekdays, or parts the editor doesn't know).
+ */
+export function intervalRule(rule: string, timeZone: string): string | null {
+  const spec = parseRule(rule, timeZone);
+  if (!spec || spec.weekdays.length > 1 || spec.monthlyWeekday) return null;
+  return buildRule({ ...spec, weekdays: [] }, timeZone);
+}
+
 /** The position (1–4, or -1 for the last) of a date's weekday within its month. */
 export function weekdayPosition(date: Date): number {
   const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();

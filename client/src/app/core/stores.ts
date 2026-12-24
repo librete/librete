@@ -12,6 +12,7 @@ import {
   Entity,
   Task,
   TaskInput,
+  TaskStatus,
 } from './models';
 import { OutboxPath } from './outbox.service';
 import { isoSeconds, occurrences } from './recurrence';
@@ -375,6 +376,11 @@ export function dueDate(task: Task): string | null {
   return task.end_date ?? task.start_date;
 }
 
+/** The changes that finish or reopen a task; the time matters when they are sent later. */
+export function statusChange(status: TaskStatus): Pick<TaskInput, 'status' | 'finished_at'> {
+  return { status, finished_at: status === 'finished' ? new Date().toISOString() : null };
+}
+
 @Injectable({ providedIn: 'root' })
 export class TasksStore extends CategorizedStore<Task, TaskInput> {
   protected readonly path = 'tasks';
@@ -389,6 +395,8 @@ export class TasksStore extends CategorizedStore<Task, TaskInput> {
       description: '',
       priority: '',
       status: 'active',
+      finished_at: null,
+      repeat_from: 'due',
     };
   }
 

@@ -1,4 +1,5 @@
 from django.db import models, router, transaction
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from librete.contrib.categories.models import Category
@@ -17,6 +18,10 @@ class Task(OwnedModel):
         ACTIVE = "active", _("Active")
         FINISHED = "finished", _("Finished")
 
+    class RepeatFrom(models.TextChoices):
+        DUE = "due", _("Due date")
+        COMPLETION = "completion", _("Completion")
+
     name = models.CharField(_("Name"), max_length=254)
     category = models.ForeignKey(
         Category, verbose_name=_("Category"), related_name="tasks", on_delete=models.CASCADE
@@ -34,6 +39,12 @@ class Task(OwnedModel):
     description = models.TextField(_("Description"), blank=True)
     priority = models.CharField(_("Priority"), max_length=16, choices=Priority, blank=True)
     status = models.CharField(_("Status"), max_length=16, choices=Status, default=Status.ACTIVE)
+    finished_at = models.DateTimeField(
+        _("Finished at"),
+        blank=True,
+        null=True,
+        help_text=_("Set when the task is finished; empty when that isn't known."),
+    )
     reminders = models.JSONField(
         _("Reminders"),
         default=list,
@@ -51,6 +62,13 @@ class Task(OwnedModel):
         help_text=_(
             "RFC 5545 RRULE without the RRULE: prefix. Completing the task creates the next one."
         ),
+    )
+    repeat_from = models.CharField(
+        _("Repeat from"),
+        max_length=16,
+        choices=RepeatFrom,
+        default=RepeatFrom.DUE,
+        help_text=_("Whether the next date is counted from the due date or the completion."),
     )
 
     class Meta(OwnedModel.Meta):
@@ -70,17 +88,15 @@ class Task(OwnedModel):
         return self.name
 
     def save(self, *args, **kwargs):
-        """Completing a repeating task also creates its next instance (same transaction)."""
+        """Keep `finished_at` in step with the status and create a repeating task's next
+        instance when it is completed (same transaction)."""
         using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
         update_fields = kwargs.get("update_fields")
+        saves_status = update_fields is None or "status" in update_fields
+        finished = self.status == self.Status.FINISHED
         with transaction.atomic(using=using):
             completing = False
-            if (
-                not self._state.adding
-                and self.repeat
-                and self.status == self.Status.FINISHED
-                and (update_fields is None or "status" in update_fields)
-            ):
+            if not self._state.adding and finished and saves_status:
                 lock_owner(self.author_id, using)
                 previous = (
                     type(self)
@@ -90,8 +106,15 @@ class Task(OwnedModel):
                     .first()
                 )
                 completing = previous is not None and previous != self.Status.FINISHED
+            if saves_status:
+                if not finished:
+                    self.finished_at = None
+                elif self.finished_at is None and (completing or self._state.adding):
+                    self.finished_at = timezone.now()
+                if update_fields is not None:
+                    kwargs["update_fields"] = {*update_fields, "finished_at"}
             super().save(*args, **kwargs)
-            if completing:
+            if completing and self.repeat:
                 from .services import create_next_instance
 
                 create_next_instance(self, using=using)

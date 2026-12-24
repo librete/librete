@@ -45,6 +45,7 @@ const FIELD_LABELS: Record<string, string> = {
   priority: 'tasks.fields.priority',
   status: 'tasks.fields.status',
   parent: 'tasks.fields.parent',
+  finished_at: 'tasks.fields.finishedAt',
   reminders: 'reminders.title',
   color: 'categories.fields.color',
 };

@@ -19,7 +19,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/auth.service';
-import { Priority, TaskStatus } from '../../core/models';
+import { Priority, RepeatFrom, TaskStatus } from '../../core/models';
 import { PushService } from '../../core/push.service';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { applyServerErrors } from '../../core/server-errors';
@@ -28,7 +28,8 @@ import { UiService } from '../../core/ui.service';
 import { fromLocalInput, toLocalInput } from '../../shared/dates';
 import { FormError } from '../../shared/form-error';
 import { REMINDER_OPTIONS, ReminderPipe, normalizeReminders } from '../../shared/reminders';
-import { RepeatPicker } from '../../shared/repeat/repeat-picker';
+import { RepeatPicker, deviceTimeZone } from '../../shared/repeat/repeat-picker';
+import { intervalRule } from '../../shared/repeat/repeat-rule';
 import { endAfterStart } from '../../shared/validators';
 import { PRIORITIES } from './task-status';
 
@@ -85,15 +86,25 @@ export default class TaskFormPage implements OnInit {
       end_date: [''],
       priority: ['' as Priority],
       status: ['active' as TaskStatus],
+      finished_at: [''],
       description: [''],
       reminders: [[] as number[]],
       repeat: [null as string | null],
+      repeat_from: ['due' as RepeatFrom],
     },
     { validators: endAfterStart() },
   );
-  private readonly dates = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   /** Reminders and repetitions count from the due date (`end_date`, else `start_date`). */
-  protected readonly due = computed(() => this.dates().end_date || this.dates().start_date || '');
+  protected readonly due = computed(() => this.values().end_date || this.values().start_date || '');
+  protected readonly finished = computed(() => this.values().status === 'finished');
+  /** The rule as it is saved when counted from the completion; null when it can't be. */
+  protected readonly interval = computed(() => {
+    const rule = this.values().repeat;
+    return this.due() && rule ? intervalRule(rule, deviceTimeZone()) : null;
+  });
+  /** The loaded task's `finished_at`: the input has no seconds, so it is kept unless edited. */
+  private finishedAt: string | null = null;
 
   /** A task cannot be moved under itself or one of its subtasks. */
   protected readonly parentOptions = computed(() => {
@@ -122,9 +133,12 @@ export default class TaskFormPage implements OnInit {
       const id = this.id();
       if (id) {
         const task = await this.store.get(Number(id));
+        this.finishedAt = task.finished_at ?? null;
         this.form.patchValue({
           ...task,
+          finished_at: toLocalInput(task.finished_at),
           repeat: task.repeat ?? null,
+          repeat_from: task.repeat_from ?? 'due',
           start_date: toLocalInput(task.start_date),
           end_date: toLocalInput(task.end_date),
         });
@@ -144,6 +158,14 @@ export default class TaskFormPage implements OnInit {
     }
   }
 
+  /** Finishing a task in the form suggests the current time, which can be corrected. */
+  protected statusChanged() {
+    const finishedAt = this.form.controls.finished_at;
+    if (this.form.value.status === 'finished' && !finishedAt.value) {
+      finishedAt.setValue(toLocalInput(new Date().toISOString()));
+    }
+  }
+
   async save() {
     this.submitted.set(true);
     if (this.form.invalid) {
@@ -152,14 +174,17 @@ export default class TaskFormPage implements OnInit {
     }
     this.busy.set(true);
     const value = this.form.getRawValue();
+    const interval = value.repeat_from === 'completion' ? this.interval() : null;
     const input = {
       ...value,
       category: value.category!,
       start_date: fromLocalInput(value.start_date),
       end_date: fromLocalInput(value.end_date),
+      finished_at: this.finishedAtInput(),
       reminders: normalizeReminders(value.reminders ?? []),
       // The API refuses a repetition without a date; the picker is hidden then.
-      repeat: (this.due() && value.repeat) || null,
+      repeat: interval ?? ((this.due() && value.repeat) || null),
+      repeat_from: interval ? ('completion' as const) : ('due' as const),
     };
     try {
       const id = this.id();
@@ -178,5 +203,13 @@ export default class TaskFormPage implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private finishedAtInput(): string | null {
+    const { status, finished_at } = this.form.getRawValue();
+    if (status !== 'finished') return null;
+    return finished_at === toLocalInput(this.finishedAt)
+      ? this.finishedAt
+      : fromLocalInput(finished_at);
   }
 }

@@ -193,7 +193,14 @@
       "status": "Status",
       "start": "Start",
       "end": "Due",
-      "parent": "Part of task"
+      "parent": "Part of task",
+      "finishedAt": "Finished on",
+      "repeatFrom": "Count the next one from"
+    },
+    "repeatFrom": {
+      "due": "The due date",
+      "completion": "The day I finish it",
+      "completionNote": "Counted from the day it’s finished"
     },
     "priorities": {
       "none": "None",

@@ -1,6 +1,7 @@
 export type Language = 'en' | 'bg';
 export type Priority = '' | 'high' | 'medium' | 'low';
 export type TaskStatus = 'active' | 'finished';
+export type RepeatFrom = 'due' | 'completion';
 
 export interface User {
   id: number;
@@ -73,8 +74,12 @@ export interface Task extends Entity {
   description: string;
   priority: Priority;
   status: TaskStatus;
-  /** RRULE body: finishing the task creates the next one (from its due date). */
+  /** When it was finished; null while active, or when that isn't known. */
+  finished_at?: string | null;
+  /** RRULE body: finishing the task creates the next one. */
   repeat?: string | null;
+  /** What the next one's due date is counted from; `completion` needs a plain interval. */
+  repeat_from?: RepeatFrom;
   /** Minutes before the due date (`end_date`, else `start_date`). */
   reminders?: number[];
 }

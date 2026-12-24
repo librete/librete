@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 16:26+0000\n"
+"POT-Creation-Date: 2026-12-24 11:40+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,13 +26,13 @@ msgstr "Категории"
 #: librete/contrib/categories/models.py:10
 #: librete/contrib/categories/models.py:38 librete/contrib/events/models.py:13
 #: librete/contrib/notes/models.py:9 librete/contrib/reminders/models.py:111
-#: librete/contrib/tasks/models.py:20
+#: librete/contrib/tasks/models.py:25
 msgid "Name"
 msgstr "Име"
 
 #: librete/contrib/categories/models.py:11
 #: librete/contrib/categories/models.py:39 librete/contrib/events/models.py:20
-#: librete/contrib/tasks/models.py:34
+#: librete/contrib/tasks/models.py:39
 msgid "Description"
 msgstr "Описание"
 
@@ -50,7 +50,7 @@ msgid "Hex color such as #1e88e5, stored in lower case."
 msgstr "Шестнадесетичен цвят, напр. #1e88e5, съхранява се с малки букви."
 
 #: librete/contrib/categories/models.py:27 librete/contrib/events/models.py:15
-#: librete/contrib/notes/models.py:11 librete/contrib/tasks/models.py:22
+#: librete/contrib/notes/models.py:11 librete/contrib/tasks/models.py:27
 msgid "Category"
 msgstr "Категория"
 
@@ -67,11 +67,11 @@ msgstr "Категории по подразбиране"
 msgid "Events"
 msgstr "Събития"
 
-#: librete/contrib/events/models.py:17 librete/contrib/tasks/models.py:32
+#: librete/contrib/events/models.py:17 librete/contrib/tasks/models.py:37
 msgid "Start date"
 msgstr "Начална дата"
 
-#: librete/contrib/events/models.py:18 librete/contrib/tasks/models.py:33
+#: librete/contrib/events/models.py:18 librete/contrib/tasks/models.py:38
 msgid "End date"
 msgstr "Крайна дата"
 
@@ -80,7 +80,7 @@ msgid "Location"
 msgstr "Място"
 
 #: librete/contrib/events/models.py:22 librete/contrib/reminders/apps.py:7
-#: librete/contrib/tasks/models.py:38 librete/contrib/users/admin.py:16
+#: librete/contrib/tasks/models.py:49 librete/contrib/users/admin.py:16
 msgid "Reminders"
 msgstr "Напомняния"
 
@@ -158,11 +158,11 @@ msgstr "Това поле е задължително заедно с recurrence
 msgid "Only allowed together with recurrence_parent."
 msgstr "Позволено е само заедно с recurrence_parent."
 
-#: librete/contrib/events/views.py:34
+#: librete/contrib/events/views.py:35
 msgid "Required with expand=1."
 msgstr "Задължително при expand=1."
 
-#: librete/contrib/events/views.py:44
+#: librete/contrib/events/views.py:45
 #, python-format
 msgid "The range can be at most %(days)s days."
 msgstr "Периодът може да бъде най-много %(days)s дни."
@@ -180,7 +180,7 @@ msgstr "Текст"
 msgid "Note"
 msgstr "Бележка"
 
-#: librete/contrib/reminders/models.py:28 librete/contrib/tasks/models.py:57
+#: librete/contrib/reminders/models.py:28 librete/contrib/tasks/models.py:75
 msgid "Task"
 msgstr "Задача"
 
@@ -375,7 +375,7 @@ msgid "Sync"
 msgstr "Синхронизация"
 
 #: librete/contrib/sync/models.py:18 librete/contrib/tasks/apps.py:7
-#: librete/contrib/tasks/models.py:58
+#: librete/contrib/tasks/models.py:76
 msgid "Tasks"
 msgstr "Задачи"
 
@@ -407,47 +407,63 @@ msgstr "Промяна"
 msgid "Changes"
 msgstr "Промени"
 
-#: librete/contrib/tasks/models.py:12
+#: librete/contrib/tasks/models.py:13
 msgid "High"
 msgstr "Висок"
 
-#: librete/contrib/tasks/models.py:13
+#: librete/contrib/tasks/models.py:14
 msgid "Medium"
 msgstr "Среден"
 
-#: librete/contrib/tasks/models.py:14
+#: librete/contrib/tasks/models.py:15
 msgid "Low"
 msgstr "Нисък"
 
-#: librete/contrib/tasks/models.py:17
+#: librete/contrib/tasks/models.py:18
 msgid "Active"
 msgstr "Активна"
 
-#: librete/contrib/tasks/models.py:18
+#: librete/contrib/tasks/models.py:19
 msgid "Finished"
 msgstr "Завършена"
 
-#: librete/contrib/tasks/models.py:26
+#: librete/contrib/tasks/models.py:22
+msgid "Due date"
+msgstr "Краен срок"
+
+#: librete/contrib/tasks/models.py:23
+msgid "Completion"
+msgstr "Завършване"
+
+#: librete/contrib/tasks/models.py:31
 msgid "Parent task"
 msgstr "Основна задача"
 
-#: librete/contrib/tasks/models.py:35
+#: librete/contrib/tasks/models.py:40
 msgid "Priority"
 msgstr "Приоритет"
 
-#: librete/contrib/tasks/models.py:36
+#: librete/contrib/tasks/models.py:41
 msgid "Status"
 msgstr "Статус"
 
-#: librete/contrib/tasks/models.py:42
+#: librete/contrib/tasks/models.py:43
+msgid "Finished at"
+msgstr "Завършена на"
+
+#: librete/contrib/tasks/models.py:46
+msgid "Set when the task is finished; empty when that isn't known."
+msgstr "Попълва се при завършване на задачата; празно, когато не е известно."
+
+#: librete/contrib/tasks/models.py:53
 msgid "Minutes before the due date (or the start date without one)."
 msgstr "Минути преди крайния срок (или началната дата, ако няма срок)."
 
-#: librete/contrib/tasks/models.py:46
+#: librete/contrib/tasks/models.py:57
 msgid "Repeat"
 msgstr "Повторение"
 
-#: librete/contrib/tasks/models.py:52
+#: librete/contrib/tasks/models.py:63
 msgid ""
 "RFC 5545 RRULE without the RRULE: prefix. Completing the task creates the "
 "next one."
@@ -455,11 +471,19 @@ msgstr ""
 "RRULE по RFC 5545 без префикса RRULE:. Завършването на задачата създава "
 "следващата."
 
-#: librete/contrib/tasks/serializers.py:77
+#: librete/contrib/tasks/models.py:67
+msgid "Repeat from"
+msgstr "Повторение от"
+
+#: librete/contrib/tasks/models.py:71
+msgid "Whether the next date is counted from the due date or the completion."
+msgstr "Дали следващата дата се брои от крайния срок или от завършването."
+
+#: librete/contrib/tasks/serializers.py:95
 msgid "A repeating task needs a due date or a start date."
 msgstr "Повтаряща се задача трябва да има краен срок или начална дата."
 
-#: librete/contrib/tasks/serializers.py:97
+#: librete/contrib/tasks/serializers.py:117
 msgid "A task cannot be its own parent or a subtask of its subtasks."
 msgstr "Задача не може да бъде част от себе си или от своите подзадачи."
 
@@ -592,25 +616,29 @@ msgstr "Клиентски идентификатор"
 msgid "Version"
 msgstr "Версия"
 
-#: librete/utils/recurrence.py:52
+#: librete/utils/recurrence.py:56
 msgid "Enter a valid recurrence rule, e.g. FREQ=WEEKLY;BYDAY=MO."
 msgstr "Въведете валидно правило за повторение, напр. FREQ=WEEKLY;BYDAY=MO."
 
-#: librete/utils/recurrence.py:83
+#: librete/utils/recurrence.py:87
 msgid "The frequency must be DAILY, WEEKLY, MONTHLY or YEARLY."
 msgstr "Честотата трябва да бъде DAILY, WEEKLY, MONTHLY или YEARLY."
 
-#: librete/utils/recurrence.py:87
+#: librete/utils/recurrence.py:91
 msgid "UNTIL must be a UTC date and time such as 20301231T235959Z."
 msgstr "UNTIL трябва да бъде дата и час в UTC, напр. 20301231T235959Z."
 
-#: librete/utils/recurrence.py:90
+#: librete/utils/recurrence.py:94
 msgid "Use either COUNT or UNTIL, not both."
 msgstr "Използвайте COUNT или UNTIL, но не и двете."
 
-#: librete/utils/recurrence.py:130
+#: librete/utils/recurrence.py:138
 msgid "The recurrence rule never produces an occurrence."
 msgstr "Правилото за повторение никога не дава повторение."
+
+#: librete/utils/recurrence.py:168
+msgid "A task repeated from its completion can't be tied to particular days."
+msgstr "Задача, която се повтаря от завършването си, не може да е обвързана с определени дни."
 
 #: librete/utils/serializers.py:25
 msgid "End date cannot be before start date."

@@ -24,11 +24,21 @@ def next_instance_client_id(task, next_due):
 
 
 def next_due_date(task):
-    """The next occurrence strictly after the task's due date, or None (no rule, or ended)."""
+    """When the instance after `task` is due, or None (no rule, or ended).
+
+    Counted from the due date: the rule's next occurrence strictly after it. Counted from
+    the completion: one interval after the day it was finished, at the due date's local time.
+    """
     due = due_date(task)
     if not task.repeat or due is None:
         return None
-    return recurrence.next_after(task.repeat, due, recurrence.zone(task.author.time_zone))
+    tz = recurrence.zone(task.author.time_zone)
+    if task.repeat_from == Task.RepeatFrom.COMPLETION and task.finished_at:
+        finished_on = task.finished_at.astimezone(tz).date()
+        base = due.astimezone(tz)
+        base = base.replace(year=finished_on.year, month=finished_on.month, day=finished_on.day)
+        return recurrence.after_interval(task.repeat, base, tz)
+    return recurrence.next_after(task.repeat, due, tz)
 
 
 def remaining_rule(rule):
@@ -54,7 +64,11 @@ def create_next_instance(task, using=None):
     next_due = next_due_date(task)
     if next_due is None:
         return None
-    client_id = next_instance_client_id(task, next_due)
+    # Counted from the completion, the next due date depends on when the task was finished.
+    # Finishing it again on another day must not create a second instance, so the id is
+    # derived from this task's own due date instead.
+    from_completion = task.repeat_from == Task.RepeatFrom.COMPLETION
+    client_id = next_instance_client_id(task, due_date(task) if from_completion else next_due)
     manager = Task.objects.db_manager(using)
     if manager.filter(author_id=task.author_id, client_id=client_id).exists():
         return None
@@ -66,6 +80,7 @@ def create_next_instance(task, using=None):
         "description": task.description,
         "priority": task.priority,
         "repeat": remaining_rule(task.repeat),
+        "repeat_from": task.repeat_from,
         "reminders": list(task.reminders),
     }
     return manager.create(

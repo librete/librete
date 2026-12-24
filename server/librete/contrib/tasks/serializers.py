@@ -35,6 +35,21 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
         "next instance (its `repeat` has COUNT lowered by one). `null` = doesn't repeat.",
     )
 
+    finished_at = serializers.DateTimeField(
+        required=False,
+        allow_null=True,
+        help_text="When the task was finished. Set by the server when the status becomes "
+        "`finished` without it; always null for active tasks. Null on a finished task: not "
+        "known.",
+    )
+    repeat_from = serializers.ChoiceField(
+        required=False,
+        choices=Task.RepeatFrom.choices,
+        help_text="`due`: the next instance follows the due date. `completion`: it is due one "
+        "interval after `finished_at` (the day, at the due date's local time); `repeat` may "
+        "then only have FREQ, INTERVAL, COUNT, UNTIL and WKST.",
+    )
+
     class Meta:
         model = Task
         fields = (
@@ -48,8 +63,10 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
             "description",
             "priority",
             "status",
+            "finished_at",
             "reminders",
             "repeat",
+            "repeat_from",
             "created_at",
             "updated_at",
             "version",
@@ -69,7 +86,8 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
             return attrs[name] if name in attrs else getattr(self.instance, name, None)
 
         rule = value("repeat")
-        changed = self.instance is None or {"repeat", "start_date", "end_date"} & set(attrs)
+        dependencies = {"repeat", "repeat_from", "start_date", "end_date"}
+        changed = self.instance is None or dependencies & set(attrs)
         if rule and changed:
             due = value("end_date") or value("start_date")
             if due is None:
@@ -78,6 +96,8 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
                 )
             try:
                 recurrence.normalize(rule, due, recurrence.zone(self._author().time_zone))
+                if value("repeat_from") == Task.RepeatFrom.COMPLETION:
+                    recurrence.validate_interval(rule)
             except DjangoValidationError as exc:
                 raise serializers.ValidationError({"repeat": exc.messages}) from exc
         return attrs

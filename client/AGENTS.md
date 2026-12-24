@@ -143,7 +143,8 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   task form shows them only when a date is set. Label offsets with `minutes | reminder:
   'task'` ("At the due time" instead of "At the start"). Read the due date with `dueDate(task)`
   (`core/stores.ts`); the task list groups active tasks with `dueGroup` and marks them with
-  `isOverdue` (`features/tasks/task-status.ts`).
+  `isOverdue` (`features/tasks/task-status.ts`). Finish or reopen a task with
+  `statusChange(status)` (`core/stores.ts`), which also sends `finished_at`.
 
 - Category colours: `Category.color` is `#rrggbb` (lower-case) or null; use
   `categoryColor(category)` (validates) and `contrastColor` for text on it. Rows show it with

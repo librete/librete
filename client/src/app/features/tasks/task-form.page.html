@@ -64,6 +64,7 @@
         labelPlacement="floating"
         interface="popover"
         [label]="'tasks.fields.status' | translate"
+        (ionChange)="statusChanged()"
       >
         <ion-select-option value="active">{{
           'tasks.statuses.active' | translate
@@ -72,6 +73,17 @@
           'tasks.statuses.finished' | translate
         }}</ion-select-option>
       </ion-select>
+      @if (finished()) {
+        <ion-input
+          formControlName="finished_at"
+          type="datetime-local"
+          fill="outline"
+          labelPlacement="stacked"
+          [label]="'tasks.fields.finishedAt' | translate"
+          [clearInput]="true"
+        />
+        <app-form-error [control]="form.controls.finished_at" [submitted]="submitted()" />
+      }
     }
 
     <ion-input
@@ -102,6 +114,22 @@
     @if (due()) {
       <app-repeat-picker formControlName="repeat" [start]="due()" />
       <app-form-error [control]="form.controls.repeat" [submitted]="submitted()" />
+      @if (interval()) {
+        <ion-select
+          formControlName="repeat_from"
+          fill="outline"
+          labelPlacement="floating"
+          interface="popover"
+          [label]="'tasks.fields.repeatFrom' | translate"
+        >
+          <ion-select-option value="due">{{
+            'tasks.repeatFrom.due' | translate
+          }}</ion-select-option>
+          <ion-select-option value="completion">{{
+            'tasks.repeatFrom.completion' | translate
+          }}</ion-select-option>
+        </ion-select>
+      }
 
       <ion-select
         formControlName="reminders"

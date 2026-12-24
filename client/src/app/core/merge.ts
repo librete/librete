@@ -47,6 +47,8 @@ export interface MergeResult {
  * - the server already has my value → nothing to do;
  * - both sides changed a long text (`text`, `description`) → diff3 line merge: edits of
  *   different lines are combined and sent;
+ * - both sides set `finished_at` → keep the server's: finishing the same task on two devices
+ *   is no reason to ask the user;
  * - otherwise both sides changed it differently → conflict.
  */
 export function threeWayMerge(
@@ -64,6 +66,7 @@ export function threeWayMerge(
       changes[field] = value;
       continue;
     }
+    if (field === 'finished_at') continue;
     const [original, current] = [base?.[field], theirs[field]];
     if (
       LINE_MERGED_FIELDS.has(field) &&

@@ -14,7 +14,14 @@ import {
 } from './local-notifications';
 import { CalendarEvent, Task } from './models';
 import { OutboxService } from './outbox.service';
-import { CategoriesStore, EventsStore, TasksStore, dueDate, isSeries } from './stores';
+import {
+  CategoriesStore,
+  EventsStore,
+  TasksStore,
+  dueDate,
+  isSeries,
+  statusChange,
+} from './stores';
 
 /** Reminders are scheduled for events starting (tasks due) within this many days. */
 export const WINDOW_DAYS = 30;
@@ -226,7 +233,7 @@ export class ReminderScheduler {
       // Through the store, so it also works offline (outbox); a repeating task's next
       // instance is created by the server.
       await this.tasks.load().catch(() => undefined);
-      await this.tasks.update(reminder.itemId, { status: 'finished' }).catch(() => undefined);
+      await this.tasks.update(reminder.itemId, statusChange('finished')).catch(() => undefined);
       await this.api.cancel([snoozeId(reminder)]);
     } else if (reminder.kind === 'task') {
       await this.router.navigate(['/tasks', reminder.itemId]);

@@ -4,6 +4,7 @@ import {
   RepeatSpec,
   buildRule,
   describeRule,
+  intervalRule,
   parseRule,
   presetRules,
   untilOf,
@@ -35,6 +36,16 @@ describe('repeat rules', () => {
       position: -1,
       day: 'FR',
     });
+  });
+
+  it('turns rules into plain intervals unless that would lose days', () => {
+    expect(intervalRule('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO', 'UTC')).toBe('FREQ=WEEKLY;INTERVAL=2');
+    expect(intervalRule('FREQ=YEARLY;INTERVAL=2;COUNT=3', 'UTC')).toBe(
+      'FREQ=YEARLY;INTERVAL=2;COUNT=3',
+    );
+    expect(intervalRule('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'UTC')).toBeNull();
+    expect(intervalRule('FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1', 'UTC')).toBeNull();
+    expect(intervalRule('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', 'UTC')).toBeNull();
   });
 
   it('leaves rules it cannot edit to be kept as they are', () => {

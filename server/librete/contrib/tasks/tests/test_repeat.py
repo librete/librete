@@ -239,3 +239,71 @@ def test_repeat_validation(auth_client, user):
     assert response.status_code == 400
     assert "repeat" in response.json()
     assert post(repeat=None).json()["repeat"] is None
+
+
+def complete(task, finished_at):
+    task.status = Task.Status.FINISHED
+    task.finished_at = finished_at
+    task.save()
+    return instances(task).filter(status=Task.Status.ACTIVE)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("rule", "finished_at", "expected"),
+    [
+        # Finished late and early: the interval starts on that day, at the due time.
+        ("FREQ=YEARLY;INTERVAL=2", datetime(2030, 7, 10, 6, tzinfo=UTC), (2032, 7, 10)),
+        ("FREQ=WEEKLY", datetime(2030, 4, 20, 6, tzinfo=UTC), (2030, 4, 27)),
+        ("FREQ=DAILY;INTERVAL=10", datetime(2030, 5, 1, 6, tzinfo=UTC), (2030, 5, 11)),
+        # Month ends are clamped instead of skipping to a month that has the day.
+        ("FREQ=MONTHLY;INTERVAL=6", datetime(2030, 8, 31, 6, tzinfo=UTC), (2031, 2, 28)),
+        ("FREQ=YEARLY", datetime(2032, 2, 29, 6, tzinfo=UTC), (2033, 2, 28)),
+    ],
+)
+def test_repeat_from_completion(user, rule, finished_at, expected):
+    task = repeating(user, rule=rule, repeat_from="completion", start_date=DUE - timedelta(days=1))
+    nxt = complete(task, finished_at).get()
+    assert nxt.end_date == datetime(*expected, 15, tzinfo=UTC)
+    assert nxt.start_date == nxt.end_date - timedelta(days=1)
+    assert (nxt.repeat, nxt.repeat_from, nxt.finished_at) == (rule, "completion", None)
+
+
+@pytest.mark.django_db
+def test_repeat_from_completion_uses_the_users_time_zone():
+    user = UserFactory(time_zone="Europe/Sofia")
+    # Due at 18:00 in Sofia. Finished at 22:30 UTC on the 9th, which is the 10th there; the
+    # next one is in winter time.
+    task = repeating(user, rule="FREQ=MONTHLY;INTERVAL=6", repeat_from="completion")
+    nxt = complete(task, datetime(2030, 7, 9, 22, 30, tzinfo=UTC)).get()
+    assert nxt.end_date == datetime(2031, 1, 10, 16, tzinfo=UTC)
+
+
+@pytest.mark.django_db
+def test_finishing_again_on_another_day_keeps_one_next_instance(auth_client, user):
+    task = repeating(user, rule="FREQ=MONTHLY", repeat_from="completion")
+    url = f"/api/tasks/{task.id}/"
+    for day in ("2030-05-03", "2030-05-20"):
+        auth_client.patch(url, {"status": "finished", "finished_at": f"{day}T09:00:00Z"})
+        auth_client.patch(url, {"status": "active"})
+    assert instances(task).get().end_date == datetime(2030, 6, 3, 15, tzinfo=UTC)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rule", ["FREQ=DAILY;COUNT=1", "FREQ=DAILY;UNTIL=20300510T120000Z"])
+def test_repeat_from_completion_ends(user, rule):
+    task = repeating(user, rule=rule, repeat_from="completion")
+    assert not complete(task, datetime(2030, 5, 9, 16, tzinfo=UTC)).exists()
+
+
+@pytest.mark.django_db
+def test_repeat_from_completion_needs_a_plain_interval(auth_client, user):
+    task = repeating(user, rule="FREQ=WEEKLY;BYDAY=MO")
+    url = f"/api/tasks/{task.id}/"
+    response = auth_client.patch(url, {"repeat_from": "completion"})
+    assert response.status_code == 400
+    assert "repeat" in response.json()
+    response = auth_client.patch(url, {"repeat_from": "completion", "repeat": "FREQ=WEEKLY"})
+    assert response.status_code == 200
+    assert response.json()["repeat_from"] == "completion"
+    assert auth_client.patch(url, {"repeat": "FREQ=WEEKLY;BYDAY=MO"}).status_code == 400
