@@ -309,7 +309,13 @@ export class OutboxService {
           result.synced++;
         } else {
           result.failures.push({ name: change.name, messages: outcome.messages });
-          this.targets.get(change.path)?.gone(this.resolve(change.id));
+          const target = this.targets.get(change.path);
+          if (change.kind !== 'create' && change.base) {
+            // Still there, but the change was refused (e.g. the user may only view it now).
+            target?.applyRemote(change.base as unknown as Entity);
+          } else {
+            target?.gone(this.resolve(change.id));
+          }
           if (change.kind === 'create') {
             // Items created inside the rejected one cannot be saved either.
             const dropped = this.withoutDependents(changes, change.path, change.id);

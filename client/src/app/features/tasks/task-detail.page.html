@@ -5,12 +5,14 @@
     </ion-buttons>
     <ion-title>{{ 'tasks.detail.title' | translate }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button
-        [routerLink]="['/tasks', id(), 'edit']"
-        [attr.aria-label]="'common.edit' | translate"
-      >
-        <ion-icon slot="icon-only" name="create-outline" />
-      </ion-button>
+      @if (editable()) {
+        <ion-button
+          [routerLink]="['/tasks', id(), 'edit']"
+          [attr.aria-label]="'common.edit' | translate"
+        >
+          <ion-icon slot="icon-only" name="create-outline" />
+        </ion-button>
+      }
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -43,6 +45,7 @@
             labelPlacement="end"
             justify="start"
             [checked]="task.status === 'finished'"
+            [disabled]="!editable()"
             (ionChange)="toggle(task)"
           >
             {{ 'tasks.markFinished' | translate }}
@@ -118,12 +121,14 @@
       <ion-list>
         <ion-list-header>
           <ion-label>{{ 'tasks.detail.subtasks' | translate }}</ion-label>
-          <ion-button
-            [routerLink]="['/tasks/new']"
-            [queryParams]="{ parent: task.id, category: task.category }"
-          >
-            {{ 'common.add' | translate }}
-          </ion-button>
+          @if (editable()) {
+            <ion-button
+              [routerLink]="['/tasks/new']"
+              [queryParams]="{ parent: task.id, category: task.category }"
+            >
+              {{ 'common.add' | translate }}
+            </ion-button>
+          }
         </ion-list-header>
         @for (subtask of subtasks(); track subtask.id) {
           <ion-item
@@ -135,6 +140,7 @@
               slot="start"
               [checked]="subtask.status === 'finished'"
               [attr.aria-label]="'tasks.toggle' | translate: { name: subtask.name }"
+              [disabled]="!categories.canEdit(subtask.category)"
               (click)="toggle(subtask, $event)"
             />
             <ion-label>{{ subtask.name }}</ion-label>
@@ -148,16 +154,18 @@
       </p>
 
       <div class="actions">
-        @if (assistant.settings()?.active && task.id > 0) {
+        @if (assistant.settings()?.active && task.id > 0 && !category()?.owner) {
           <ion-button fill="outline" [disabled]="asking()" (click)="suggestRelated(task)">
             <ion-icon slot="start" name="sparkles-outline" />
             {{ 'assistant.related.button' | translate }}
           </ion-button>
         }
-        <ion-button fill="outline" color="danger" (click)="remove()">
-          <ion-icon slot="start" name="trash-outline" />
-          {{ 'common.delete' | translate }}
-        </ion-button>
+        @if (editable()) {
+          <ion-button fill="outline" color="danger" (click)="remove()">
+            <ion-icon slot="start" name="trash-outline" />
+            {{ 'common.delete' | translate }}
+          </ion-button>
+        }
       </div>
     </div>
   }

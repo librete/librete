@@ -102,8 +102,8 @@ export default class NoteFormPage implements OnInit {
       }
       if (this.category()) {
         this.form.patchValue({ category: Number(this.category()) });
-      } else if (this.categories.items().length === 1) {
-        this.form.patchValue({ category: this.categories.items()[0].id });
+      } else if (this.categories.editable().length === 1) {
+        this.form.patchValue({ category: this.categories.editable()[0].id });
       }
       if (this.checklist()) {
         this.form.patchValue({

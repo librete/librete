@@ -60,7 +60,7 @@ import { priorityColor, toggleTask } from './task-status';
 })
 export default class TaskDetailPage {
   private readonly store = inject(TasksStore);
-  private readonly categories = inject(CategoriesStore);
+  protected readonly categories = inject(CategoriesStore);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
   protected readonly assistant = inject(AssistantService);
@@ -83,6 +83,10 @@ export default class TaskDetailPage {
     const id = this.task()?.id;
     return this.store.items().filter((task) => id !== undefined && task.parent === id);
   });
+
+  protected readonly editable = computed(() =>
+    this.categories.canEdit(this.task()?.category ?? NaN),
+  );
 
   constructor() {
     effect(() => {

@@ -196,6 +196,12 @@ describe('calendar entries', () => {
     expect(entry['className']).toBe('entry-event');
   });
 
+  it('cannot be moved in a category that is view only', () => {
+    const stored = event(5, '2030-05-02T10:00:00Z', '2030-05-02T11:00:00Z');
+    expect(eventEntry(stored, { ...category(null), role: 'viewer' })['editable']).toBe(false);
+    expect(eventEntry(stored, { ...category(null), role: 'editor' })['editable']).toBeUndefined();
+  });
+
   it('gives each occurrence of a series its own entry, opened with its start', () => {
     const entry = eventEntry(
       {

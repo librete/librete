@@ -5,12 +5,14 @@
     </ion-buttons>
     <ion-title>{{ 'events.detail.title' | translate }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button
-        [routerLink]="['/events', id(), 'edit']"
-        [attr.aria-label]="'common.edit' | translate"
-      >
-        <ion-icon slot="icon-only" name="create-outline" />
-      </ion-button>
+      @if (editable()) {
+        <ion-button
+          [routerLink]="['/events', id(), 'edit']"
+          [attr.aria-label]="'common.edit' | translate"
+        >
+          <ion-icon slot="icon-only" name="create-outline" />
+        </ion-button>
+      }
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -79,10 +81,12 @@
       </p>
 
       <div class="actions">
-        <ion-button fill="outline" color="danger" (click)="remove()">
-          <ion-icon slot="start" name="trash-outline" />
-          {{ 'common.delete' | translate }}
-        </ion-button>
+        @if (editable()) {
+          <ion-button fill="outline" color="danger" (click)="remove()">
+            <ion-icon slot="start" name="trash-outline" />
+            {{ 'common.delete' | translate }}
+          </ion-button>
+        }
       </div>
     </div>
   }

@@ -63,6 +63,10 @@ export default class EventDetailPage {
     return event ? this.categories.byId().get(event.category) : undefined;
   });
 
+  protected readonly editable = computed(() =>
+    this.categories.canEdit(this.event()?.category ?? NaN),
+  );
+
   constructor() {
     effect(() => {
       const id = Number(this.id());

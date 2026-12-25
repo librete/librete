@@ -50,6 +50,7 @@
         [link]="['/tasks', task.id]"
         [marker]="markers.marker('tasks', task.id)"
         [color]="colorOf(task.category)"
+        [editable]="categories.canEdit(task.category)"
         [muted]="task.status === 'finished'"
         (delete)="remove(task)"
       >
@@ -57,6 +58,7 @@
           slot="start"
           [checked]="task.status === 'finished'"
           [attr.aria-label]="'tasks.toggle' | translate: { name: task.name }"
+          [disabled]="!categories.canEdit(task.category)"
           (click)="toggle(task, $event)"
         />
         <ion-label>

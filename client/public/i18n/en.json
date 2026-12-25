@@ -270,7 +270,9 @@
   "settings": {
     "language": "Language",
     "profile": {
-      "title": "Profile"
+      "title": "Profile",
+      "username": "Username",
+      "usernameHint": "Optional. People can share categories with you by this name instead of your email."
     },
     "password": {
       "title": "Change password",
@@ -579,6 +581,47 @@
     "related": {
       "button": "Related suggestions",
       "question": "What goes together with my task “{name}”? Suggest related tasks and what to prepare or check."
+    }
+  },
+  "sharing": {
+    "shared": "Shared",
+    "people": "People",
+    "owner": "Owner",
+    "you": "you",
+    "someone": "Someone",
+    "waiting": "Hasn’t accepted yet",
+    "nobody": "Only you can see this category.",
+    "offline": "Connect to the internet to see and change who has access.",
+    "reminders": "Remind me about this category",
+    "recipient": "Email or username",
+    "role": "Access",
+    "invite": "Invite",
+    "invited": "Invitation sent",
+    "sharedBy": "Shared by {name}.",
+    "roles": {
+      "viewer": "Can view",
+      "editor": "Can edit"
+    },
+    "can": {
+      "viewer": "You can view its events, notes and tasks.",
+      "editor": "You can view and change its events, notes and tasks."
+    },
+    "remove": {
+      "title": "Remove access?",
+      "message": "{name} will no longer see “{category}”.",
+      "confirm": "Remove"
+    },
+    "leave": {
+      "title": "Leave category?",
+      "message": "You will no longer see “{category}” and its events, notes and tasks.",
+      "confirm": "Leave"
+    },
+    "invitation": {
+      "title": "Invitation to “{category}”",
+      "from": "{name} wants to share this category with you.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "accepted": "“{category}” is now in your categories"
     }
   }
 }

@@ -31,6 +31,7 @@ import { StatsService } from '../../core/stats.service';
 import { EventsStore, TasksStore, dueDate, isSeries, occurrenceKey } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { ActivityChart, ChartSeries } from '../../shared/activity-chart';
+import { InvitationsCard } from '../sharing/invitations-card';
 import { ReviewCard } from '../assistant/review-card';
 import { eventParams } from '../events/event-list.page';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
@@ -65,6 +66,7 @@ const DAY = 24 * 60 * 60 * 1000;
     IonTitle,
     IonToolbar,
     ActivityChart,
+    InvitationsCard,
     LocalDatePipe,
     QuickAdd,
     ReviewCard,

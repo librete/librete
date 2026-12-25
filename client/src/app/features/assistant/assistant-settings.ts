@@ -143,7 +143,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
         [value]="saved.excluded_categories"
         (ionChange)="save({ excluded_categories: $any($event).detail.value })"
       >
-        @for (category of categories.items(); track category.id) {
+        @for (category of categories.own(); track category.id) {
           <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
         }
       </ion-select>

@@ -67,6 +67,8 @@ src/app/
     push.service.ts   PWA: Web Push subscription via SwPush + /api/push/... (server sends)
     assistant.service.ts  AI assistant: settings, conversation, polling a run, accepting
                       suggestions through the stores (online only, nothing on the device)
+    sharing.service.ts  invitations and who has access to a category (online only; the items
+                      arrive through the sync)
     nudge.service.ts  Android: gives public/runners/nudges.js (background runner) a token to ask
                       for the assistant's nudges while the app is closed
     native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
@@ -78,11 +80,12 @@ src/app/
     quick-add/        QuickAdd field + parser (parse.ts, grammar-en/-bg, recurrence)
     markdown/         renderMarkdown/toggleTask/applyFormat + MarkdownView (note pages)
   features/           auth, home, events, notes, tasks, categories, settings, sync,
+                      sharing (InvitationsCard, People on the category page),
                       calendar (/calendar), search (/search), assistant (/assistant)
                       (<entity>-list/-detail/-form.page.ts; form handles create + edit)
 src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
 public/i18n/          en.json, bg.json (must have identical keys)
-e2e/                  auth, organizer, sync, reminders, calendar, search, assistant, nudges, smoke specs;
+e2e/                  auth, organizer, sync, sharing (two users), reminders, calendar, search, assistant, nudges, smoke specs;
                       helpers; fake-ai.mjs (stands in for the AI service)
 android/              Capacitor project (committed)
 resources/            icon.png / splash.png sources (placeholder icon, scripts/make-icons.py)
@@ -150,6 +153,11 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   (`core/stores.ts`); the task list groups active tasks with `dueGroup` and marks them with
   `isOverdue` (`features/tasks/task-status.ts`). Finish or reopen a task with
   `statusChange(status)` (`core/stores.ts`), which also sends `finished_at`.
+
+- Shared categories: ask `CategoriesStore.canEdit(categoryId)` before offering to change an item,
+  and `isOwn(category)` before offering to change the category. Choices of a category for an item
+  come from `categories.editable()` (own ones first), not `items()`. Series are expanded in
+  `EventsStore.timeZone(series)`, never in the user's own zone.
 
 - Category colours: `Category.color` is `#rrggbb` (lower-case) or null; use
   `categoryColor(category)` (validates) and `contrastColor` for text on it. Rows show it with

@@ -12,7 +12,7 @@ import {
   PermissionState,
   ReminderAction,
 } from './local-notifications';
-import { CalendarEvent, Page, Task } from './models';
+import { CalendarEvent, Category, Page, Task } from './models';
 import {
   MAX_REMINDERS,
   ReminderScheduler,
@@ -187,20 +187,26 @@ describe('ReminderScheduler', () => {
     r.url === `${API}/api/events/` && r.params.has('repeating');
   const isTasksQuery = (r: { url: string; method: string }) =>
     r.url === `${API}/api/tasks/` && r.method === 'GET';
+  const isCategoriesQuery = (r: { url: string }) => r.url === `${API}/api/categories/`;
 
   /**
    * Answers the next request for the events in the reminder window, and the once-per-session
-   * loads of the series and tasks when they are made.
+   * loads of the series, tasks and categories when they are made.
    */
   async function answer(
     events: CalendarEvent[],
-    { series = [] as CalendarEvent[], tasks = [] as Task[] } = {},
+    {
+      series = [] as CalendarEvent[],
+      tasks = [] as Task[],
+      categories = [] as Partial<Category>[],
+    } = {},
   ) {
     let answered = false;
     for (let i = 0; i < 40; i++) {
       await flushPromises();
       http.match(isRepeatingQuery).forEach((request) => request.flush(page(series)));
       http.match(isTasksQuery).forEach((request) => request.flush(page(tasks)));
+      http.match(isCategoriesQuery).forEach((request) => request.flush(page(categories)));
       const requests = http.match(isWindowQuery);
       requests.forEach((request) => request.flush(page(events)));
       if (requests.length) answered = true;
@@ -303,6 +309,23 @@ describe('ReminderScheduler', () => {
       snoozeTask: 'reminders.actions.snoozeTask',
       done: 'reminders.actions.done',
     });
+  });
+
+  it('leaves out muted categories and the done button of tasks that are view only', async () => {
+    await sync([event(1, 120, [15]), event(2, 120, [15], { category: 2 })], {
+      tasks: [task(5, 120, [30]), task(6, 120, [30], { category: 3 })],
+      categories: [
+        { id: 1, name: 'Mine', role: 'owner' },
+        { id: 2, name: 'Muted', role: 'editor', muted: true },
+        { id: 3, name: 'Club', role: 'viewer' },
+      ],
+    });
+    const scheduled = [...device.scheduled.values()].sort((a, b) => a.itemId - b.itemId);
+    expect(scheduled.map((r) => [r.kind, r.itemId, !!r.viewOnly])).toEqual([
+      ['event', 1, false],
+      ['task', 5, false],
+      ['task', 6, true],
+    ]);
   });
 
   it('opens the event, the occurrence or the task when a reminder is tapped', async () => {

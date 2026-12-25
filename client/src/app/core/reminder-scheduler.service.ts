@@ -73,11 +73,12 @@ export function computeReminders(
   tasks: readonly Task[],
   now: number,
   text: ReminderText,
+  canEdit: (category: number) => boolean = () => true,
 ): DeviceReminder[] {
   const until = now + WINDOW_DAYS * DAY;
   const reminders: DeviceReminder[] = [];
   const add = (
-    item: Pick<DeviceReminder, 'kind' | 'itemId' | 'occurrence' | 'title'>,
+    item: Pick<DeviceReminder, 'kind' | 'itemId' | 'occurrence' | 'title' | 'viewOnly'>,
     start: string,
     offsets: readonly number[] | undefined,
     body: () => string,
@@ -103,7 +104,13 @@ export function computeReminders(
     const due = dueDate(task);
     if (task.status === 'finished' || !due) continue;
     add(
-      { kind: 'task', itemId: task.id, occurrence: null, title: task.name },
+      {
+        kind: 'task',
+        itemId: task.id,
+        occurrence: null,
+        title: task.name,
+        ...(canEdit(task.category) ? {} : { viewOnly: true }),
+      },
       due,
       task.reminders,
       () => text.task(task),
@@ -119,7 +126,8 @@ function sameReminder(a: DeviceReminder, b: DeviceReminder): boolean {
     a.body === b.body &&
     a.kind === b.kind &&
     a.itemId === b.itemId &&
-    a.occurrence === b.occurrence
+    a.occurrence === b.occurrence &&
+    !!a.viewOnly === !!b.viewOnly
   );
 }
 
@@ -168,7 +176,7 @@ export class ReminderScheduler {
       void this.refreshPermissions();
       void this.sync();
     });
-    merge(this.events.changed, this.tasks.changed, this.outbox.results)
+    merge(this.events.changed, this.tasks.changed, this.categories.changed, this.outbox.results)
       .pipe(debounceTime(1000))
       .subscribe(() => void this.sync());
     this.auth.signedOut.subscribe(() => void this.cancelAll());
@@ -260,11 +268,23 @@ export class ReminderScheduler {
       .catch(() => undefined);
 
     const now = Date.now();
-    const [events, tasks] = await Promise.all([this.upcomingEvents(now), this.loadTasks()]);
-    const desired = computeReminders(events, tasks, now, {
-      event: (event) => this.eventBody(event),
-      task: (task) => this.taskBody(task),
-    });
+    const [events, tasks] = await Promise.all([
+      this.upcomingEvents(now),
+      this.loadTasks(),
+      this.categories.load().catch(() => undefined),
+    ]);
+    const audible = (item: { category: number }) =>
+      !this.categories.byId().get(item.category)?.muted;
+    const desired = computeReminders(
+      events.filter(audible),
+      tasks.filter(audible),
+      now,
+      {
+        event: (event) => this.eventBody(event),
+        task: (task) => this.taskBody(task),
+      },
+      (category) => this.categories.canEdit(category),
+    );
     // Snoozes stay until they fire (or the task is marked done).
     const pending = (await this.api.pending()).filter((reminder) => !reminder.snooze);
     const wanted = new Map(desired.map((reminder) => [reminder.id, reminder]));

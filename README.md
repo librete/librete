@@ -33,6 +33,8 @@ hosted on your own server.
 ### Categories
 - Names, descriptions and colours, which show in the lists and the calendar
 - New accounts start with Personal, Work and Home
+- Share a category by email or username, to view or to edit. Its events, notes and tasks come with
+  it, reminders reach everyone, and each person can mute them or leave
 
 ### Quick add
 Type one line and check the preview before adding it. It works offline, in English and

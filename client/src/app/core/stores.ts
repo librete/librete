@@ -43,7 +43,7 @@ abstract class CategorizedStore<
   private readonly injector = inject(Injector);
 
   // Resolved lazily: CategoriesStore itself depends on the item stores.
-  private get categories(): CategoriesStore {
+  protected get categories(): CategoriesStore {
     return this.injector.get(CategoriesStore);
   }
 
@@ -98,6 +98,11 @@ abstract class CategorizedStore<
   }
 }
 
+/** The user's own category, not one shared with them. */
+export function isOwn(category: Category): boolean {
+  return !category.role || category.role === 'owner';
+}
+
 /** An event with a repetition rule (a series). */
 export function isSeries(event: CalendarEvent): boolean {
   return !!event.recurrence;
@@ -137,9 +142,14 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
     return result;
   });
 
-  /** The time zone repetitions are expanded in (the user's, as on the server). */
-  timeZone(): string {
-    return this.auth.user()?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  /** The time zone a series is expanded in (that of the category's owner, as on the server). */
+  timeZone(series: CalendarEvent): string {
+    return (
+      this.categories.byId().get(series.category)?.owner?.time_zone ||
+      this.auth.user()?.time_zone ||
+      Intl.DateTimeFormat().resolvedOptions().timeZone ||
+      'UTC'
+    );
   }
 
   /**
@@ -164,12 +174,11 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
    * `occurrence_start` (like the API's `expand=1`). Skipped and overridden ones are left out.
    */
   occurrencesIn(from: Date, to: Date, series = this.series()): CalendarEvent[] {
-    const timeZone = this.timeZone();
     const overridden = this.overridden();
     return series.flatMap((series) =>
       occurrences(
         { ...series, recurrence: series.recurrence! },
-        timeZone,
+        this.timeZone(series),
         from.getTime(),
         to.getTime(),
         overridden.get(series.id) ?? [],
@@ -228,7 +237,7 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
     const { before, after } = splitSeries(
       { ...series, recurrence: series.recurrence! },
       occurrence,
-      this.timeZone(),
+      this.timeZone(series),
     );
     const sameRule = input.recurrence === series.recurrence;
     if (!before) {
@@ -262,7 +271,8 @@ export class EventsStore extends CategorizedStore<CalendarEvent, CalendarEventIn
     }
     const before =
       scope === 'following'
-        ? splitSeries({ ...series, recurrence: series.recurrence! }, start, this.timeZone()).before
+        ? splitSeries({ ...series, recurrence: series.recurrence! }, start, this.timeZone(series))
+            .before
         : null;
     if (!before) {
       await this.removeSeries(series.id);
@@ -435,7 +445,33 @@ export class CategoriesStore extends ResourceStore<Category, CategoryInput> {
   private readonly tasks = inject(TasksStore);
 
   protected override defaults(): Partial<Category> {
-    return { description: '', color: null, events_count: 0, notes_count: 0, tasks_count: 0 };
+    return {
+      description: '',
+      color: null,
+      events_count: 0,
+      notes_count: 0,
+      tasks_count: 0,
+      role: 'owner',
+      owner: null,
+      shared: false,
+      muted: false,
+    };
+  }
+
+  /** Categories whose items the user may change, their own first. */
+  readonly editable = computed(() => {
+    const editable = this.items().filter((category) => category.role !== 'viewer');
+    return [
+      ...editable.filter((category) => isOwn(category)),
+      ...editable.filter((category) => !isOwn(category)),
+    ];
+  });
+
+  readonly own = computed(() => this.items().filter((category) => isOwn(category)));
+
+  /** Whether the user may change the items of a category (assumed while it isn't loaded). */
+  canEdit(id: number): boolean {
+    return this.byId().get(id)?.role !== 'viewer';
   }
 
   /** A category created offline keeps the counts of the items added to it meanwhile. */

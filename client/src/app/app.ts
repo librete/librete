@@ -122,6 +122,12 @@ export class App {
       }
     });
 
+    effect(() => {
+      if (this.auth.user() && this.connectivity.reachable()) {
+        untracked(() => void this.loadInvitations());
+      }
+    });
+
     // API reachable again (device back online, or the server is back): send changes made
     // meanwhile, then refresh data that may be stale.
     let wasReachable = this.connectivity.reachable();
@@ -168,7 +174,16 @@ export class App {
     });
   }
 
+  private async loadInvitations() {
+    const { SharingService } = await import('./core/sharing.service');
+    await this.injector
+      .get(SharingService)
+      .loadInvitations()
+      .catch(() => undefined);
+  }
+
   private syncNow() {
+    if (this.auth.user() && this.connectivity.reachable()) void this.loadInvitations();
     return this.sync.syncAll();
   }
 

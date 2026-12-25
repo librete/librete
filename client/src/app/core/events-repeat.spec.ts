@@ -6,7 +6,7 @@ import { API, FakeTokenStorage, flushPromises, setup } from '../testing';
 import { AuthService } from './auth.service';
 import { LOCAL_DB } from './local-db';
 import { CalendarEvent } from './models';
-import { EventsStore, isRepeating, occurrenceKey } from './stores';
+import { CategoriesStore, EventsStore, isRepeating, occurrenceKey } from './stores';
 
 const event = (id: number, fields: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id,
@@ -45,6 +45,32 @@ describe('EventsStore: repeating events', () => {
     request.flush(page(items));
     await load;
   }
+
+  it('expands series of a shared category in its owner’s time zone', async () => {
+    const load = TestBed.inject(CategoriesStore).load();
+    http
+      .expectOne((r) => r.url === `${API}/api/categories/`)
+      .flush(
+        page([{ id: 1, name: 'Club', owner: { name: 'Ann', time_zone: 'America/New_York' } }]),
+      );
+    await load;
+    // 10:00 in New York before and after its clocks change on 10 March (Sofia: 31 March).
+    await loadSeries([
+      event(1, {
+        start_date: '2030-03-09T15:00:00Z',
+        end_date: '2030-03-09T16:00:00Z',
+        recurrence: 'FREQ=DAILY;COUNT=2',
+      }),
+    ]);
+    const result = events.occurrencesIn(
+      new Date('2030-03-01T00:00:00Z'),
+      new Date('2030-04-01T00:00:00Z'),
+    );
+    expect(result.map((o) => o.start_date)).toEqual([
+      '2030-03-09T15:00:00Z',
+      '2030-03-10T14:00:00Z',
+    ]);
+  });
 
   it('loads series and overrides once and expands them in the user’s time zone', async () => {
     // Every Monday 10:00 Sofia time; the second occurrence is moved, the third skipped.

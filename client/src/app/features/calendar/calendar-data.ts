@@ -102,7 +102,7 @@ export function eventEntry(
     end: event.end_date,
     allDay: false,
     // Moving one occurrence needs the "this event / following / all" choice (event page).
-    ...(occurrence ? { editable: false } : {}),
+    ...(occurrence || category?.role === 'viewer' ? { editable: false } : {}),
     ...(color ? { color, contrastColor: contrastColor(color) } : {}),
     className: [
       'entry-event',

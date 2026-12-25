@@ -91,6 +91,7 @@ export default class SettingsPage {
   protected readonly savingPassword = signal(false);
 
   protected readonly profileForm = this.fb.group({
+    username: ['', Validators.maxLength(30)],
     first_name: ['', Validators.maxLength(150)],
     last_name: ['', Validators.maxLength(150)],
   });
@@ -103,7 +104,7 @@ export default class SettingsPage {
     effect(() => {
       const user = this.auth.user();
       if (user && this.profileForm.pristine) {
-        this.profileForm.patchValue(user);
+        this.profileForm.patchValue({ ...user, username: user.username ?? '' });
       }
     });
   }
@@ -158,7 +159,8 @@ export default class SettingsPage {
     }
     this.savingProfile.set(true);
     try {
-      await this.auth.updateProfile(this.profileForm.getRawValue());
+      const profile = this.profileForm.getRawValue();
+      await this.auth.updateProfile({ ...profile, username: profile.username.trim() || null });
       this.profileForm.markAsPristine();
       await this.ui.saved();
     } catch (error) {

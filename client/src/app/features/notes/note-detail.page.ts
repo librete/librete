@@ -66,6 +66,10 @@ export default class NoteDetailPage {
     return progress?.total ? progress : null;
   });
 
+  protected readonly editable = computed(() =>
+    this.categories.canEdit(this.note()?.category ?? NaN),
+  );
+
   constructor() {
     effect(() => {
       const id = Number(this.id());

@@ -45,6 +45,7 @@
       [link]="['/notes', note.id]"
       [marker]="markers.marker('notes', note.id)"
       [color]="colorOf(note.category)"
+      [editable]="categories.canEdit(note.category)"
       (delete)="remove(note)"
     >
       <ion-icon slot="start" name="document-text-outline" color="primary" aria-hidden="true" />

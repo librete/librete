@@ -3,9 +3,13 @@ export type Priority = '' | 'high' | 'medium' | 'low';
 export type TaskStatus = 'active' | 'finished';
 export type RepeatFrom = 'due' | 'completion';
 
+export type CategoryRole = 'owner' | 'editor' | 'viewer';
+
 export interface User {
   id: number;
   email: string;
+  /** Optional name others can share categories with; null when not chosen. */
+  username?: string | null;
   first_name: string;
   last_name: string;
   language: Language;
@@ -36,6 +40,14 @@ export interface Category extends Entity {
   events_count: number;
   notes_count: number;
   tasks_count: number;
+  /** The user's access. This and the fields below are missing in data stored before sharing. */
+  role?: CategoryRole;
+  /** Whose category it is, when it is someone else's. Its series repeat in their time zone. */
+  owner?: { name: string; time_zone: string } | null;
+  /** Others have access to it. */
+  shared?: boolean;
+  /** The user gets no reminders for its items. */
+  muted?: boolean;
 }
 
 /** Named `CalendarEvent` to avoid clashing with the DOM `Event` type. */

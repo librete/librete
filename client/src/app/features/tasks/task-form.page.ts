@@ -24,7 +24,7 @@ import { Priority, RepeatFrom, TaskStatus } from '../../core/models';
 import { PushService } from '../../core/push.service';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { applyServerErrors } from '../../core/server-errors';
-import { CategoriesStore, TasksStore } from '../../core/stores';
+import { CategoriesStore, TasksStore, isOwn } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { fromLocalInput, toLocalInput } from '../../shared/dates';
 import { FormError } from '../../shared/form-error';
@@ -110,10 +110,23 @@ export default class TaskFormPage implements OnInit {
   /** The loaded task's `finished_at`: the input has no seconds, so it is kept unless edited. */
   private finishedAt: string | null = null;
 
-  /** A task cannot be moved under itself or one of its subtasks. */
+  /** The category the form was opened with. */
+  private initialCategory: number | null = null;
+
+  /**
+   * A task cannot be moved under itself or one of its subtasks. A parent in someone else's
+   * category must be in the same one, otherwise not everyone would see it.
+   */
   protected readonly parentOptions = computed(() => {
     const id = Number(this.id());
-    if (!id) return this.store.items();
+    const category = this.categories.byId().get(this.values().category ?? NaN);
+    const own = new Set(this.categories.own().map((item) => item.id));
+    const items = this.store
+      .items()
+      .filter((task) =>
+        category && !isOwn(category) ? task.category === category.id : own.has(task.category),
+      );
+    if (!id) return items;
     const excluded = new Set([id]);
     let grew = true;
     while (grew) {
@@ -125,7 +138,7 @@ export default class TaskFormPage implements OnInit {
         }
       }
     }
-    return this.store.items().filter((task) => !excluded.has(task.id));
+    return items.filter((task) => !excluded.has(task.id));
   });
 
   async ngOnInit() {
@@ -150,8 +163,8 @@ export default class TaskFormPage implements OnInit {
         this.form.patchValue({
           category: this.category()
             ? Number(this.category())
-            : this.categories.items().length === 1
-              ? this.categories.items()[0].id
+            : this.categories.editable().length === 1
+              ? this.categories.editable()[0].id
               : null,
           parent: this.parent() ? Number(this.parent()) : null,
           reminders: this.auth.user()?.default_task_reminders ?? [],
@@ -165,6 +178,7 @@ export default class TaskFormPage implements OnInit {
           ...(payload.end_date && { end_date: toLocalInput(payload.end_date) }),
         } as object);
       }
+      this.initialCategory = this.form.getRawValue().category;
     } catch (error) {
       await this.ui.loadError(error);
     }
@@ -190,6 +204,7 @@ export default class TaskFormPage implements OnInit {
     const input = {
       ...value,
       category: value.category!,
+      parent: this.parentInput(),
       start_date: fromLocalInput(value.start_date),
       end_date: fromLocalInput(value.end_date),
       finished_at: this.finishedAtInput(),
@@ -219,6 +234,15 @@ export default class TaskFormPage implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private parentInput(): number | null {
+    const { category, parent } = this.form.getRawValue();
+    // A parent that isn't among the options may just be one this user can't see.
+    return category === this.initialCategory ||
+      this.parentOptions().some((task) => task.id === parent)
+      ? parent
+      : null;
   }
 
   private finishedAtInput(): string | null {

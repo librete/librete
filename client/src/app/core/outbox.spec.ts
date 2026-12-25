@@ -141,6 +141,30 @@ describe('offline outbox', () => {
     expect(notes.items().some((n) => isTemporaryId(n.id))).toBe(false);
   });
 
+  it('puts items back when their change is refused because access was reduced', async () => {
+    const load = notes.load();
+    http.expectOne((r) => r.url === `${API}/api/notes/`).flush(page([note(1, 5), note(2, 5)]));
+    await load;
+    setOnline(false);
+    await notes.update(1, { name: 'Renamed' });
+    await notes.remove(2);
+
+    setOnline(true);
+    const flush = outbox.flush();
+    await settle();
+    const refused = { status: 403, statusText: 'Forbidden' };
+    http.expectOne(`${API}/api/notes/1/`).flush({ detail: 'View only.' }, refused);
+    await flushPromises();
+    http.expectOne(`${API}/api/notes/2/`).flush({ detail: 'View only.' }, refused);
+    expect((await flush).failures).toEqual([
+      { name: 'Renamed', messages: ['View only.'] },
+      { name: 'Note 2', messages: ['View only.'] },
+    ]);
+    expect(notes.find(1)?.name).toBe('Note 1');
+    expect(notes.find(2)?.name).toBe('Note 2');
+    expect(outbox.count()).toBe(0);
+  });
+
   it('queues edits and deletes of existing items and sends them as PATCH/DELETE', async () => {
     const load = notes.load();
     http.expectOne((r) => r.url === `${API}/api/notes/`).flush(page([note(1, 5), note(2, 5)]));

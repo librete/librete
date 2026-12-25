@@ -16,12 +16,13 @@ import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { CategoriesStore, EventsStore, NotesStore, TasksStore } from '../../core/stores';
+import { CategoriesStore, EventsStore, NotesStore, TasksStore, isOwn } from '../../core/stores';
 import { OutboxService, isTemporaryId } from '../../core/outbox.service';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
+import { People } from '../sharing/people';
 import { confirmCategoryDelete } from './confirm-delete';
 
 @Component({
@@ -42,6 +43,7 @@ import { confirmCategoryDelete } from './confirm-delete';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    People,
     SyncMarkerNote,
     RouterLink,
     TranslatePipe,
@@ -62,6 +64,11 @@ export default class CategoryDetailPage {
 
   protected readonly colorOf = categoryColor;
   protected readonly category = computed(() => this.store.find(Number(this.id())));
+  protected readonly own = computed(() => {
+    const category = this.category();
+    return !!category && isOwn(category);
+  });
+  protected readonly editable = computed(() => this.store.canEdit(this.category()?.id ?? NaN));
   protected readonly events = this.eventsStore.watchQuery({ ordering: '-start_date' }, 20);
   protected readonly notes = this.notesStore.watchQuery({ ordering: '-created_at' }, 20);
   protected readonly tasks = computed(() => {

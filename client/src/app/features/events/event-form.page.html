@@ -8,7 +8,7 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  @if (categories.loaded() && categories.items().length === 0) {
+  @if (categories.loaded() && categories.editable().length === 0) {
     <ion-text color="medium">
       <p>{{ 'categories.needOne' | translate }}</p>
     </ion-text>
@@ -35,7 +35,7 @@
       interface="popover"
       [label]="'common.fields.category' | translate"
     >
-      @for (category of categories.items(); track category.id) {
+      @for (category of categories.editable(); track category.id) {
         <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
       }
     </ion-select>

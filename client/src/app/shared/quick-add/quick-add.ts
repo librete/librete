@@ -227,7 +227,7 @@ interface Edits {
                 [value]="categoryId()"
                 (ionChange)="edit({ category: $any($event).detail.value })"
               >
-                @for (category of categories.items(); track category.id) {
+                @for (category of categories.editable(); track category.id) {
                   <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
                 }
               </ion-select>
@@ -308,7 +308,7 @@ export class QuickAdd {
     return parser.parseQuickAdd(text, {
       language: this.language.current(),
       now: this.now(),
-      categories: this.categories.items(),
+      categories: this.categories.editable(),
       preferred: this.preferred(),
       forced: this.kind() ?? undefined,
     });
@@ -327,7 +327,7 @@ export class QuickAdd {
     () =>
       this.edits().category ??
       this.parsed()?.category?.id ??
-      this.categories.items()[0]?.id ??
+      this.categories.editable()[0]?.id ??
       null,
   );
 

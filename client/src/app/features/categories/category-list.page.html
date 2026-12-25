@@ -9,11 +9,14 @@
   [refresh]="refresh"
   (searchChange)="search.set($event)"
 >
+  <app-invitations-card list-header />
+
   @for (category of categories(); track category.id) {
     <app-swipe-item
       [link]="['/categories', category.id]"
       [marker]="markers.marker('categories', category.id)"
       [color]="colorOf(category)"
+      [editable]="isOwn(category)"
       (delete)="remove(category)"
     >
       <ion-icon
@@ -29,6 +32,14 @@
           <p>{{ category.description }}</p>
         }
       </ion-label>
+      @if (category.shared || !isOwn(category)) {
+        <ion-icon
+          slot="end"
+          name="people-outline"
+          color="medium"
+          [attr.aria-label]="'sharing.shared' | translate"
+        />
+      }
       <ion-badge slot="end" color="light">
         {{ category.events_count + category.notes_count + category.tasks_count }}
       </ion-badge>

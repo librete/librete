@@ -19,6 +19,8 @@ export interface DeviceReminder {
   itemId: number;
   /** Original start (ISO) of a repeating event's occurrence; null otherwise. */
   occurrence: string | null;
+  /** A task the user may not change: no "done" button. */
+  viewOnly?: boolean;
   /** Scheduled by the snooze button: left alone by the scheduler until it fires. */
   snooze?: boolean;
 }
@@ -59,6 +61,7 @@ const ACTION_TYPES: Record<ReminderKind, string> = {
   event: 'event-reminder',
   task: 'task-reminder',
 };
+const VIEW_ONLY_TASK = 'view-only-task-reminder';
 
 type Extra = Record<string, unknown> | undefined;
 
@@ -78,6 +81,7 @@ function fromNotification(notification: {
     kind: extra['kind'] === 'task' ? 'task' : 'event',
     itemId: Number(extra['itemId'] ?? extra['eventId'] ?? 0),
     occurrence: typeof extra['occurrence'] === 'string' ? extra['occurrence'] : null,
+    ...(extra['viewOnly'] ? { viewOnly: true } : {}),
     ...(extra['snooze'] ? { snooze: true } : {}),
   };
 }
@@ -126,6 +130,10 @@ export const LOCAL_NOTIFICATIONS = new InjectionToken<LocalNotificationsApi>(
                 { id: 'snooze', title: titles.snoozeTask },
               ],
             },
+            {
+              id: VIEW_ONLY_TASK,
+              actions: [{ id: 'snooze', title: titles.snoozeTask }],
+            },
           ],
         });
       },
@@ -142,12 +150,13 @@ export const LOCAL_NOTIFICATIONS = new InjectionToken<LocalNotificationsApi>(
             smallIcon: 'ic_stat_librete',
             iconColor: '#2f5977',
             schedule: { at: new Date(reminder.at), allowWhileIdle: true },
-            actionTypeId: ACTION_TYPES[reminder.kind],
+            actionTypeId: reminder.viewOnly ? VIEW_ONLY_TASK : ACTION_TYPES[reminder.kind],
             extra: {
               kind: reminder.kind,
               itemId: reminder.itemId,
               occurrence: reminder.occurrence,
               at: reminder.at,
+              viewOnly: !!reminder.viewOnly,
               snooze: !!reminder.snooze,
             },
           })),

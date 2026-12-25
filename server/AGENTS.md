@@ -45,13 +45,13 @@ librete/
   templates/account/email/   branded allauth email templates
   utils/               TimestampModel, OwnedModel (author FK, client_id, version,
                        lock_owner), OwnedModelViewSet (idempotent create, If-Match/409,
-                       ETag), OwnedModelSerializer, OwnedPrimaryKeyRelatedField,
+                       ETag), OwnedModelSerializer, EditablePrimaryKeyRelatedField,
                        DateRangeValidationMixin, SessionTokenAuthentication (+ its
                        drf-spectacular extension),
                        StandardPagination, recurrence.py (RRULE validation/expansion,
                        shared by events and tasks)
   contrib/
-    users/             custom User (email login, no username, `language`, `time_zone`,
+    users/             custom User (email login, optional `username` for sharing, `language`, `time_zone`,
                        `default_reminders`, `default_task_reminders`), MeView (a time zone
                        change refreshes series reminders), AccountDeleteView, SignupForm
     categories/        Category, DefaultCategory (parler), services.create_default_categories,
@@ -76,6 +76,8 @@ librete/
                        (claim, ask, save), weather.py (Open-Meteo), nudges.py (Web Push,
                        tokens for Android), evaluation.py (scenarios), commands run_assistant /
                        assistant_eval
+    sharing/           CategoryShare, access.py (who sees and changes what), services.py (accept,
+                       remove, moves between owners), views (shares, invitations), emails.py
     search/            SearchView (/api/search/); migration 0001 = pg_trgm + GIN trigram
                        indexes (PostgreSQL only, no-op elsewhere)
     ics/               calendar feed: feed.py (build_feed, iCalendar via `icalendar`),
@@ -136,8 +138,10 @@ by score, then `updated_at`, descending. `item` is exactly the detail payload.
 
 ## Conventions and rules
 - **Every user-owned model extends `OwnedModel`**; viewsets extend `OwnedModelViewSet`
-  (queryset filtered to `request.user`, author set on create). Related fields to other
-  owned objects must use `OwnedPrimaryKeyRelatedField` — never a plain queryset (that was
+  (queryset filtered with `sharing.access.visible`, writes checked with `can_edit`, author = the
+  category's owner). Never filter owned models by `author=request.user` unless shared items must
+  stay out (the assistant). Related fields to other
+  owned objects must use `EditablePrimaryKeyRelatedField` — never a plain queryset (that was
   an IDOR in the legacy code). `tests/test_ownership.py` covers every resource; add new
   resources to it.
 - **Every write to an owned model must record a `Change`** — go through `save()` /

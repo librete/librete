@@ -27,7 +27,7 @@ import { SyncMarker } from '../core/sync-markers.service';
     TranslatePipe,
   ],
   template: `
-    <ion-item-sliding #sliding>
+    <ion-item-sliding #sliding [disabled]="!editable()">
       <ion-item
         [routerLink]="link()"
         [button]="true"
@@ -100,6 +100,8 @@ export class SwipeItem {
   readonly color = input<string | null>(null);
   /** Not synced yet / conflict. */
   readonly marker = input<SyncMarker>(null);
+  /** Offers the swipe actions. */
+  readonly editable = input(true);
   readonly delete = output<void>();
   private readonly sliding = viewChild.required(IonItemSliding);
 

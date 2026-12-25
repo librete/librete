@@ -104,6 +104,16 @@
     }
     <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
       <ion-input
+        formControlName="username"
+        autocomplete="off"
+        autocapitalize="off"
+        fill="outline"
+        labelPlacement="floating"
+        [label]="'settings.profile.username' | translate"
+      />
+      <app-form-error [control]="profileForm.controls.username" />
+      <ion-note class="notice">{{ 'settings.profile.usernameHint' | translate }}</ion-note>
+      <ion-input
         formControlName="first_name"
         autocomplete="given-name"
         fill="outline"

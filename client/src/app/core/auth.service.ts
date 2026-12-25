@@ -115,6 +115,7 @@ export class AuthService {
     changes: Partial<
       Pick<
         User,
+        | 'username'
         | 'first_name'
         | 'last_name'
         | 'language'

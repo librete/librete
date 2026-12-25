@@ -140,8 +140,8 @@ export default class EventFormPage implements OnInit {
       }
       if (!id && this.category()) {
         this.form.patchValue({ category: Number(this.category()) });
-      } else if (!id && this.categories.items().length === 1) {
-        this.form.patchValue({ category: this.categories.items()[0].id });
+      } else if (!id && this.categories.editable().length === 1) {
+        this.form.patchValue({ category: this.categories.editable()[0].id });
       }
       const payload = (await this.assistant.proposal(this.proposal()))?.payload;
       if (payload) {

@@ -5,12 +5,14 @@
     </ion-buttons>
     <ion-title>{{ 'categories.detail.title' | translate }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button
-        [routerLink]="['/categories', id(), 'edit']"
-        [attr.aria-label]="'common.edit' | translate"
-      >
-        <ion-icon slot="icon-only" name="create-outline" />
-      </ion-button>
+      @if (own()) {
+        <ion-button
+          [routerLink]="['/categories', id(), 'edit']"
+          [attr.aria-label]="'common.edit' | translate"
+        >
+          <ion-icon slot="icon-only" name="create-outline" />
+        </ion-button>
+      }
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -29,12 +31,21 @@
         <p class="description">{{ category.description }}</p>
       }
 
+      @if (category.owner; as owner) {
+        <p class="shared-by">
+          {{ 'sharing.sharedBy' | translate: owner }}
+          {{ 'sharing.can.' + category.role | translate }}
+        </p>
+      }
+
       <ion-list>
         <ion-list-header>
           <ion-label>{{ 'menu.events' | translate }}</ion-label>
-          <ion-button [routerLink]="['/events/new']" [queryParams]="{ category: category.id }">
-            {{ 'common.add' | translate }}
-          </ion-button>
+          @if (editable()) {
+            <ion-button [routerLink]="['/events/new']" [queryParams]="{ category: category.id }">
+              {{ 'common.add' | translate }}
+            </ion-button>
+          }
         </ion-list-header>
         @for (event of events.items(); track event.id) {
           <ion-item [routerLink]="['/events', event.id]" button>
@@ -50,9 +61,11 @@
 
         <ion-list-header>
           <ion-label>{{ 'menu.notes' | translate }}</ion-label>
-          <ion-button [routerLink]="['/notes/new']" [queryParams]="{ category: category.id }">
-            {{ 'common.add' | translate }}
-          </ion-button>
+          @if (editable()) {
+            <ion-button [routerLink]="['/notes/new']" [queryParams]="{ category: category.id }">
+              {{ 'common.add' | translate }}
+            </ion-button>
+          }
         </ion-list-header>
         @for (note of notes.items(); track note.id) {
           <ion-item [routerLink]="['/notes', note.id]" button>
@@ -67,9 +80,11 @@
 
         <ion-list-header>
           <ion-label>{{ 'menu.tasks' | translate }}</ion-label>
-          <ion-button [routerLink]="['/tasks/new']" [queryParams]="{ category: category.id }">
-            {{ 'common.add' | translate }}
-          </ion-button>
+          @if (editable()) {
+            <ion-button [routerLink]="['/tasks/new']" [queryParams]="{ category: category.id }">
+              {{ 'common.add' | translate }}
+            </ion-button>
+          }
         </ion-list-header>
         @for (task of tasks(); track task.id) {
           <ion-item [routerLink]="['/tasks', task.id]" button>
@@ -87,12 +102,18 @@
         }
       </ion-list>
 
-      <div class="actions">
-        <ion-button fill="outline" color="danger" (click)="remove()">
-          <ion-icon slot="start" name="trash-outline" />
-          {{ 'common.delete' | translate }}
-        </ion-button>
-      </div>
+      @if (category.id > 0) {
+        <app-people [category]="category" />
+      }
+
+      @if (own()) {
+        <div class="actions">
+          <ion-button fill="outline" color="danger" (click)="remove()">
+            <ion-icon slot="start" name="trash-outline" />
+            {{ 'common.delete' | translate }}
+          </ion-button>
+        </div>
+      }
     </div>
   }
 </ion-content>

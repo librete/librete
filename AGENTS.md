@@ -42,9 +42,9 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
   `[]`); `[]` = none. Tasks without a date, or finished, get no scheduled reminders.
 - `/api/users/me/`: `default_reminders`, `default_task_reminders` and `time_zone` (IANA
   name, default `"UTC"`; formats push text and is the zone recurrences expand in).
-- `ScheduledReminder(event | task (exactly one), occurrence_start, minutes_before,
-  remind_at, sent_at, one_off)` rows are derived on every save (rescheduled rows get
-  `sent_at = null`); never edit them directly. A **series** gets rows for occurrences
+- `ScheduledReminder(event | task (exactly one), user (null = everyone with access),
+  occurrence_start, minutes_before, remind_at, sent_at, one_off)` rows are derived on every
+  save (rescheduled rows get `sent_at = null`); never edit them directly. A **series** gets rows for occurrences
   starting in [now − 1 h, now + 60 days] (`occurrence_start` set; exdates and overridden
   occurrences skipped); saving the series, saving/deleting one of its overrides and
   changing the user's time zone refresh them, and the worker tops the window up every
@@ -59,7 +59,9 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
 - `send_reminders` (the `worker` service runs it with `--loop`, every 60 s) first runs the
   series top-up when the last one (a `WorkerRun` row) is ≥ 12 h old (it also deletes snoozes
   and used action tokens older than 8 days), then sends due rows to all of the author's
-  subscriptions. It skips rows more than 1 h late or whose event/occurrence started (task
+  subscriptions, and to those of everyone the category is shared with who hasn't muted it, each in
+  their own language and time zone (viewers get no `done`). Snoozes go only to who snoozed.
+  It skips rows more than 1 h late or whose event/occurrence started (task
   was due) more than 1 h ago (snoozes: only lateness counts) and marks them sent, deletes
   subscriptions answering 404/410, and does nothing without `VAPID_*` keys. Due rows are
   claimed (`sent_at` set, `SELECT … FOR UPDATE SKIP LOCKED`) in a short transaction and
@@ -93,7 +95,8 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
   (no BYHOUR/BYMINUTE/BYSECOND); not COUNT and UNTIL together; a rule without an end must
   produce an occurrence within 10 years. `null`/`""` = doesn't repeat.
 - Expansion (`utils/recurrence.py`): dateutil with DTSTART = the start (task: due date)
-  converted to the author's `time_zone`, microseconds dropped; wall-clock time kept across
+  converted to the author's `time_zone` (for a shared category its owner's: the app takes it
+  from `category.owner.time_zone`), microseconds dropped; wall-clock time kept across
   DST; a nonexistent local time uses the offset before the change, an ambiguous one is the
   first; DTSTART is only an occurrence if it matches the rule. Occurrences last
   `end_date - start_date`. The vectors in `contracts/rrule_vectors.json` (read by both test
@@ -173,6 +176,32 @@ Online only: nothing here is synced or kept for offline use, and the rows have a
   one it replaces; `DELETE …/<id>/` removes both, `?restore=1` brings the older one back (undo).
 - Replies, reasons and review texts are plain text from a model: never render them as HTML.
 
+### Sharing
+Categories are shared; their events, notes and tasks follow. The author of an item is always the
+owner of its category, whoever created it.
+- Categories have read-only `role` (`owner` | `editor` | `viewer`), `owner` (`{"name",
+  "time_zone"}`, null for the user's own), `shared` (others have access) and `muted` (no reminders
+  for this user). Editors create, change and delete items; only the owner changes the category.
+  Without the right → 403; without access → 404. The app treats a missing `role` as `owner`
+  (data stored before sharing).
+- `GET/POST /api/categories/<id>/shares/`: list (not paginated) of `{id, name, email, role,
+  accepted, is_me, created_at}`; `email` is only filled for the owner. POST `{"recipient": <email
+  or username>, "role"}` (owner; at most 20 per category, `THROTTLE_INVITATIONS`) → 201. An email
+  never reveals whether it has an account, and matches only a verified address.
+  `PATCH …/<share id>/`: `{"role"}` by the owner, `{"muted"}` by the member. `DELETE`: the owner
+  removes someone, a member leaves.
+- `GET /api/invitations/` (not paginated): `{id, category_name, invited_by: {name, email}, role,
+  created_at}`; `POST …/<id>/accept/` and `/decline/` → 204, 404 when withdrawn. Nothing is
+  visible before accepting.
+- `/api/users/me/` `username`: optional, unique, lower-cased; `""` → null.
+- Sync: joining sends upserts of the items and then of the category, leaving or being removed
+  sends deletes in the same order.
+- Moving an item to another owner's category moves its subtasks / overrides in the same category
+  with it and detaches the others. In someone else's category a task's parent is in the same
+  category.
+- The assistant sees and changes only the user's own categories. The calendar feed, search and
+  statistics include shared ones.
+
 ### Offline sync
 Applies to categories, events, notes and tasks (everything on `OwnedModel`). New fields
 (`Category.color` — `#rrggbb` or null, input any case; event recurrence fields; task
@@ -184,6 +213,7 @@ Applies to categories, events, notes and tasks (everything on `OwnedModel`). New
   unique constraint is answered the same way. Other users' `client_id`s are irrelevant.
 - **`version`** (read-only int): 1 on create, +1 on every save (API, admin, code —
   `OwnedModel.save`). Single-item responses (GET/POST/PUT/PATCH) carry `ETag: "<version>"`.
+- A queued edit or delete refused with 403 is undone on the device and reported.
 - **`If-Match`** on PUT, PATCH, DELETE: `3`, `"3"` or `W/"3"` (`*` = no check). Different from
   the current version → **409** `{"detail": "This item was changed elsewhere."
   (translated), "current": <item as GET returns it>}` and nothing changes. Absent → last
@@ -197,11 +227,13 @@ Applies to categories, events, notes and tasks (everything on `OwnedModel`). New
   GET /api/<type>/<id>/ returns it, incl. category counts> | null}]}`, ordered by `seq`.
   Each object appears at most once (its latest change); an upsert whose object vanished is
   reported as a delete. Negative/invalid `since`, `limit < 1` or unknown types → 400.
-- `Change(user, type, object_id, op, created_at)`, `id` = seq: exactly one row per (user,
+- `Change(user, type, object_id, op, created_at)`, `id` = seq: for everyone who can see the
+  object, exactly one row per (user,
   type, object_id); every change deletes the old row and inserts a new one in the same
   transaction (post_save / post_delete signals in `contrib/sync/signals.py`; cascaded
   deletes get their own rows; deleting the user just drops the log). Migration
   `sync/0002_backfill` gave pre-existing items an upsert row.
-- Every write to an owned model takes `lock_owner(author)` (the user row, `SELECT … FOR
-  UPDATE`) first, so a user's writes are serialized: `If-Match` checks can't race and change
+- Every write to an owned model takes `lock_owner(author)` (the user rows of the owner and
+  everyone who shares their categories, in id order, `SELECT … FOR UPDATE`) first, so their
+  writes are serialized: `If-Match` checks can't race and change
   ids are committed in order (a cursor never skips a change committed late).
