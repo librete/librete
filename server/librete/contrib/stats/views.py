@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from librete.contrib.categories.models import Category
 from librete.contrib.events.models import Event
 from librete.contrib.notes.models import Note
+from librete.contrib.sharing.access import visible
 from librete.contrib.tasks.models import Task
 
 
@@ -66,14 +67,14 @@ class StatsView(APIView):
                 raise serializers.ValidationError({"year": message}) from error
 
             user = request.user
-            events = Event.objects.filter(author=user)
-            notes = Note.objects.filter(author=user)
-            tasks = Task.objects.filter(author=user)
+            events = visible(Event.objects.all(), user)
+            notes = visible(Note.objects.all(), user)
+            tasks = visible(Task.objects.all(), user)
 
             data = {
                 "year": year,
                 "totals": {
-                    "categories": Category.objects.filter(author=user).count(),
+                    "categories": visible(Category.objects.all(), user).count(),
                     "events": events.count(),
                     "notes": notes.count(),
                     "tasks": tasks.count(),

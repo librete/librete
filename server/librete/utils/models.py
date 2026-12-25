@@ -12,21 +12,38 @@ class TimestampModel(models.Model):
         abstract = True
 
 
-def lock_owner(user_id, using=None):
-    """Lock the owner's user row until the end of the current transaction.
+def lock_owners(user_ids, using=None):
+    """Lock the user rows of these owners, and of everyone they share categories with, until
+    the end of the current transaction.
 
-    Every write to an `OwnedModel` takes this lock first, so one user's writes are
-    serialized: version checks (`If-Match`) can't race, and change-log rows are committed
-    in the order of their ids, so a sync cursor never skips a change. A no-op on SQLite,
+    Every write to an `OwnedModel` takes this lock first, so the writes to one owner's items
+    are serialized: version checks (`If-Match`) can't race, and change-log rows (which members
+    of shared categories get too) are committed in the order of their ids, so a sync cursor
+    never skips a change. Rows are locked in id order, which avoids deadlocks: a transaction
+    that writes to several owners' items must lock them all with one call. A no-op on SQLite,
     which serializes all writes anyway.
     """
+    from librete.contrib.sharing.access import circle
+
     user_model = get_user_model()
-    queryset = user_model._base_manager.using(using).select_for_update()
-    list(queryset.filter(pk=user_id).order_by().values_list("pk", flat=True))
+    locked = set()
+    # Someone may join while this waits for the lock, so look again once it is held.
+    while missing := circle(user_ids, using) - locked:
+        queryset = user_model._base_manager.using(using).select_for_update()
+        list(queryset.filter(pk__in=missing).order_by("pk").values_list("pk", flat=True))
+        locked |= missing
+
+
+def lock_owner(user_id, using=None):
+    lock_owners({user_id}, using)
 
 
 class OwnedModel(TimestampModel):
-    """Base for user-owned records. Reverse accessors are named after the app: `user.events`."""
+    """Base for user-owned records. Reverse accessors are named after the app: `user.events`.
+
+    An item's author is always the author of its category, also when a member of a shared
+    category created it (see `librete.contrib.sharing.access`).
+    """
 
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -39,6 +56,9 @@ class OwnedModel(TimestampModel):
     client_id = models.UUIDField(_("Client ID"), null=True, blank=True, editable=False)
     # Incremented on every update (also from the admin); clients send it back in `If-Match`.
     version = models.PositiveIntegerField(_("Version"), default=1, editable=False)
+
+    # The relation to items that are deleted with this one (subtasks, overrides).
+    dependents = None
 
     class Meta:
         abstract = True
@@ -55,16 +75,19 @@ class OwnedModel(TimestampModel):
         using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
         update_fields = kwargs.get("update_fields")
         with transaction.atomic(using=using):
-            lock_owner(self.author_id, using)
+            stored = type(self)._base_manager.using(using).filter(pk=self.pk)
+            owners = {self.author_id}
+            if not self._state.adding:
+                # Moved to another owner's category: both are affected.
+                owners.update(stored.values_list("author_id", flat=True))
+            lock_owners(owners, using)
             if not self._state.adding and (update_fields is None or update_fields):
-                current = (
-                    type(self)
-                    ._base_manager.using(using)
-                    .filter(pk=self.pk)
-                    .values_list("version", flat=True)
-                    .first()
-                )
+                current = stored.values_list("version", flat=True).first()
                 self.version = (self.version if current is None else current) + 1
                 if update_fields is not None:
                     kwargs["update_fields"] = {*update_fields, "version"}
             super().save(*args, **kwargs)
+
+    def detach(self):
+        """Make an item independent of the one it would be deleted with."""
+        raise NotImplementedError

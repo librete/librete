@@ -70,6 +70,8 @@ class Event(OwnedModel):
     occurrence_start = None
     is_occurrence = False
 
+    dependents = "overrides"
+
     class Meta(OwnedModel.Meta):
         verbose_name = _("Event")
         verbose_name_plural = _("Events")
@@ -102,3 +104,7 @@ class Event(OwnedModel):
 
     def __str__(self):
         return self.name
+
+    def detach(self):
+        """An override becomes an ordinary event."""
+        self.recurrence_parent = self.original_start = self.ics_uid = None

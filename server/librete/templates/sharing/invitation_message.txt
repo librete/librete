@@ -1,0 +1,6 @@
+{% extends "account/email/base_message.txt" %}{% load i18n %}{% block content %}{% blocktranslate %}{{ owner }} wants to share a category with you: its events, notes and tasks.
+
+To accept or decline, open Librete and sign in, or create an account with this email address:
+{{ url }}
+
+If you don't know this person, you can ignore this email.{% endblocktranslate %}{% endblock content %}

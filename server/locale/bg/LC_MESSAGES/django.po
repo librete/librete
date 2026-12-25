@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:51+0000\n"
+"POT-Creation-Date: 2026-12-25 22:39+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,8 +30,9 @@ msgstr "Асистент"
 #: librete/contrib/assistant/models.py:181
 #: librete/contrib/assistant/models.py:213
 #: librete/contrib/assistant/models.py:252
-#: librete/contrib/reminders/models.py:127 librete/contrib/sync/models.py:27
-#: librete/contrib/users/models.py:89
+#: librete/contrib/reminders/models.py:38
+#: librete/contrib/reminders/models.py:137 librete/contrib/sharing/models.py:25
+#: librete/contrib/sync/models.py:27 librete/contrib/users/models.py:101
 msgid "User"
 msgstr "Потребител"
 
@@ -164,8 +165,8 @@ msgstr "Изходни токени"
 #: librete/contrib/assistant/models.py:153
 #: librete/contrib/assistant/models.py:236
 #: librete/contrib/assistant/models.py:257
-#: librete/contrib/reminders/models.py:135 librete/contrib/sync/models.py:34
-#: librete/utils/models.py:8
+#: librete/contrib/reminders/models.py:145 librete/contrib/sharing/models.py:40
+#: librete/contrib/sync/models.py:34 librete/utils/models.py:8
 msgid "Created at"
 msgstr "Създаден на"
 
@@ -191,7 +192,7 @@ msgstr "Заявки към асистента"
 msgid "Run"
 msgstr "Заявка"
 
-#: librete/contrib/assistant/models.py:151
+#: librete/contrib/assistant/models.py:151 librete/contrib/sharing/models.py:36
 msgid "Role"
 msgstr "Роля"
 
@@ -253,7 +254,7 @@ msgid "Reason"
 msgstr "Причина"
 
 #: librete/contrib/assistant/models.py:193
-#: librete/contrib/reminders/models.py:28 librete/contrib/tasks/models.py:75
+#: librete/contrib/reminders/models.py:28 librete/contrib/tasks/models.py:77
 msgid "Task"
 msgstr "Задача"
 
@@ -261,7 +262,7 @@ msgstr "Задача"
 msgid "Task version"
 msgstr "Версия на задачата"
 
-#: librete/contrib/assistant/models.py:196 librete/utils/models.py:39
+#: librete/contrib/assistant/models.py:196 librete/utils/models.py:56
 msgid "Client ID"
 msgstr "Клиентски идентификатор"
 
@@ -349,7 +350,7 @@ msgstr "Категории"
 
 #: librete/contrib/categories/models.py:10
 #: librete/contrib/categories/models.py:38 librete/contrib/events/models.py:13
-#: librete/contrib/notes/models.py:9 librete/contrib/reminders/models.py:111
+#: librete/contrib/notes/models.py:9 librete/contrib/reminders/models.py:121
 #: librete/contrib/tasks/models.py:25
 msgid "Name"
 msgstr "Име"
@@ -365,7 +366,7 @@ msgid "Color"
 msgstr "Цвят"
 
 #: librete/contrib/categories/models.py:20
-#: librete/contrib/categories/serializers.py:44
+#: librete/contrib/categories/serializers.py:90
 msgid "Enter a color in the #RRGGBB format."
 msgstr "Въведете цвят във формат #RRGGBB."
 
@@ -374,7 +375,8 @@ msgid "Hex color such as #1e88e5, stored in lower case."
 msgstr "Шестнадесетичен цвят, напр. #1e88e5, съхранява се с малки букви."
 
 #: librete/contrib/categories/models.py:27 librete/contrib/events/models.py:15
-#: librete/contrib/notes/models.py:11 librete/contrib/tasks/models.py:27
+#: librete/contrib/notes/models.py:11 librete/contrib/sharing/models.py:19
+#: librete/contrib/tasks/models.py:27
 msgid "Category"
 msgstr "Категория"
 
@@ -386,7 +388,7 @@ msgstr "Категория по подразбиране"
 msgid "Default categories"
 msgstr "Категории по подразбиране"
 
-#: librete/contrib/events/apps.py:7 librete/contrib/events/models.py:75
+#: librete/contrib/events/apps.py:7 librete/contrib/events/models.py:77
 #: librete/contrib/sync/models.py:16
 msgid "Events"
 msgstr "Събития"
@@ -404,7 +406,7 @@ msgid "Location"
 msgstr "Място"
 
 #: librete/contrib/events/models.py:22 librete/contrib/reminders/apps.py:7
-#: librete/contrib/tasks/models.py:49 librete/contrib/users/admin.py:16
+#: librete/contrib/tasks/models.py:49 librete/contrib/users/admin.py:19
 msgid "Reminders"
 msgstr "Напомняния"
 
@@ -453,7 +455,7 @@ msgstr "UID в календара"
 msgid "UID of the imported calendar event (re-imports update it)."
 msgstr "UID на импортираното календарно събитие (повторен импорт го обновява)."
 
-#: librete/contrib/events/models.py:74 librete/contrib/reminders/models.py:20
+#: librete/contrib/events/models.py:76 librete/contrib/reminders/models.py:20
 msgid "Event"
 msgstr "Събитие"
 
@@ -462,31 +464,35 @@ msgstr "Събитие"
 msgid "Expected a list of date-times."
 msgstr "Очаква се списък с дати и часове."
 
-#: librete/contrib/events/serializers.py:124
+#: librete/contrib/events/serializers.py:119
+msgid "A changed occurrence must stay with its series' owner."
+msgstr "Промененото повторение трябва да остане при собственика на поредицата."
+
+#: librete/contrib/events/serializers.py:123
 msgid "An event cannot replace its own occurrence."
 msgstr "Събитие не може да замени собственото си повторение."
 
-#: librete/contrib/events/serializers.py:128
+#: librete/contrib/events/serializers.py:127
 msgid "Choose a recurring event."
 msgstr "Изберете повтарящо се събитие."
 
-#: librete/contrib/events/serializers.py:132
+#: librete/contrib/events/serializers.py:131
 msgid "An event that replaces an occurrence cannot repeat."
 msgstr "Събитие, което заменя повторение, не може да се повтаря."
 
-#: librete/contrib/events/serializers.py:136
+#: librete/contrib/events/serializers.py:135
 msgid "This field is required with recurrence_parent."
 msgstr "Това поле е задължително заедно с recurrence_parent."
 
-#: librete/contrib/events/serializers.py:140
+#: librete/contrib/events/serializers.py:139
 msgid "Only allowed together with recurrence_parent."
 msgstr "Позволено е само заедно с recurrence_parent."
 
-#: librete/contrib/events/views.py:35
+#: librete/contrib/events/views.py:36
 msgid "Required with expand=1."
 msgstr "Задължително при expand=1."
 
-#: librete/contrib/events/views.py:45
+#: librete/contrib/events/views.py:46
 #, python-format
 msgid "The range can be at most %(days)s days."
 msgstr "Периодът може да бъде най-много %(days)s дни."
@@ -500,114 +506,114 @@ msgstr "Бележки"
 msgid "Note"
 msgstr "Бележка"
 
-#: librete/contrib/reminders/models.py:35
+#: librete/contrib/reminders/models.py:45
 msgid "Occurrence start"
 msgstr "Начало на повторението"
 
-#: librete/contrib/reminders/models.py:38
+#: librete/contrib/reminders/models.py:48
 msgid "For an occurrence of a recurring event: its original start."
 msgstr "За повторение на повтарящо се събитие: първоначалното му начало."
 
-#: librete/contrib/reminders/models.py:40
+#: librete/contrib/reminders/models.py:50
 msgid "Minutes before"
 msgstr "Минути преди"
 
-#: librete/contrib/reminders/models.py:41
+#: librete/contrib/reminders/models.py:51
 msgid "Remind at"
 msgstr "Напомняне в"
 
-#: librete/contrib/reminders/models.py:42
+#: librete/contrib/reminders/models.py:52
 msgid "Sent at"
 msgstr "Изпратено в"
 
-#: librete/contrib/reminders/models.py:44
+#: librete/contrib/reminders/models.py:54
 msgid "One-off"
 msgstr "Еднократно"
 
-#: librete/contrib/reminders/models.py:44
+#: librete/contrib/reminders/models.py:54
 msgid "A snoozed reminder; not derived from the item."
 msgstr "Отложено напомняне; не произлиза от елемента."
 
-#: librete/contrib/reminders/models.py:49
+#: librete/contrib/reminders/models.py:59
 msgid "Scheduled reminder"
 msgstr "Планирано напомняне"
 
-#: librete/contrib/reminders/models.py:50
+#: librete/contrib/reminders/models.py:60
 msgid "Scheduled reminders"
 msgstr "Планирани напомняния"
 
-#: librete/contrib/reminders/models.py:97
+#: librete/contrib/reminders/models.py:107
 msgid "Token ID"
 msgstr "ID на токена"
 
-#: librete/contrib/reminders/models.py:98
+#: librete/contrib/reminders/models.py:108
 msgid "Used at"
 msgstr "Използван на"
 
-#: librete/contrib/reminders/models.py:101
+#: librete/contrib/reminders/models.py:111
 msgid "Used action token"
 msgstr "Използван токен за действие"
 
-#: librete/contrib/reminders/models.py:102
+#: librete/contrib/reminders/models.py:112
 msgid "Used action tokens"
 msgstr "Използвани токени за действия"
 
-#: librete/contrib/reminders/models.py:112
+#: librete/contrib/reminders/models.py:122
 msgid "Last run at"
 msgstr "Последно изпълнение"
 
-#: librete/contrib/reminders/models.py:115
+#: librete/contrib/reminders/models.py:125
 msgid "Worker run"
 msgstr "Изпълнение на фонов процес"
 
-#: librete/contrib/reminders/models.py:116
+#: librete/contrib/reminders/models.py:126
 msgid "Worker runs"
 msgstr "Изпълнения на фонов процес"
 
-#: librete/contrib/reminders/models.py:131
+#: librete/contrib/reminders/models.py:141
 msgid "Endpoint"
 msgstr "Адрес за известия"
 
-#: librete/contrib/reminders/models.py:132
+#: librete/contrib/reminders/models.py:142
 msgid "P-256 public key"
 msgstr "Публичен ключ P-256"
 
-#: librete/contrib/reminders/models.py:133
+#: librete/contrib/reminders/models.py:143
 msgid "Auth secret"
 msgstr "Секрет за удостоверяване"
 
-#: librete/contrib/reminders/models.py:134
+#: librete/contrib/reminders/models.py:144
 msgid "User agent"
 msgstr "Браузър"
 
-#: librete/contrib/reminders/models.py:136
+#: librete/contrib/reminders/models.py:146
 msgid "Last used at"
 msgstr "Последно използван на"
 
-#: librete/contrib/reminders/models.py:140
+#: librete/contrib/reminders/models.py:150
 msgid "Push subscription"
 msgstr "Абонамент за push известия"
 
-#: librete/contrib/reminders/models.py:141
+#: librete/contrib/reminders/models.py:151
 msgid "Push subscriptions"
 msgstr "Абонаменти за push известия"
 
-#: librete/contrib/reminders/sender.py:72
+#: librete/contrib/reminders/sender.py:73
 #, python-brace-format
 msgid "Starts at {time}"
 msgstr "Започва в {time}"
 
-#: librete/contrib/reminders/sender.py:73
+#: librete/contrib/reminders/sender.py:74
 #, python-brace-format
 msgid "Starts on {date} at {time}"
 msgstr "Започва на {date} в {time}"
 
-#: librete/contrib/reminders/sender.py:86
+#: librete/contrib/reminders/sender.py:87
 #, python-brace-format
 msgid "Due at {time}"
 msgstr "Срок в {time}"
 
-#: librete/contrib/reminders/sender.py:87
+#: librete/contrib/reminders/sender.py:88
 #, python-brace-format
 msgid "Due on {date} at {time}"
 msgstr "Срок на {date} в {time}"
@@ -616,13 +622,13 @@ msgstr "Срок на {date} в {time}"
 msgid "Snooze 10 min"
 msgstr "Отложи с 10 мин"
 
+#: librete/contrib/reminders/sender.py:136
+msgid "Snooze 1 h"
+msgstr "Отложи с 1 ч"
+
 #: librete/contrib/reminders/sender.py:143
 msgid "Mark done"
 msgstr "Отбележи като готова"
-
-#: librete/contrib/reminders/sender.py:144
-msgid "Snooze 1 h"
-msgstr "Отложи с 1 ч"
 
 #: librete/contrib/reminders/serializers.py:21
 msgid "The endpoint must be an HTTPS URL."
@@ -668,11 +674,80 @@ msgstr "Въведете поне %(min)s знака."
 msgid "Unknown types: %(types)s."
 msgstr "Непознати типове: %(types)s."
 
-#: librete/contrib/stats/views.py:59
+#: librete/contrib/sharing/apps.py:7
+msgid "Sharing"
+msgstr "Споделяне"
+
+#: librete/contrib/sharing/models.py:14
+msgid "Can view"
+msgstr "Може да преглежда"
+
+#: librete/contrib/sharing/models.py:15
+msgid "Can edit"
+msgstr "Може да редактира"
+
+#: librete/contrib/sharing/models.py:32 librete/contrib/users/models.py:51
+msgid "Email address"
+msgstr "Имейл адрес"
+
+#: librete/contrib/sharing/models.py:34
+msgid "The address the invitation was sent to, in lower case."
+msgstr "Адресът, на който е изпратена поканата, с малки букви."
+
+#: librete/contrib/sharing/models.py:38
+msgid "Muted"
+msgstr "Заглушена"
+
+#: librete/contrib/sharing/models.py:38
+msgid "The member gets no reminders of its items."
+msgstr "Участникът не получава напомняния за записите в нея."
+
+#: librete/contrib/sharing/models.py:41
+msgid "Accepted at"
+msgstr "Приета на"
+
+#: librete/contrib/sharing/models.py:45
+msgid "Category share"
+msgstr "Споделяне на категория"
+
+#: librete/contrib/sharing/models.py:46
+msgid "Category shares"
+msgstr "Споделяния на категории"
+
+#: librete/contrib/sharing/serializers.py:70
+msgid "This person has already been invited."
+msgstr "Този човек вече е поканен."
+
+#: librete/contrib/sharing/serializers.py:76
+msgid "This is your own address."
+msgstr "Това е вашият собствен адрес."
+
+#: librete/contrib/sharing/serializers.py:86
+msgid "There is no user with this username."
+msgstr "Няма потребител с това потребителско име."
+
+#: librete/contrib/sharing/serializers.py:88
+msgid "This is your own username."
+msgstr "Това е вашето собствено потребителско име."
+
+#: librete/contrib/sharing/serializers.py:96
+#, python-format
+msgid "A category can be shared with at most %(max)s people."
+msgstr "Една категория може да се споделя с най-много %(max)s души."
+
+#: librete/contrib/sharing/views.py:75
+msgid "Only the owner of the category can do this."
+msgstr "Само собственикът на категорията може да направи това."
+
+#: librete/contrib/sharing/views.py:101
+msgid "Only the member can do this."
+msgstr "Само участникът може да направи това."
+
+#: librete/contrib/stats/views.py:60
 msgid "Unknown time zone."
 msgstr "Непозната часова зона."
 
-#: librete/contrib/stats/views.py:65
+#: librete/contrib/stats/views.py:66
 msgid "A valid year is required."
 msgstr "Необходима е валидна година."
 
@@ -681,7 +756,7 @@ msgid "Sync"
 msgstr "Синхронизация"
 
 #: librete/contrib/sync/models.py:18 librete/contrib/tasks/apps.py:7
-#: librete/contrib/tasks/models.py:76
+#: librete/contrib/tasks/models.py:78
 msgid "Tasks"
 msgstr "Задачи"
 
@@ -777,27 +852,31 @@ msgstr "Повторение от"
 msgid "Whether the next date is counted from the due date or the completion."
 msgstr "Дали следващата дата се брои от крайния срок или от завършването."
 
-#: librete/contrib/tasks/serializers.py:95
+#: librete/contrib/tasks/serializers.py:88
+msgid "Choose a task from a category of the same owner."
+msgstr "Изберете задача от категория на същия собственик."
+
+#: librete/contrib/tasks/serializers.py:99
 msgid "A repeating task needs a due date or a start date."
 msgstr "Повтаряща се задача трябва да има краен срок или начална дата."
 
-#: librete/contrib/tasks/serializers.py:117
+#: librete/contrib/tasks/serializers.py:121
 msgid "A task cannot be its own parent or a subtask of its subtasks."
 msgstr "Задача не може да бъде част от себе си или от своите подзадачи."
 
-#: librete/contrib/users/admin.py:15
+#: librete/contrib/users/admin.py:16
 msgid "Personal info"
 msgstr "Лична информация"
 
-#: librete/contrib/users/admin.py:18
+#: librete/contrib/users/admin.py:21
 msgid "Permissions"
 msgstr "Права"
 
-#: librete/contrib/users/admin.py:21
+#: librete/contrib/users/admin.py:24
 msgid "Important dates"
 msgstr "Важни дати"
 
-#: librete/contrib/users/apps.py:8 librete/contrib/users/models.py:90
+#: librete/contrib/users/apps.py:8 librete/contrib/users/models.py:102
 msgid "Users"
 msgstr "Потребители"
 
@@ -809,59 +888,74 @@ msgstr "Име"
 msgid "Last name"
 msgstr "Фамилия"
 
-#: librete/contrib/users/forms.py:12 librete/contrib/users/models.py:41
+#: librete/contrib/users/forms.py:12 librete/contrib/users/models.py:53
 msgid "Language"
 msgstr "Език"
 
-#: librete/contrib/users/models.py:39
-msgid "Email address"
-msgstr "Имейл адрес"
+#: librete/contrib/users/models.py:43
+msgid "Username"
+msgstr "Потребителско име"
 
-#: librete/contrib/users/models.py:47
+#: librete/contrib/users/models.py:49
+msgid ""
+"Lets others share categories with you without knowing your email address."
+msgstr "С него другите могат да споделят категории с вас, без да знаят имейл адреса ви."
+
+#: librete/contrib/users/models.py:59
 msgid "Time zone"
 msgstr "Часова зона"
 
-#: librete/contrib/users/models.py:51
+#: librete/contrib/users/models.py:63
 msgid "IANA time zone name, e.g. Europe/Sofia. Used in reminders."
 msgstr ""
 "Име на часова зона по IANA, напр. Europe/Sofia. Използва се в напомнянията."
 
-#: librete/contrib/users/models.py:54
+#: librete/contrib/users/models.py:66
 msgid "Default reminders"
 msgstr "Напомняния по подразбиране"
 
-#: librete/contrib/users/models.py:58
+#: librete/contrib/users/models.py:70
 msgid "Minutes before the start, used for new events."
 msgstr "Минути преди началото, използвани за новите събития."
 
-#: librete/contrib/users/models.py:61
+#: librete/contrib/users/models.py:73
 msgid "Default task reminders"
 msgstr "Напомняния за задачи по подразбиране"
 
-#: librete/contrib/users/models.py:65
+#: librete/contrib/users/models.py:77
 msgid "Minutes before the due date, used for new tasks."
 msgstr "Минути преди крайния срок, използвани за нови задачи."
 
-#: librete/contrib/users/models.py:69
+#: librete/contrib/users/models.py:81
 msgid "Calendar feed token"
 msgstr "Ключ на календарния абонамент"
 
-#: librete/contrib/users/models.py:77
+#: librete/contrib/users/models.py:89
 msgid "Tasks in the calendar feed"
 msgstr "Задачи в календарния абонамент"
 
-#: librete/contrib/users/models.py:79
+#: librete/contrib/users/models.py:91
 msgid "Include tasks with a date in the calendar feed."
 msgstr "Включване на задачите с дата в календарния абонамент."
 
-#: librete/contrib/users/serializers.py:42
+#: librete/contrib/users/serializers.py:29
+msgid "This username is taken."
+msgstr "Това потребителско име е заето."
+
+#: librete/contrib/users/serializers.py:66
 msgid "Invalid password."
 msgstr "Грешна парола."
 
-#: librete/contrib/users/validators.py:17
+#: librete/contrib/users/validators.py:18
 #, python-format
 msgid "“%(value)s” is not a valid time zone."
 msgstr "„%(value)s“ не е валидна часова зона."
+
+#: librete/contrib/users/validators.py:25
+msgid ""
+"Use 3 to 30 letters (a-z), digits, dots and underscores, starting with a "
+"letter or digit."
+msgstr "Използвайте от 3 до 30 латински букви (a-z), цифри, точки и долни черти, като започнете с буква или цифра."
 
 #: librete/templates/account/email/base_message.txt:1
 msgid "Hello from Librete!"
@@ -898,15 +992,39 @@ msgstr ""
 msgid "This mail can be safely ignored if you did not initiate this action."
 msgstr "Ако не сте поискали това, просто пренебрегнете този имейл."
 
+#: librete/templates/sharing/invitation_message.txt:1
+#, python-format
+msgid ""
+"%(owner)s wants to share a category with you: its events, notes and tasks.\n"
+"\n"
+"To accept or decline, open Librete and sign in, or create an account with "
+"this email address:\n"
+"%(url)s\n"
+"\n"
+"If you don't know this person, you can ignore this email."
+msgstr ""
+"%(owner)s иска да сподели категория с вас: събитията, бележките и задачите в "
+"нея.\n"
+"\n"
+"За да приемете или откажете, отворете Либрете и влезте в профила си или си "
+"създайте профил с този имейл адрес:\n"
+"%(url)s\n"
+"\n"
+"Ако не познавате този човек, можете да пренебрегнете този имейл."
+
+#: librete/templates/sharing/invitation_subject.txt:1
+msgid "Someone wants to share a category with you"
+msgstr "Някой иска да сподели категория с вас"
+
 #: librete/utils/models.py:9
 msgid "Updated at"
 msgstr "Променен на"
 
-#: librete/utils/models.py:33
+#: librete/utils/models.py:50
 msgid "Author"
 msgstr "Автор"
 
-#: librete/utils/models.py:41
+#: librete/utils/models.py:58
 msgid "Version"
 msgstr "Версия"
 
@@ -936,14 +1054,22 @@ msgstr ""
 "Задача, която се повтаря от завършването си, не може да е обвързана с "
 "определени дни."
 
-#: librete/utils/serializers.py:25
+#: librete/utils/serializers.py:38
 msgid "End date cannot be before start date."
 msgstr "Крайната дата не може да бъде преди началната."
 
-#: librete/utils/viewsets.py:19
+#: librete/utils/viewsets.py:21
 msgid "This item was changed elsewhere."
 msgstr "Този елемент е променен другаде."
 
-#: librete/utils/viewsets.py:38
+#: librete/utils/viewsets.py:27
+msgid "You don't have permission to change this."
+msgstr "Нямате право да променяте това."
+
+#: librete/utils/viewsets.py:51
 msgid "The If-Match header must hold a version number."
 msgstr "Заглавката If-Match трябва да съдържа номер на версия."
+
+#: librete/utils/viewsets.py:170
+msgid "This ID is already used."
+msgstr "Този идентификатор вече е използван."

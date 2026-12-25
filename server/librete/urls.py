@@ -23,6 +23,7 @@ from .contrib.ics.views import FeedSettingsView, FeedView
 from .contrib.notes.views import NoteViewSet
 from .contrib.reminders.views import ActionView, PushSubscriptionViewSet, VapidKeyView
 from .contrib.search.views import SearchView
+from .contrib.sharing.views import InvitationViewSet, ShareViewSet
 from .contrib.stats.views import StatsView
 from .contrib.sync.views import SyncView
 from .contrib.tasks.views import TaskViewSet
@@ -30,6 +31,8 @@ from .contrib.users.views import AccountDeleteView, MeView
 
 router = DefaultRouter()
 router.register("categories", CategoryViewSet, basename="category")
+router.register(r"categories/(?P<category_pk>\d+)/shares", ShareViewSet, basename="category-share")
+router.register("invitations", InvitationViewSet, basename="invitation")
 router.register("events", EventViewSet, basename="event")
 router.register("notes", NoteViewSet, basename="note")
 router.register("tasks", TaskViewSet, basename="task")

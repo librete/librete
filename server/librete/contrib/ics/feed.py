@@ -1,9 +1,9 @@
-"""A user's events (and optionally dated tasks) as an iCalendar (RFC 5545) calendar.
+"""The events (and optionally dated tasks) a user can see as an iCalendar (RFC 5545) calendar.
 
 Used by the subscription feed (`/ics/<token>.ics`) and the data export (`events.ics`).
 
-- Times are written in the author's time zone (`TZID=<IANA name>` + a VTIMEZONE; plain UTC
-  `...Z` values when the zone is UTC). Series need this: they repeat at the same local
+- Times are written in the time zone of the item's owner (`TZID=<IANA name>` + a VTIMEZONE;
+  plain UTC `...Z` values when the zone is UTC). Series need this: they repeat at the same local
   wall-clock time across DST changes, exactly like Librete expands them.
 - Events lasting whole days in that zone (00:00 to 23:59, as imported all-day events are
   stored) are written as all-day events (`VALUE=DATE`, exclusive DTEND).
@@ -25,6 +25,8 @@ from icalendar import Event as VEvent
 
 from librete.contrib.events.models import Event
 from librete.contrib.events.recurrence import parse_utc
+from librete.contrib.sharing.access import visible
+from librete.contrib.sharing.models import CategoryShare
 from librete.contrib.tasks.models import Task
 from librete.utils.recurrence import zone
 
@@ -60,13 +62,24 @@ def all_day_span(start, end, tz):
     return None
 
 
+def _zone(user):
+    return UTC if user.time_zone in UTC_NAMES else zone(user.time_zone)
+
+
 class _Writer:
-    def __init__(self, user):
-        self.user = user
-        self.tz = UTC if user.time_zone in UTC_NAMES else zone(user.time_zone)
+    """Writes the items of one owner; `muted` categories without their reminders."""
+
+    def __init__(self, owner, muted=frozenset()):
+        self.tz = _zone(owner)
+        self.muted = muted
+
+    def reminders(self, item):
+        if item.category_id in self.muted:
+            return []
+        return sorted(set(item.reminders or []), reverse=True)
 
     def moment(self, value):
-        """A date-time value in the author's zone (UTC values are written with `Z`)."""
+        """A date-time value in the owner's zone (UTC values are written with `Z`)."""
         return value.replace(microsecond=0).astimezone(self.tz)
 
     def local_date(self, value):
@@ -135,7 +148,7 @@ class _Writer:
                     ],
                 )
 
-        for minutes in sorted(set(event.reminders or []), reverse=True):
+        for minutes in self.reminders(event):
             component.add_component(self._alarm(event.name, timedelta(minutes=-minutes)))
         return component
 
@@ -170,7 +183,7 @@ class _Writer:
 
         if not finished:
             due = task.end_date or task.start_date
-            for minutes in sorted(set(task.reminders or []), reverse=True):
+            for minutes in self.reminders(task):
                 trigger = due.replace(microsecond=0) - timedelta(minutes=minutes) - anchor
                 component.add_component(self._alarm(task.name, trigger))
         return component
@@ -178,44 +191,55 @@ class _Writer:
 
 def build_calendar(user, include_tasks=False):
     """The user's events (and dated tasks) as an `icalendar.Calendar`."""
-    writer = _Writer(user)
+    muted = set(
+        CategoryShare.objects.filter(user=user, muted=True).values_list("category", flat=True)
+    )
+    writers = {user.pk: _Writer(user)}
+
+    def writer(item):
+        if item.author_id not in writers:
+            writers[item.author_id] = _Writer(item.author, muted)
+        return writers[item.author_id]
+
     calendar = Calendar()
     calendar.add("prodid", PRODID)
     calendar.add("version", "2.0")
     calendar.add("calscale", "GREGORIAN")
     calendar.add("method", "PUBLISH")
     calendar.add("x-wr-calname", CALENDAR_NAME)
-    calendar.add("x-wr-timezone", "UTC" if writer.tz is UTC else user.time_zone)
+    calendar.add("x-wr-timezone", "UTC" if _zone(user) is UTC else user.time_zone)
     calendar.add("refresh-interval", REFRESH_INTERVAL, parameters={"VALUE": "DURATION"})
     calendar.add("x-published-ttl", "PT1H")
 
     events = list(
-        Event.objects.filter(author=user).select_related("category").order_by("start_date", "pk")
+        visible(Event.objects.all(), user)
+        .select_related("category", "author")
+        .order_by("start_date", "pk")
     )
     by_id = {event.pk: event for event in events}
     for event in events:
         series = by_id.get(event.recurrence_parent_id)
         if series is not None and series.recurrence:
-            calendar.add_component(writer.event(event, event_uid(series), series))
+            calendar.add_component(writer(event).event(event, event_uid(series), series))
         elif event.recurrence_parent_id is not None:
             # The series stopped repeating: the override is an ordinary event now.
             calendar.add_component(
-                writer.event(event, f"librete-event-{event.pk}@{settings.PUBLIC_DOMAIN}")
+                writer(event).event(event, f"librete-event-{event.pk}@{settings.PUBLIC_DOMAIN}")
             )
         else:
-            calendar.add_component(writer.event(event, event_uid(event)))
+            calendar.add_component(writer(event).event(event, event_uid(event)))
 
     if include_tasks:
         tasks = (
-            Task.objects.filter(author=user)
+            visible(Task.objects.all(), user)
             .filter(Q(start_date__isnull=False) | Q(end_date__isnull=False))
-            .select_related("category")
+            .select_related("category", "author")
             .order_by("pk")
         )
         for task in tasks:
-            calendar.add_component(writer.task(task))
+            calendar.add_component(writer(task).task(task))
 
-    if writer.tz is not UTC:
+    if any(writer.tz is not UTC for writer in writers.values()):
         # VTIMEZONE definitions for the TZIDs used (until 20 years from now).
         calendar.add_missing_timezones(last_date=date(timezone.now().year + 20, 1, 1))
     return calendar

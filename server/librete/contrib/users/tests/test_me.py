@@ -13,6 +13,7 @@ def test_get_me(auth_client, user):
     assert response.json() == {
         "id": user.id,
         "email": user.email,
+        "username": None,
         "first_name": "John",
         "last_name": "Doe",
         "language": "en",

@@ -1,6 +1,7 @@
 import functools
 import re
 import uuid
+from contextlib import suppress
 
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext_lazy as _
@@ -8,15 +9,27 @@ from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, inline_serializer
 from rest_framework import serializers, status, viewsets
-from rest_framework.exceptions import ParseError
+from rest_framework.exceptions import ParseError, ValidationError
+from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 
-from .models import lock_owner
+from .models import lock_owners
 
 # `3`, `"3"` or `W/"3"`; `*` matches any version.
 IF_MATCH_RE = re.compile(r'(?:W/)?"(\d+)"|(\d+)|(\*)')
 
 CONFLICT_MESSAGE = _("This item was changed elsewhere.")
+
+
+class CanEdit(BasePermission):
+    """Viewers of a shared category can't change its items, and members not the category."""
+
+    message = _("You don't have permission to change this.")
+
+    def has_object_permission(self, request, view, obj):
+        from librete.contrib.sharing.access import can_edit
+
+        return request.method in SAFE_METHODS or can_edit(request.user, obj)
 
 
 def _parse_uuid(value):
@@ -80,8 +93,8 @@ class OwnedModelSchema(AutoSchema):
 
 
 class OwnedModelViewSet(viewsets.ModelViewSet):
-    # CRUD restricted to the requesting user's own records (no docstring: it would become
-    # the OpenAPI description of every subclass).
+    # CRUD on the requesting user's own records and those in categories shared with them (no
+    # docstring: it would become the OpenAPI description of every subclass).
     # - Creates are idempotent: a POST whose `client_id` this user already used for this
     #   resource returns the existing item with 200 instead of creating a duplicate.
     # - PUT, PATCH and DELETE honour `If-Match: <version>`: a stale version answers 409 with
@@ -90,14 +103,40 @@ class OwnedModelViewSet(viewsets.ModelViewSet):
 
     model = None
     schema = OwnedModelSchema()
+    permission_classes = (IsAuthenticated, CanEdit)
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):  # OpenAPI schema generation
             return self.model.objects.none()
-        return self.model.objects.filter(author=self.request.user)
+        from librete.contrib.sharing.access import visible
+
+        return visible(self.model.objects.all(), self.request.user)
 
     def perform_create(self, serializer):
-        serializer.save(author=self.request.user)
+        # Items belong to the owner of their category, not to the member who adds them.
+        category = serializer.validated_data.get("category")
+        serializer.save(author=category.author if category else self.request.user)
+
+    def perform_destroy(self, instance):
+        if instance.author_id != self.request.user.pk:
+            from librete.contrib.sharing.services import detach_uneditable
+
+            detach_uneditable(instance, self.request.user)
+        instance.delete()
+
+    def _lock(self, request):
+        """Lock everyone this write concerns, so nothing changes between check and write."""
+        from librete.contrib.categories.models import Category
+
+        owners = {request.user.pk}
+        lookups = [(self.model, self.kwargs.get("pk"))]
+        if hasattr(request.data, "get"):
+            lookups.append((Category, request.data.get("category")))
+        for model, pk in lookups:
+            # Invalid ids are reported later, by the lookup or the serializer.
+            with suppress(TypeError, ValueError, OverflowError):
+                owners.update(model.objects.filter(pk=pk).values_list("author_id", flat=True))
+        lock_owners(owners)
 
     # Idempotent creates
 
@@ -118,12 +157,17 @@ class OwnedModelViewSet(viewsets.ModelViewSet):
             return self._existing_response(existing)
         try:
             with transaction.atomic():
+                self._lock(request)
                 return super().create(request, *args, **kwargs)
         except IntegrityError:
             # A concurrent request with the same client_id won the race.
             existing = self._existing_for_client_id()
             if existing is None:
-                raise
+                if _parse_uuid(request.data.get("client_id")) is None:
+                    raise
+                # Used by an item this user can't see (any more), e.g. one that was moved out
+                # of a category shared with them.
+                raise ValidationError({"client_id": [_("This ID is already used.")]}) from None
             return self._existing_response(existing)
 
     # Optimistic concurrency
@@ -137,8 +181,7 @@ class OwnedModelViewSet(viewsets.ModelViewSet):
     def _write_checked(self, write, request, *args, **kwargs):
         expected = parse_if_match(request)
         with transaction.atomic():
-            # Serializes this user's writes, so nothing can change between check and write.
-            lock_owner(request.user.pk)
+            self._lock(request)
             if expected is not None:
                 instance = self.get_object()
                 if instance.version != expected:

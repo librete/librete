@@ -22,16 +22,23 @@ def _count(model):
 
 
 def with_counts(queryset):
-    """Annotate categories with the `*_count` fields `CategorySerializer` returns."""
-    return queryset.annotate(
-        events_count=_count(Event),
-        notes_count=_count(Note),
-        tasks_count=_count(Task),
+    """Load what `CategorySerializer` returns: the `*_count` fields, the owner and the shares."""
+    return (
+        queryset.select_related("author")
+        .prefetch_related("shares")
+        .annotate(
+            events_count=_count(Event),
+            notes_count=_count(Note),
+            tasks_count=_count(Task),
+        )
     )
 
 
 class CategoryViewSet(OwnedModelViewSet):
-    """Categories group events, notes and tasks. Deleting a category deletes its items."""
+    """Categories group events, notes and tasks. Deleting a category deletes its items.
+
+    Includes categories shared with the user; only the owner can change or delete those.
+    """
 
     model = Category
     serializer_class = CategorySerializer

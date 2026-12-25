@@ -1,11 +1,11 @@
 from librete.contrib.categories.models import Category
-from librete.utils.serializers import OwnedModelSerializer, OwnedPrimaryKeyRelatedField
+from librete.utils.serializers import EditablePrimaryKeyRelatedField, OwnedModelSerializer
 
 from .models import Note
 
 
 class NoteSerializer(OwnedModelSerializer):
-    category = OwnedPrimaryKeyRelatedField(queryset=Category.objects.all())
+    category = EditablePrimaryKeyRelatedField(queryset=Category.objects.all())
 
     class Meta:
         model = Note

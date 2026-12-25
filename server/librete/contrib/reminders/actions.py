@@ -16,8 +16,9 @@ from django.utils import timezone
 
 from librete.contrib.events.models import Event
 from librete.contrib.events.recurrence import parse_utc
+from librete.contrib.sharing.access import can_edit, visible
 from librete.contrib.tasks.models import Task
-from librete.utils.models import lock_owner
+from librete.utils.models import lock_owners
 from librete.utils.recurrence import format_utc
 
 from .models import ScheduledReminder, UsedActionToken
@@ -92,10 +93,14 @@ def perform(token, now=None):
     if user is None:
         raise ActionError(410)
     with transaction.atomic():
-        lock_owner(user.pk)
         model = Task if data["type"] == TASK else Event
-        item = model.objects.filter(pk=data["id"], author=user).first()
-        if item is None or UsedActionToken.objects.filter(jti=jti).exists():
+        items = visible(model.objects.filter(pk=data["id"]), user)
+        # The item belongs to the owner of its category, who may be someone else.
+        lock_owners({user.pk, *items.values_list("author_id", flat=True)})
+        item = items.first()
+        if item is None or (data["op"] == DONE and not can_edit(user, item)):
+            raise ActionError(410)
+        if UsedActionToken.objects.filter(jti=jti).exists():
             raise ActionError(410)
         try:
             with transaction.atomic():
@@ -111,6 +116,7 @@ def perform(token, now=None):
             ScheduledReminder.objects.create(
                 event=item if model is Event else None,
                 task=item if model is Task else None,
+                user=user,
                 occurrence_start=occurrence,
                 minutes_before=0,
                 remind_at=now + timedelta(minutes=data["minutes"]),

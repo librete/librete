@@ -7,16 +7,16 @@ from librete.contrib.reminders.fields import RemindersField
 from librete.utils import recurrence
 from librete.utils.serializers import (
     DateRangeValidationMixin,
+    EditablePrimaryKeyRelatedField,
     OwnedModelSerializer,
-    OwnedPrimaryKeyRelatedField,
 )
 
 from .models import Task
 
 
 class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
-    category = OwnedPrimaryKeyRelatedField(queryset=Category.objects.all())
-    parent = OwnedPrimaryKeyRelatedField(
+    category = EditablePrimaryKeyRelatedField(queryset=Category.objects.all())
+    parent = EditablePrimaryKeyRelatedField(
         queryset=Task.objects.all(), allow_null=True, required=False
     )
     reminders = RemindersField(
@@ -72,11 +72,6 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
             "version",
         )
 
-    def _author(self):
-        if self.instance is not None:
-            return self.instance.author
-        return self.context["request"].user
-
     def validate(self, attrs):
         attrs = super().validate(attrs)
         if "repeat" in attrs:
@@ -84,6 +79,15 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
 
         def value(name):
             return attrs[name] if name in attrs else getattr(self.instance, name, None)
+
+        owner = self._owner(attrs)
+        parent = value("parent")
+        if parent is not None and parent.author_id != owner.pk:
+            if attrs.get("parent") is not None:
+                raise serializers.ValidationError(
+                    {"parent": _("Choose a task from a category of the same owner.")}
+                )
+            attrs["parent"] = None  # moved to a category of another owner
 
         rule = value("repeat")
         dependencies = {"repeat", "repeat_from", "start_date", "end_date"}
@@ -95,7 +99,7 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
                     {"repeat": _("A repeating task needs a due date or a start date.")}
                 )
             try:
-                recurrence.normalize(rule, due, recurrence.zone(self._author().time_zone))
+                recurrence.normalize(rule, due, recurrence.zone(owner.time_zone))
                 if value("repeat_from") == Task.RepeatFrom.COMPLETION:
                     recurrence.validate_interval(rule)
             except DjangoValidationError as exc:
@@ -104,7 +108,7 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
 
     def create(self, validated_data):
         if "reminders" not in validated_data:
-            validated_data["reminders"] = list(validated_data["author"].default_task_reminders)
+            validated_data["reminders"] = list(self.context["request"].user.default_task_reminders)
         return super().create(validated_data)
 
     def validate_parent(self, parent):

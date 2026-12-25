@@ -13,6 +13,19 @@ class OwnedPrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
         return queryset.filter(author=request.user)
 
 
+class EditablePrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
+    """A primary key field for a category the user may change items in, or for such an item."""
+
+    def get_queryset(self):
+        from librete.contrib.sharing.access import editable
+
+        request = self.context.get("request")
+        queryset = super().get_queryset()
+        if request is None or not request.user.is_authenticated:
+            return queryset.none()
+        return editable(queryset, request.user)
+
+
 class DateRangeValidationMixin:
     """Validates that `end_date` is not before `start_date` (also on partial updates)."""
 
@@ -47,6 +60,24 @@ class OwnedModelSerializer(serializers.ModelSerializer):
         "DELETE to get 409 instead of overwriting a newer version.",
     )
 
+    def _owner(self, attrs):
+        """Whose item this is or becomes: the owner of its category."""
+        if attrs.get("category") is not None:
+            return attrs["category"].author
+        if self.instance is not None:
+            return self.instance.author
+        return self.context["request"].user
+
     def update(self, instance, validated_data):
         validated_data.pop("client_id", None)
-        return super().update(instance, validated_data)
+        category = validated_data.get("category")
+        if category is None or category.author_id == instance.author_id:
+            return super().update(instance, validated_data)
+
+        from librete.contrib.sharing.services import change_owner, move_dependents
+
+        source = instance.category_id
+        change_owner(instance, category.author)
+        instance = super().update(instance, validated_data)
+        move_dependents(instance, source)
+        return instance

@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     "librete.contrib.events.apps.EventsConfig",
     "librete.contrib.notes.apps.NotesConfig",
     "librete.contrib.tasks.apps.TasksConfig",
+    "librete.contrib.sharing.apps.SharingConfig",
     "librete.contrib.reminders.apps.RemindersConfig",
     "librete.contrib.sync.apps.SyncConfig",
     "librete.contrib.search.apps.SearchConfig",
@@ -194,6 +195,8 @@ REST_FRAMEWORK = {
         "user": env("THROTTLE_USER", default="600/minute"),
         # Per calendar feed token (calendar apps poll; responses are cached for 5 minutes).
         "ics_feed": env("THROTTLE_ICS_FEED", default="60/hour"),
+        # Invitations to shared categories per user (each sends an email).
+        "invitations": env("THROTTLE_INVITATIONS", default="30/day"),
         "ics_import": env("THROTTLE_ICS_IMPORT", default="30/hour"),
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -220,6 +223,9 @@ SPECTACULAR_SETTINGS = {
         "SyncOpEnum": "librete.contrib.sync.models.Change.Op",
         "TaskStatusEnum": "librete.contrib.tasks.models.Task.Status",
         "AssistantRunStatusEnum": "librete.contrib.assistant.models.Run.Status",
+        "ShareRoleEnum": "librete.contrib.sharing.models.CategoryShare.Role",
+        "MessageRoleEnum": "librete.contrib.assistant.models.Message.Role",
+        "CategoryRoleEnum": "librete.contrib.categories.serializers.ROLES",
         "ProposalStatusEnum": "librete.contrib.assistant.models.Proposal.Status",
     },
 }

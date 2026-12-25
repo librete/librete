@@ -13,6 +13,7 @@ from django.db.models.functions import Coalesce
 from django.utils import formats, timezone, translation
 from django.utils.translation import gettext as _
 
+from librete.contrib.sharing.models import CategoryShare
 from librete.utils.recurrence import format_utc, zone
 
 from . import actions
@@ -99,9 +100,8 @@ def _send_request(url):
     return {"operation": "sendRequest", "url": url}
 
 
-def _event_notification(reminder, now):
+def _event_notification(reminder, now, user):
     event = reminder.event
-    user = event.author
     occurrence = reminder.occurrence_start
     start = occurrence or event.start_date
     url = f"/events/{event.id}"
@@ -128,40 +128,39 @@ def _event_notification(reminder, now):
     }
 
 
-def _task_notification(reminder, now):
+def _task_notification(reminder, now, user, editable):
     task = reminder.task
-    user = task.author
-    done = actions.action_url(actions.DONE, actions.TASK, task.id, user.id)
     snooze = actions.action_url(
         actions.SNOOZE, actions.TASK, task.id, user.id, minutes=actions.TASK_SNOOZE_MINUTES
     )
+    buttons = [{"action": "snooze", "title": _("Snooze 1 h")}]
+    on_click = {
+        "default": _navigate(f"/tasks/{task.id}"),
+        "snooze": _send_request(snooze),
+    }
+    if editable:
+        done = actions.action_url(actions.DONE, actions.TASK, task.id, user.id)
+        buttons.insert(0, {"action": "done", "title": _("Mark done")})
+        on_click["done"] = _send_request(done)
     return {
         "title": task.name,
         "body": build_task_body(task, user, now),
         "tag": f"task-{task.id}-{reminder.minutes_before}",
-        "actions": [
-            {"action": "done", "title": _("Mark done")},
-            {"action": "snooze", "title": _("Snooze 1 h")},
-        ],
-        "data": {
-            "taskId": task.id,
-            "onActionClick": {
-                "default": _navigate(f"/tasks/{task.id}"),
-                "done": _send_request(done),
-                "snooze": _send_request(snooze),
-            },
-        },
+        "actions": buttons,
+        "data": {"taskId": task.id, "onActionClick": on_click},
     }
 
 
-def build_payload(reminder, now):
-    """The push message in the format the Angular service worker (`SwPush`) displays."""
-    author = (reminder.event or reminder.task).author
-    with translation.override(author.language):
+def build_payload(reminder, now, user, editable=True):
+    """The push message to `user` in the format the Angular service worker (`SwPush`) displays.
+
+    `editable`: whether they may change the item (not as a viewer of a shared category).
+    """
+    with translation.override(user.language):
         if reminder.event_id is not None:
-            notification = _event_notification(reminder, now)
+            notification = _event_notification(reminder, now, user)
         else:
-            notification = _task_notification(reminder, now)
+            notification = _task_notification(reminder, now, user, editable)
     return {"notification": {"icon": ICON, "badge": BADGE, **notification}}
 
 
@@ -224,41 +223,65 @@ def _claim(due, now):
     return ids
 
 
+def _recipients(reminder, shares):
+    """(user, may change the item) for everyone the reminder goes to: the owner and the members
+    of the category who didn't mute it; a snoozed one only to whoever snoozed it."""
+    item = reminder.event or reminder.task
+    members = shares.get(item.category_id, [])
+    if reminder.one_off and reminder.user_id not in (None, item.author_id):
+        # Not after they lost access.
+        members = [share for share in members if share.user_id == reminder.user_id]
+    else:
+        yield item.author, True
+        members = [] if reminder.one_off else [share for share in members if not share.muted]
+    for share in members:
+        yield share.user, share.role == CategoryShare.Role.EDITOR
+
+
 def _send_batch(due, now, result):
     ids = _claim(due, now)
     if not ids:
         return False
     result.reminders += len(ids)
     # Reminders whose event or task was deleted since claiming are gone by now.
-    reminders = (
+    reminders = list(
         ScheduledReminder.objects.filter(pk__in=ids)
         .select_related("event__author", "task__author", "task__category")
         .order_by("remind_at", "pk")
     )
+    shares = {}
+    for share in CategoryShare.objects.filter(
+        category__in={(reminder.event or reminder.task).category_id for reminder in reminders},
+        accepted_at__isnull=False,
+    ).select_related("user"):
+        shares.setdefault(share.category_id, []).append(share)
     subscriptions = {}
     used = set()
     for reminder in reminders:
-        author_id = (reminder.event or reminder.task).author_id
-        if author_id not in subscriptions:
-            subscriptions[author_id] = list(PushSubscription.objects.filter(user_id=author_id))
-        payload = build_payload(reminder, now)
-        for subscription in list(subscriptions[author_id]):
-            outcome = push(subscription, payload)
-            if outcome == "ok":
-                result.delivered += 1
-                used.add(subscription.pk)
-            elif outcome == "gone":
-                subscription.delete()
-                subscriptions[author_id].remove(subscription)
-                result.removed += 1
-            else:
-                result.failed += 1
+        for user, editable in _recipients(reminder, shares):
+            if user.pk not in subscriptions:
+                subscriptions[user.pk] = list(PushSubscription.objects.filter(user=user))
+            if not subscriptions[user.pk]:
+                continue
+            payload = build_payload(reminder, now, user, editable)
+            for subscription in list(subscriptions[user.pk]):
+                outcome = push(subscription, payload)
+                if outcome == "ok":
+                    result.delivered += 1
+                    used.add(subscription.pk)
+                elif outcome == "gone":
+                    subscription.delete()
+                    subscriptions[user.pk].remove(subscription)
+                    result.removed += 1
+                else:
+                    result.failed += 1
     PushSubscription.objects.filter(pk__in=used).update(last_used_at=now)
     return True
 
 
 def send_due_reminders(now=None):
-    """Deliver every due reminder to all Web Push subscriptions of the event's author.
+    """Deliver every due reminder to all Web Push subscriptions of the item's owner and of the
+    members of its category.
 
     Does nothing (and logs a warning once) while VAPID keys are not configured.
     """

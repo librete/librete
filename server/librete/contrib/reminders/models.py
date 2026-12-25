@@ -31,6 +31,16 @@ class ScheduledReminder(models.Model):
         blank=True,
         on_delete=models.CASCADE,
     )
+    # Snoozes only: who snoozed (everyone in the category gets the other reminders). Null in
+    # rows from before categories could be shared: the author.
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("User"),
+        related_name="+",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
     occurrence_start = models.DateTimeField(
         _("Occurrence start"),
         null=True,

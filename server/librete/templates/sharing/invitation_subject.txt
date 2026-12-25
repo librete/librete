@@ -1,0 +1,1 @@
+{% load i18n %}{% translate "Someone wants to share a category with you" %}

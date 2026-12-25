@@ -7,6 +7,7 @@ from librete.contrib.categories.models import Category
 from librete.contrib.events.models import Event
 from librete.contrib.notes.models import Note
 from librete.contrib.reminders.models import PushSubscription
+from librete.contrib.sharing.models import CategoryShare
 from librete.contrib.tasks.models import Task
 from librete.contrib.users.models import User
 
@@ -30,6 +31,18 @@ class CategoryFactory(factory.django.DjangoModelFactory):
     author = factory.SubFactory(UserFactory)
     name = factory.Sequence(lambda n: f"Category {n}")
     description = "Category description"
+
+
+class ShareFactory(factory.django.DjangoModelFactory):
+    """A member who can edit; pass `accepted_at=None` for an invitation."""
+
+    class Meta:
+        model = CategoryShare
+
+    category = factory.SubFactory(CategoryFactory)
+    user = factory.SubFactory(UserFactory)
+    role = CategoryShare.Role.EDITOR
+    accepted_at = factory.LazyFunction(timezone.now)
 
 
 class EventFactory(factory.django.DjangoModelFactory):

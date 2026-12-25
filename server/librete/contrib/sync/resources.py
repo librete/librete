@@ -9,6 +9,7 @@ from librete.contrib.events.models import Event
 from librete.contrib.events.serializers import EventSerializer
 from librete.contrib.notes.models import Note
 from librete.contrib.notes.serializers import NoteSerializer
+from librete.contrib.sharing.access import visible
 from librete.contrib.tasks.models import Task
 from librete.contrib.tasks.serializers import TaskSerializer
 
@@ -23,8 +24,8 @@ class Resource:
     annotate: object = None
 
     def queryset(self, user):
-        """The user's objects, prepared exactly like the resource's viewset does."""
-        queryset = self.model.objects.filter(author=user)
+        """The objects the user may see, prepared exactly like the resource's viewset does."""
+        queryset = visible(self.model.objects.all(), user)
         return self.annotate(queryset) if self.annotate else queryset
 
 

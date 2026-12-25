@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 
 from librete.contrib.reminders.validators import default_reminders, validate_reminders
 
-from .validators import validate_time_zone
+from .validators import validate_time_zone, validate_username
 
 
 class UserManager(BaseUserManager):
@@ -33,9 +33,21 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """A user who logs in with their email address (there is no username)."""
+    """A user who logs in with their email address.
 
-    username = None
+    The username is optional: it only lets others share categories with this user without
+    knowing the email address.
+    """
+
+    username = models.CharField(
+        _("Username"),
+        max_length=30,
+        unique=True,
+        null=True,
+        blank=True,
+        validators=[validate_username],
+        help_text=_("Lets others share categories with you without knowing your email address."),
+    )
     email = models.EmailField(_("Email address"), unique=True)
     language = models.CharField(
         _("Language"),
@@ -91,3 +103,12 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+    @property
+    def handle(self):
+        return f"@{self.username}" if self.username else ""
+
+    @property
+    def display_name(self):
+        """What the people this user shares categories with see."""
+        return self.get_full_name() or self.handle or self.email

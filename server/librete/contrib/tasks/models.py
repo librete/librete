@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 from librete.contrib.categories.models import Category
 from librete.contrib.reminders.validators import validate_reminders
 from librete.utils import recurrence
-from librete.utils.models import OwnedModel, lock_owner
+from librete.utils.models import OwnedModel, lock_owners
 
 
 class Task(OwnedModel):
@@ -71,6 +71,8 @@ class Task(OwnedModel):
         help_text=_("Whether the next date is counted from the due date or the completion."),
     )
 
+    dependents = "subtasks"
+
     class Meta(OwnedModel.Meta):
         verbose_name = _("Task")
         verbose_name_plural = _("Tasks")
@@ -87,6 +89,9 @@ class Task(OwnedModel):
     def __str__(self):
         return self.name
 
+    def detach(self):
+        self.parent = None
+
     def save(self, *args, **kwargs):
         """Keep `finished_at` in step with the status and create a repeating task's next
         instance when it is completed (same transaction)."""
@@ -97,14 +102,9 @@ class Task(OwnedModel):
         with transaction.atomic(using=using):
             completing = False
             if not self._state.adding and finished and saves_status:
-                lock_owner(self.author_id, using)
-                previous = (
-                    type(self)
-                    ._base_manager.using(using)
-                    .filter(pk=self.pk)
-                    .values_list("status", flat=True)
-                    .first()
-                )
+                stored = type(self)._base_manager.using(using).filter(pk=self.pk)
+                lock_owners({self.author_id, *stored.values_list("author_id", flat=True)}, using)
+                previous = stored.values_list("status", flat=True).first()
                 completing = previous is not None and previous != self.Status.FINISHED
             if saves_status:
                 if not finished:

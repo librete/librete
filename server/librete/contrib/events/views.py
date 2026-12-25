@@ -10,6 +10,7 @@ from rest_framework import serializers
 from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 
+from librete.contrib.sharing.access import visible
 from librete.utils.recurrence import zone
 from librete.utils.viewsets import OwnedModelViewSet
 
@@ -130,17 +131,18 @@ class EventViewSet(OwnedModelViewSet):
                 item.occurrence_start = item.original_start
 
         series = list(
-            self._filter_series(self.get_queryset()).filter(
-                recurrence__isnull=False, start_date__lte=range_end
-            )
+            self._filter_series(self.get_queryset())
+            .filter(recurrence__isnull=False, start_date__lte=range_end)
+            .select_related("author")
         )
         if series:
-            overrides = Event.objects.filter(
-                author=self.request.user, recurrence_parent__in=[s.pk for s in series]
-            ).only("recurrence_parent_id", "original_start")
+            overrides = visible(Event.objects.all(), self.request.user)
+            overrides = overrides.filter(recurrence_parent__in=[s.pk for s in series]).only(
+                "recurrence_parent_id", "original_start"
+            )
             skip = overridden_starts(overrides)
-            tz = zone(self.request.user.time_zone)
             for item in series:
+                tz = zone(item.author.time_zone)
                 for start, end in occurrences(
                     item, tz, range_start, range_end, skip.get(item.pk, ())
                 ):

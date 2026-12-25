@@ -7,8 +7,8 @@ from librete.contrib.reminders.fields import RemindersField
 from librete.utils import recurrence
 from librete.utils.serializers import (
     DateRangeValidationMixin,
+    EditablePrimaryKeyRelatedField,
     OwnedModelSerializer,
-    OwnedPrimaryKeyRelatedField,
 )
 
 from .models import Event
@@ -20,7 +20,7 @@ def _value(attrs, instance, name):
 
 
 class EventSerializer(DateRangeValidationMixin, OwnedModelSerializer):
-    category = OwnedPrimaryKeyRelatedField(queryset=Category.objects.all())
+    category = EditablePrimaryKeyRelatedField(queryset=Category.objects.all())
     reminders = RemindersField(
         required=False,
         help_text="Minutes before the start (0..40320, at most 5). Defaults to the user's "
@@ -43,7 +43,7 @@ class EventSerializer(DateRangeValidationMixin, OwnedModelSerializer):
         help_text="Original starts of skipped occurrences; returned in UTC, whole seconds, "
         "sorted and deduplicated.",
     )
-    recurrence_parent = OwnedPrimaryKeyRelatedField(
+    recurrence_parent = EditablePrimaryKeyRelatedField(
         queryset=Event.objects.all(),
         required=False,
         allow_null=True,
@@ -99,11 +99,6 @@ class EventSerializer(DateRangeValidationMixin, OwnedModelSerializer):
             "version",
         )
 
-    def _author(self):
-        if self.instance is not None:
-            return self.instance.author
-        return self.context["request"].user
-
     def validate_exdates(self, value):
         try:
             return normalize_exdates(value)
@@ -119,6 +114,10 @@ class EventSerializer(DateRangeValidationMixin, OwnedModelSerializer):
         original_start = _value(attrs, self.instance, "original_start")
 
         if parent is not None:
+            if parent.author_id != self._owner(attrs).pk:
+                raise serializers.ValidationError(
+                    {"category": _("A changed occurrence must stay with its series' owner.")}
+                )
             if self.instance is not None and parent.pk == self.instance.pk:
                 raise serializers.ValidationError(
                     {"recurrence_parent": _("An event cannot replace its own occurrence.")}
@@ -144,12 +143,12 @@ class EventSerializer(DateRangeValidationMixin, OwnedModelSerializer):
         if rule and changed:
             start = _value(attrs, self.instance, "start_date")
             try:
-                recurrence.normalize(rule, start, recurrence.zone(self._author().time_zone))
+                recurrence.normalize(rule, start, recurrence.zone(self._owner(attrs).time_zone))
             except DjangoValidationError as exc:
                 raise serializers.ValidationError({"recurrence": exc.messages}) from exc
         return attrs
 
     def create(self, validated_data):
         if "reminders" not in validated_data:
-            validated_data["reminders"] = list(validated_data["author"].default_reminders)
+            validated_data["reminders"] = list(self.context["request"].user.default_reminders)
         return super().create(validated_data)
