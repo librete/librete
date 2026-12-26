@@ -1,6 +1,6 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
@@ -12,6 +12,7 @@ import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonMenuButton } from '@ionic/angular/ion-menu-button';
 import { IonNote } from '@ionic/angular/ion-note';
+import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { IonSegment } from '@ionic/angular/ion-segment';
 import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
 import { IonTitle } from '@ionic/angular/ion-title';
@@ -56,6 +57,7 @@ import { CalendarFeed } from './calendar-feed';
     IonLabel,
     IonMenuButton,
     IonNote,
+    IonRouterLink,
     IonSegment,
     IonSegmentButton,
     IonTitle,
@@ -63,6 +65,7 @@ import { CalendarFeed } from './calendar-feed';
     AssistantSettingsSection,
     CalendarFeed,
     FormError,
+    RouterLink,
     IonSelect,
     IonSelectOption,
     IonToggle,

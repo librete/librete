@@ -466,7 +466,8 @@
     "startsOn": "Starts {date}",
     "unknownCategory": "There is no category “{name}”; the text stays in the name.",
     "add": "Add",
-    "syntax": "Also: @place, #category, and !high for a task’s priority"
+    "syntax": "Also: @place, #category, and !high for a task’s priority",
+    "shareTitle": "Save to Librete"
   },
   "markdown": {
     "edit": "Edit",
@@ -657,7 +658,25 @@
       "accepted": "“{category}” is now in your categories"
     }
   },
-  "share": {
-    "title": "Save to Librete"
+  "import": {
+    "title": "Import a calendar",
+    "settings": "Bring events from Google Calendar, Outlook, Apple Calendar or another app into Librete.",
+    "intro": "Choose a calendar file (.ics) exported from another app. You’ll see its events before anything is added.",
+    "choose": "Choose a file",
+    "another": "Choose another file",
+    "tooLarge": "The file is too large (at most 2 MB).",
+    "empty": "This file has no events.",
+    "nothingNew": "There is nothing new to import from this file.",
+    "count": "{count, plural, one {# new event} other {# new events}}",
+    "existing": "{count, plural, one {# already in Librete} other {# already in Librete}}",
+    "skipped": "{count, plural, one {# can’t be imported} other {# can’t be imported}}",
+    "skippedHint": "Cancelled events, and series that repeat in a way Librete doesn’t support, are left out.",
+    "status": {
+      "existing": "Already in Librete",
+      "skipped": "Can’t be imported"
+    },
+    "first": "Only the first {count} events are shown. All new ones will be imported.",
+    "submit": "{count, plural, one {Import # event} other {Import # events}}",
+    "done": "{count, plural, one {# event imported} other {# events imported}}"
   }
 }

@@ -1,0 +1,127 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/settings" />
+    </ion-buttons>
+    <ion-title>{{ 'import.title' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="page">
+    <p class="intro">{{ 'import.intro' | translate }}</p>
+    <input
+      #file
+      type="file"
+      accept=".ics,text/calendar"
+      hidden
+      (change)="open(file)"
+      [attr.aria-label]="'import.choose' | translate"
+    />
+    <div class="file">
+      <ion-button
+        [fill]="preview() ? 'outline' : 'solid'"
+        [disabled]="reading() || importing()"
+        (click)="file.click()"
+      >
+        <ion-icon slot="start" name="cloud-upload-outline" />
+        {{ (fileName() ? 'import.another' : 'import.choose') | translate }}
+      </ion-button>
+      @if (reading()) {
+        <ion-spinner />
+      }
+      <span class="name">{{ fileName() }}</span>
+    </div>
+
+    @for (message of errors(); track message) {
+      <ion-text color="danger" role="alert">
+        <p>{{ message | translate }}</p>
+      </ion-text>
+    }
+
+    @if (preview(); as preview) {
+      @if (!total()) {
+        <p role="status">{{ 'import.empty' | translate }}</p>
+      } @else {
+        <p class="counts" role="status">
+          @if (preview.new) {
+            <strong>{{ 'import.count' | translate: { count: preview.new } }}</strong>
+          } @else {
+            <strong>{{ 'import.nothingNew' | translate }}</strong>
+          }
+          @if (preview.existing) {
+            <span>{{ 'import.existing' | translate: { count: preview.existing } }}</span>
+          }
+          @if (preview.skipped) {
+            <span>{{ 'import.skipped' | translate: { count: preview.skipped } }}</span>
+          }
+        </p>
+        @if (preview.skipped) {
+          <ion-note>{{ 'import.skippedHint' | translate }}</ion-note>
+        }
+
+        @if (preview.new) {
+          <ion-select
+            fill="outline"
+            labelPlacement="floating"
+            interface="popover"
+            [label]="'common.fields.category' | translate"
+            [value]="category()"
+            (ionChange)="choose($any($event).detail.value)"
+          >
+            @for (category of categories(); track category.id) {
+              <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+            }
+          </ion-select>
+        }
+
+        <ion-list lines="none">
+          @for (event of preview.events; track $index) {
+            <ion-item [class.left-out]="event.status !== 'new'">
+              @if (event.start_date) {
+                <app-date-tile slot="start" [date]="event.start_date" />
+              }
+              <ion-label>
+                <h2>{{ event.name }}</h2>
+                <p>
+                  @if (event.start_date && event.end_date) {
+                    {{
+                      { start_date: event.start_date, end_date: event.end_date } | period: 'time'
+                    }}
+                  }
+                  @if (event.location) {
+                    · {{ event.location }}
+                  }
+                </p>
+                @if (event.recurrence) {
+                  <p>{{ event.recurrence | repeatRule }}</p>
+                }
+                @if (event.status !== 'new') {
+                  <p>{{ 'import.status.' + event.status | translate }}</p>
+                }
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+        @if (total() > preview.events.length) {
+          <ion-note>{{ 'import.first' | translate: { count: preview.events.length } }}</ion-note>
+        }
+
+        @if (preview.new) {
+          <div class="save">
+            <ion-button
+              expand="block"
+              [disabled]="importing() || category() === null"
+              (click)="import()"
+            >
+              @if (importing()) {
+                <ion-spinner slot="start" />
+              }
+              {{ 'import.submit' | translate: { count: preview.new } }}
+            </ion-button>
+          </div>
+        }
+      }
+    }
+  </div>
+</ion-content>

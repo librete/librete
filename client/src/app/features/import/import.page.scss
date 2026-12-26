@@ -1,0 +1,52 @@
+.page {
+  max-width: var(--app-width);
+  margin: 0 auto;
+}
+
+.intro {
+  margin: 0 0 12px;
+  line-height: 1.4;
+  color: var(--ion-color-medium);
+}
+
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 20px 0 4px;
+
+  span {
+    color: var(--ion-color-medium);
+  }
+}
+
+ion-note {
+  display: block;
+  font-size: 0.85rem;
+}
+
+ion-list {
+  margin-top: 12px;
+}
+
+ion-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
+
+/* Events that won't be imported step back. */
+.left-out h2 {
+  color: var(--ion-color-medium);
+}

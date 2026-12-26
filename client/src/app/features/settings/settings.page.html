@@ -107,6 +107,15 @@
     <section><app-calendar-feed /></section>
 
     <section>
+      <h2>{{ 'import.title' | translate }}</h2>
+      <p class="intro">{{ 'import.settings' | translate }}</p>
+      <ion-button fill="outline" routerLink="/import">
+        <ion-icon slot="start" name="cloud-upload-outline" />
+        {{ 'import.choose' | translate }}
+      </ion-button>
+    </section>
+
+    <section>
       <h2>{{ 'settings.profile.title' | translate }}</h2>
       @if (auth.user(); as user) {
         <ion-item lines="none">

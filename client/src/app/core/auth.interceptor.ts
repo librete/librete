@@ -1,4 +1,9 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpInterceptorFn,
+  HttpResponse,
+} from '@angular/common/http';
 import { InjectionToken, inject } from '@angular/core';
 import { catchError, tap, throwError, timeout } from 'rxjs';
 
@@ -14,6 +19,9 @@ export const REQUEST_TIMEOUT = new InjectionToken<number>('REQUEST_TIMEOUT', {
   factory: () => REQUEST_TIMEOUT_MS,
 });
 
+/** Set on a request that may rightly take longer than that (ms). */
+export const LONGER_TIMEOUT = new HttpContextToken<number | null>(() => null);
+
 /**
  * For requests to `/api/...` and `/_allauth/...`: prefixes the API origin, sends the session
  * token and the UI language, applies a timeout, reports reachability to ConnectivityService,
@@ -26,7 +34,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const language = inject(LanguageService);
   const connectivity = inject(ConnectivityService);
-  const requestTimeout = inject(REQUEST_TIMEOUT);
+  const requestTimeout = request.context.get(LONGER_TIMEOUT) ?? inject(REQUEST_TIMEOUT);
 
   const token = auth.token();
   let headers = request.headers.set('Accept-Language', language.current());

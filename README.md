@@ -18,6 +18,8 @@ hosted on your own server.
 - Tap an empty slot to add an event; drag or resize a one-time event to reschedule it
 - Repeating events: presets or a custom rule (every N days, weeks, months or years, on chosen
   weekdays, "the last Friday"), ending never, after a number of times or on a date
+- Import events from Google Calendar, Outlook, Apple Calendar and other apps (.ics files), with a
+  preview; importing a file again adds only what is new
 - Subscribe to your events, and optionally your tasks, from Google Calendar, Outlook, Apple
   Calendar and other apps, with a secret address you can replace or turn off
 

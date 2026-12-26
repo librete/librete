@@ -10,7 +10,7 @@
 - What can't be represented is skipped and reported, never imported with a different meaning.
 - The file is untrusted: see `reader.py`, `_never_occurs` and `MAX_SECONDS`.
 
-`plan_import` decides everything without writing, `save_plan` only saves, so a dry run gives
+`plan_import` decides everything without writing, `save_items` only saves, so a dry run gives
 the same answer as an import.
 """
 
@@ -502,7 +502,10 @@ def plan_import(user, text, deadline):
 
 
 def mark_existing(user, items):
-    """Set the status of the events the user already has (or sees in shared categories). Call it with the owner locked."""
+    """Set the status of the events the user already has, or sees in shared categories.
+
+    Call it with the owner locked.
+    """
     uids = {item.uid for item in items} | {item.series_uid for item in items if item.series_uid}
     known = _feed_uids(user, uids)
     known.update(
