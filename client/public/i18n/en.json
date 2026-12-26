@@ -277,6 +277,30 @@
       "light": "Light",
       "dark": "Dark"
     },
+    "feed": {
+      "title": "Calendar subscription",
+      "intro": "Show your Librete events in Google Calendar, Outlook, Apple Calendar and other apps. They update by themselves, usually within a few hours, and can’t be changed there.",
+      "create": "Create a private address",
+      "address": "Private address",
+      "copy": "Copy",
+      "copied": "Address copied.",
+      "copyFailed": "The address couldn’t be copied. Select it and copy it yourself.",
+      "open": "Open in a calendar app",
+      "secret": "Add it in your calendar app as a calendar “from URL”. Anyone who has this address can see your events, so don’t share it.",
+      "tasks": "Include tasks that have a date",
+      "replace": {
+        "button": "Replace address",
+        "title": "Replace the address?",
+        "message": "The old address stops working at once. Calendar apps that use it need the new one."
+      },
+      "off": {
+        "button": "Turn off",
+        "title": "Turn off the subscription?",
+        "message": "The address stops working and calendar apps no longer get your events."
+      },
+      "unavailable": "The calendar subscription couldn’t be loaded.",
+      "retry": "Try again"
+    },
     "profile": {
       "title": "Profile",
       "username": "Username",

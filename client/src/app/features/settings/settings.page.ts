@@ -40,6 +40,7 @@ import {
 } from '../../shared/reminders';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
+import { CalendarFeed } from './calendar-feed';
 
 @Component({
   selector: 'app-settings',
@@ -60,6 +61,7 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
     IonTitle,
     IonToolbar,
     AssistantSettingsSection,
+    CalendarFeed,
     FormError,
     IonSelect,
     IonSelectOption,

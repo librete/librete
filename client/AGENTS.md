@@ -90,7 +90,8 @@ src/theme/components.scss the look of Ionic components (segments, fields, cards,
 public/theme.js       applies the saved theme before the first paint
 src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
 public/i18n/          en.json, bg.json (must have identical keys)
-e2e/                  auth, organizer, sync, sharing (two users), reminders, calendar, search, assistant, nudges, smoke specs;
+e2e/                  auth, organizer, sync, sharing (two users), reminders, calendar, search, assistant,
+                      nudges, calendar-feed, smoke specs;
                       helpers; fake-ai.mjs (stands in for the AI service)
 android/              Capacitor project (committed)
 resources/            icon.png / splash.png sources (placeholder icon, scripts/make-icons.py)
@@ -201,6 +202,9 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   `resolve()`/`reject()` in every handler. Its storage isn't encrypted, so it never gets the
   session token. The plugin's manifest asks for (background) location; `AndroidManifest.xml`
   removes that. The plugin's 4.x needs Capacitor 9.
+- Calendar subscription (`features/settings/calendar-feed.ts`): `/api/users/me/ics/`, online
+  only. The address is a secret: read it with `ngsw-bypass` (as a query parameter, since the API
+  doesn't allow it as a header in the Android app), so the service worker doesn't keep it.
 - New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
 
 ## Quick add, Markdown notes, line merge

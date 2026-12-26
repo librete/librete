@@ -18,6 +18,8 @@ hosted on your own server.
 - Tap an empty slot to add an event; drag or resize a one-time event to reschedule it
 - Repeating events: presets or a custom rule (every N days, weeks, months or years, on chosen
   weekdays, "the last Friday"), ending never, after a number of times or on a date
+- Subscribe to your events, and optionally your tasks, from Google Calendar, Outlook, Apple
+  Calendar and other apps, with a secret address you can replace or turn off
 
 ### Tasks
 - Priority, start and due dates, description and subtasks
@@ -91,10 +93,8 @@ administrator configures an AI service, and needs a connection.
 - Installed PWA: icon shortcuts for quick add and for a new task, event or note
 
 ### Available in the API only
-The server supports these, but the app has no screens for them yet:
+The server supports this, but the app has no screen for it yet:
 
-- **Calendar feed:** a secret, revocable address (iCalendar) for subscribing to your events, and
-  optionally your tasks, from other calendar apps
 - **Changing one occurrence** of a repeating event, or skipping it. In the app, edits and
   deletions apply to the whole series
 
