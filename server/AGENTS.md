@@ -39,7 +39,7 @@ librete/
   settings.py          all config from env vars (django-environ); .env.example lists them
   settings_test.py     test overrides (MD5 hasher, locmem email)
   urls.py              router + /api/users/me/, /api/stats/, /api/sync/, /api/search/,
-                       /api/users/me/ics/, /api/actions/<token>/, /api/push/vapid-key/,
+                       /api/users/me/ics/, /api/events/import/, /api/actions/<token>/, /api/push/vapid-key/,
                        /api/health/, /api/schema/, /api/docs/, /ics/<token>.ics,
                        /_allauth/ (allauth headless), admin at ADMIN_URL (default /admin/)
   templates/account/email/   branded allauth email templates
@@ -82,7 +82,8 @@ librete/
                        indexes (PostgreSQL only, no-op elsewhere)
     ics/               calendar feed: feed.py (build_feed, iCalendar via `icalendar`),
                        views.py (FeedSettingsView, FeedView); no models or app config
-                       (the token lives on User)
+                       (the token lives on User); import: import_views.py, reader.py,
+                       importer.py
   tests/               factories, cross-cutting tests (ownership, pagination, i18n, misc)
 conftest.py            fixtures: api_client, user, other_user, auth_client, client_for
 locale/bg/             Bulgarian catalogue
@@ -101,8 +102,19 @@ deploy/                production compose (Postgres, API, workers, optional Olla
   `include_tasks`, dated tasks as VEVENTs. UID = `Event.ics_uid` or
   `librete-event-<id>@<PUBLIC_DOMAIN>` (`librete-task-<id>@…`) — keep `PUBLIC_DOMAIN`
   stable. Cached 5 min per user (ETag = body hash, `If-None-Match` → 304); throttled per
-  token (`THROTTLE_ICS_FEED`). `Event.ics_uid` and `THROTTLE_ICS_IMPORT` prepare the
-  upcoming ICS import / data export (`PUBLIC_URL`).
+  token (`THROTTLE_ICS_FEED`). `Event.ics_uid` is set by the import.
+
+## Calendar import (ICS)
+`POST /api/events/import/` (contract in the root `AGENTS.md`): `ics/import_views.py`,
+`reader.py` (the needed parts of the file; not `Calendar.from_ical`, which caches a file's
+VTIMEZONEs for the whole process), `importer.py` (`plan_import` decides, `mark_existing`
+compares UIDs, `save_items` stores through `Event.save()`).
+- The file is untrusted: 2 MiB, 2000 VEVENTs, `THROTTLE_ICS_IMPORT` per user, and given up
+  after `MAX_SECONDS` (below gunicorn's 30 s timeout). Check rules with `_never_occurs` before
+  expanding them: dateutil searches an impossible one until the year 9999.
+- A series is stored in the user's zone: BYDAY moves when the local day differs, EXDATE,
+  RECURRENCE-ID and UNTIL are mapped to Librete's occurrences; skipped if the days can't be kept.
+- What can't be represented (RDATE, EXRULE, THISANDFUTURE, …) is skipped, never approximated.
 
 ## Search
 `GET /api/search/?q=&types=&category=&limit=` → `{"query", "results": [{"type", "id",

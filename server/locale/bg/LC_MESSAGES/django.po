@@ -1073,3 +1073,31 @@ msgstr "Заглавката If-Match трябва да съдържа номе�
 #: librete/utils/viewsets.py:170
 msgid "This ID is already used."
 msgstr "Този идентификатор вече е използван."
+
+#: librete/contrib/ics/import_views.py
+#, python-format
+msgid "The file is too large (at most %(max)s MB)."
+msgstr "Файлът е твърде голям (най-много %(max)s MB)."
+
+#: librete/contrib/ics/import_views.py
+#, python-format
+msgid "The file has more than %(max)s events."
+msgstr "Файлът съдържа повече от %(max)s събития."
+
+#: librete/contrib/ics/import_views.py
+msgid "The file takes too long to import. Try a file with fewer events."
+msgstr ""
+"Импортирането на файла отнема твърде много време. Опитайте с файл с по-малко "
+"събития."
+
+#: librete/contrib/ics/import_views.py
+msgid "This is not a valid calendar (.ics) file."
+msgstr "Това не е валиден календарен файл (.ics)."
+
+#: librete/contrib/ics/import_views.py
+msgid "Choose a category for the events."
+msgstr "Изберете категория за събитията."
+
+#: librete/contrib/ics/importer.py
+msgid "Untitled event"
+msgstr "Събитие без име"

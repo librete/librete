@@ -134,6 +134,19 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
   Nothing if that `client_id` exists for the author or the rule ended. Un-finishing
   doesn't delete it.
 
+### Calendar import
+`POST /api/events/import/` `{"ics": "<file text>", "category": <own id | null>, "dry_run":
+bool}` (`category` required unless `dry_run`) → 200 `{"events": [{"name", "start_date",
+"end_date", "location", "recurrence", "status"}], "new", "existing", "skipped"}`; not
+offline.
+- `status`: `new`; `existing` (the user has or sees an event with that UID, or the UID is that
+  of an event or task in their feed; left unchanged); `skipped` (no usable start, cancelled,
+  unsupported recurrence). `start_date`/`end_date` are null when unreadable. At most 200 rows by
+  start; the counts cover all. Overrides of a series in the file are neither listed nor counted.
+- `dry_run` changes nothing and answers the same. Imports are atomic. 400 on `ics`: over 2 MiB
+  (UTF-8) or 2000 VEVENTs, not a calendar, or too slow (25 s). 429 after 30 requests an hour.
+- All-day events are stored 00:00–23:59 in the user's `time_zone`; without VALARMs no reminders.
+
 ### Assistant
 Online only: nothing here is synced or kept for offline use, and the rows have a `user` FK
 (not `OwnedModel`). The app talks only to this API; the server calls the AI services.

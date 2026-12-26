@@ -19,6 +19,7 @@ from .contrib.assistant.views import (
 )
 from .contrib.categories.views import CategoryViewSet
 from .contrib.events.views import EventViewSet
+from .contrib.ics.import_views import EventImportView
 from .contrib.ics.views import FeedSettingsView, FeedView
 from .contrib.notes.views import NoteViewSet
 from .contrib.reminders.views import ActionView, PushSubscriptionViewSet, VapidKeyView
@@ -51,6 +52,8 @@ def health(request):
 
 urlpatterns = [
     path("api/push/vapid-key/", VapidKeyView.as_view(), name="push-vapid-key"),
+    # Before the router, whose events/<pk>/ would match it.
+    path("api/events/import/", EventImportView.as_view(), name="event-import"),
     path("api/", include(router.urls)),
     path("api/users/me/", MeView.as_view(), name="user-me"),
     path("api/users/me/delete/", AccountDeleteView.as_view(), name="user-delete"),
