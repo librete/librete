@@ -18,7 +18,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
-import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { LocalDatePipe, PeriodPipe } from '../../shared/local-date.pipe';
+import { RepeatRulePipe } from '../../shared/repeat/repeat-rule.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { ReminderPipe } from '../../shared/reminders';
 
@@ -39,6 +40,8 @@ import { ReminderPipe } from '../../shared/reminders';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    PeriodPipe,
+    RepeatRulePipe,
     SyncMarkerNote,
     ReminderPipe,
     RouterLink,

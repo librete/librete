@@ -21,6 +21,7 @@ import { renderMarkdown, taskLines } from './markdown';
   styles: `
     app-markdown {
       display: block;
+      line-height: 1.6;
       overflow-wrap: anywhere;
     }
     app-markdown :is(h1, h2, h3, h4) {
@@ -49,13 +50,13 @@ import { renderMarkdown, taskLines } from './markdown';
     app-markdown pre {
       overflow-x: auto;
       padding: 8px;
-      border-radius: 4px;
+      border-radius: var(--app-radius-s);
       background: var(--ion-color-light);
     }
     app-markdown blockquote {
       margin: 0.5em 0;
       padding-left: 0.8em;
-      border-left: 3px solid var(--ion-color-medium-tint);
+      border-left: 3px solid var(--app-line);
       color: var(--ion-color-medium-shade);
     }
     app-markdown table {
@@ -64,7 +65,7 @@ import { renderMarkdown, taskLines } from './markdown';
     app-markdown th,
     app-markdown td {
       padding: 2px 8px;
-      border: 1px solid var(--ion-color-light-shade);
+      border: 1px solid var(--app-line);
     }
     app-markdown img {
       max-width: 100%;

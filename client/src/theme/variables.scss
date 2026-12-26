@@ -1,20 +1,122 @@
-/* Librete colours (primary #2f5977 from the original app) */
+/*
+ * Design tokens. Ionic's variables carry the colours it uses itself; `--app-*` are ours:
+ *   --app-subtle   quiet fill (side menu, search field, segments, hover)
+ *   --app-raised   what lies on a quiet fill (the selected segment)
+ *   --app-line     hairlines and card borders
+ *   --app-radius   corners of cards, fields and buttons (-s for small things)
+ *   --app-*-ink    text on a tint of that colour (`--ion-color-*` is too light for small text)
+ *   --app-mark     search matches
+ *   --app-series-* chart colours, checked for colour blindness and contrast
+ */
 :root {
-  --ion-color-primary: #2f5977;
-  --ion-color-primary-rgb: 47, 89, 119;
+  color-scheme: light;
+
+  --ion-font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', sans-serif;
+
+  --ion-color-primary: #2b6490;
+  --ion-color-primary-rgb: 43, 100, 144;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #294e69;
-  --ion-color-primary-tint: #446a85;
+  --ion-color-primary-shade: #26587f;
+  --ion-color-primary-tint: #40749b;
+
+  --ion-color-danger: #c0352f;
+  --ion-color-danger-rgb: 192, 53, 47;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #a92f29;
+  --ion-color-danger-tint: #c64944;
+
+  --ion-color-medium: #5c6b77;
+  --ion-color-medium-rgb: 92, 107, 119;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #515e69;
+  --ion-color-medium-tint: #6c7a85;
+
+  --ion-color-light: #f3f6f8;
+  --ion-color-light-rgb: 243, 246, 248;
+  --ion-color-light-contrast: #17232d;
+  --ion-color-light-contrast-rgb: 23, 35, 45;
+  --ion-color-light-shade: #dfe5ea;
+  --ion-color-light-tint: #f5f8f9;
+
+  --ion-background-color: #ffffff;
+  --ion-background-color-rgb: 255, 255, 255;
+  --ion-text-color: #17232d;
+  --ion-text-color-rgb: 23, 35, 45;
+  --ion-border-color: #e2e8ec;
+  --ion-item-background: transparent;
+  --ion-toolbar-background: var(--ion-background-color);
+  --ion-toolbar-border-color: var(--app-line);
+
+  --app-subtle: #f3f6f8;
+  --app-raised: #ffffff;
+  --app-line: #e2e8ec;
+  --app-field-line: #b9c4cd;
+  --app-radius: 14px;
+  --app-radius-s: 10px;
+  --app-width: 760px;
+  --app-mark: #ffe490;
+  --app-warning-ink: #7d5200;
+  --app-success-ink: #1c6b38;
+  --app-series-events: #2a78a8;
+  --app-series-tasks: #d98a1f;
+  --app-series-notes: #3f9a6b;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ion-color-primary: #6fa3c9;
-    --ion-color-primary-rgb: 111, 163, 201;
-    --ion-color-primary-contrast: #000000;
-    --ion-color-primary-contrast-rgb: 0, 0, 0;
-    --ion-color-primary-shade: #6290b1;
-    --ion-color-primary-tint: #7dacce;
-  }
+/* Ionic's dark palette sets the backgrounds on .md / .ios. */
+.ion-palette-dark,
+.ion-palette-dark.md,
+.ion-palette-dark.ios {
+  color-scheme: dark;
+
+  --ion-color-primary: #82b5da;
+  --ion-color-primary-rgb: 130, 181, 218;
+  --ion-color-primary-contrast: #0b1720;
+  --ion-color-primary-contrast-rgb: 11, 23, 32;
+  --ion-color-primary-shade: #729fc0;
+  --ion-color-primary-tint: #8fbcde;
+
+  --ion-color-danger: #ff8a80;
+  --ion-color-danger-rgb: 255, 138, 128;
+  --ion-color-danger-contrast: #24100e;
+  --ion-color-danger-contrast-rgb: 36, 16, 14;
+  --ion-color-danger-shade: #e07971;
+  --ion-color-danger-tint: #ff968d;
+
+  --ion-color-medium: #9aa8b3;
+  --ion-color-medium-rgb: 154, 168, 179;
+  --ion-color-medium-contrast: #0f161b;
+  --ion-color-medium-contrast-rgb: 15, 22, 27;
+  --ion-color-medium-shade: #88949e;
+  --ion-color-medium-tint: #a4b1bb;
+
+  --ion-color-light: #1c252c;
+  --ion-color-light-rgb: 28, 37, 44;
+  --ion-color-light-contrast: #e7edf1;
+  --ion-color-light-contrast-rgb: 231, 237, 241;
+  --ion-color-light-shade: #2b363f;
+  --ion-color-light-tint: #333e47;
+
+  --ion-background-color: #11181d;
+  --ion-background-color-rgb: 17, 24, 29;
+  --ion-text-color: #e7edf1;
+  --ion-text-color-rgb: 231, 237, 241;
+  --ion-border-color: #2a353d;
+  --ion-item-background: transparent;
+  --ion-card-background: var(--ion-background-color);
+  --ion-toolbar-background: var(--ion-background-color);
+
+  --app-subtle: #1a2329;
+  --app-raised: #33414b;
+  --app-line: #2a353d;
+  --app-field-line: #4a5863;
+  --app-mark: #5c4d14;
+  --app-warning-ink: #f3c566;
+  --app-success-ink: #86d3a0;
+  --app-series-events: #4a94c9;
+  --app-series-tasks: #c98223;
+  --app-series-notes: #4b9e72;
 }

@@ -52,8 +52,8 @@ export function deviceTimeZone(): string {
       gap: 8px;
       margin: 8px 0 16px;
       padding: 12px;
-      border: 1px solid var(--ion-color-step-200, #ccc);
-      border-radius: 8px;
+      border: 1px solid var(--app-line);
+      border-radius: var(--app-radius);
     }
     .row {
       display: flex;
@@ -88,7 +88,7 @@ export function deviceTimeZone(): string {
       padding: 6px 8px;
       text-align: center;
       border-radius: 16px;
-      border: 1px solid var(--ion-color-medium);
+      border: 1px solid var(--app-field-line);
       cursor: pointer;
     }
     .day input:checked + span {

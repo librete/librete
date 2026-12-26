@@ -87,7 +87,7 @@ administrator configures an AI service, and needs a connection.
 - Registration with email confirmation, and password reset, both by code
 - Change your profile and password, or delete the account with all its data
 - English and Bulgarian, in the app, emails and notifications
-- Light and dark theme, following the system
+- Light and dark theme: follows the system, or choose one in the settings
 - Installed PWA: icon shortcuts for quick add and for a new task, event or note
 
 ### Available in the API only

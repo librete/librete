@@ -1,6 +1,5 @@
 import { Component, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonFab } from '@ionic/angular/ion-fab';
@@ -23,17 +22,18 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { EmptyState } from './empty-state';
+import { TabBar } from './tab-bar';
 
 /**
- * Page shell shared by the list pages: header with menu button and search, optional extra
- * toolbar content (`[toolbar]`), pull to refresh, loading skeleton, empty state, optional
+ * Page shell shared by the list pages: header with menu button, search field and optional extra
+ * content next to it (`[toolbar]`), pull to refresh, loading skeleton, empty state, optional
  * infinite scroll and the "add" button. List items are projected as the default content;
  * content marked `[list-header]` goes above them inside the list.
  */
 @Component({
   selector: 'app-entity-list',
+  host: { '[attr.data-empty]': "loaded() && empty() ? '' : null" },
   imports: [
-    IonButton,
     IonButtons,
     IonContent,
     IonFab,
@@ -55,6 +55,7 @@ import { EmptyState } from './empty-state';
     IonToolbar,
     EmptyState,
     RouterLink,
+    TabBar,
     TranslatePipe,
   ],
   styles: `
@@ -67,6 +68,31 @@ import { EmptyState } from './empty-state';
       height: 100%;
     }
 
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      max-width: var(--app-width);
+      margin: 0 auto;
+      padding: 0 16px 10px;
+    }
+
+    ion-searchbar {
+      flex: 1 1 220px;
+      width: auto;
+      padding: 0;
+    }
+
+    /* Room for the last row above the add button. */
+    ion-list {
+      padding-bottom: 88px;
+    }
+
+    :host([data-empty]) ion-list {
+      padding-bottom: 0;
+    }
+
     .local-notice {
       margin: 8px 16px 0;
       font-size: 0.85rem;
@@ -75,24 +101,21 @@ import { EmptyState } from './empty-state';
   `,
   template: `
     <ion-header>
-      <ion-toolbar color="primary">
+      <ion-toolbar>
         <ion-buttons slot="start">
           <ion-menu-button />
         </ion-buttons>
         <ion-title>{{ title() | translate }}</ion-title>
-        <ion-buttons slot="end">
-          <ion-button routerLink="/search" [attr.aria-label]="'search.title' | translate">
-            <ion-icon slot="icon-only" name="search-outline" />
-          </ion-button>
-        </ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
-        <ion-searchbar
-          [placeholder]="'common.search' | translate"
-          [debounce]="250"
-          (ionInput)="searchChange.emit($any($event).detail.value ?? '')"
-        />
-        <ng-content select="[toolbar]" />
+        <div class="tools">
+          <ion-searchbar
+            [placeholder]="'common.search' | translate"
+            [debounce]="250"
+            (ionInput)="searchChange.emit($any($event).detail.value ?? '')"
+          />
+          <ng-content select="[toolbar]" />
+        </div>
       </ion-toolbar>
     </ion-header>
 
@@ -101,31 +124,33 @@ import { EmptyState } from './empty-state';
         <ion-refresher-content />
       </ion-refresher>
 
-      @if (local()) {
-        <p class="local-notice" role="note">{{ 'sync.localResults' | translate }}</p>
-      }
-      <ion-list>
-        <ng-content select="[list-header]" />
-        @if (!loaded()) {
-          @for (i of skeletonRows; track i) {
-            <ion-item>
-              <ion-label><ion-skeleton-text [animated]="true" style="width: 60%" /></ion-label>
-            </ion-item>
-          }
+      <div class="page-narrow">
+        @if (local()) {
+          <p class="local-notice" role="note">{{ 'sync.localResults' | translate }}</p>
         }
-        <ng-content />
-      </ion-list>
+        <ion-list>
+          <ng-content select="[list-header]" />
+          @if (!loaded()) {
+            @for (i of skeletonRows; track i) {
+              <ion-item>
+                <ion-label><ion-skeleton-text [animated]="true" style="width: 60%" /></ion-label>
+              </ion-item>
+            }
+          }
+          <ng-content />
+        </ion-list>
 
-      @if (loaded() && empty()) {
-        <app-empty-state [icon]="emptyIcon()" [message]="emptyMessage()" />
-      }
+        @if (loaded() && empty()) {
+          <app-empty-state [icon]="emptyIcon()" [message]="emptyMessage()" />
+        }
 
-      <ion-infinite-scroll
-        [disabled]="!hasMore() || loadingMore()"
-        (ionInfinite)="onLoadMore($event)"
-      >
-        <ion-infinite-scroll-content />
-      </ion-infinite-scroll>
+        <ion-infinite-scroll
+          [disabled]="!hasMore() || loadingMore()"
+          (ionInfinite)="onLoadMore($event)"
+        >
+          <ion-infinite-scroll-content />
+        </ion-infinite-scroll>
+      </div>
 
       <ion-fab slot="fixed" vertical="bottom" horizontal="end">
         <ion-fab-button [routerLink]="createUrl()" [attr.aria-label]="createLabel() | translate">
@@ -133,6 +158,7 @@ import { EmptyState } from './empty-state';
         </ion-fab-button>
       </ion-fab>
     </ion-content>
+    <app-tab-bar />
   `,
 })
 export class EntityList {

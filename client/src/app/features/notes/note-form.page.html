@@ -1,5 +1,5 @@
 <ion-header>
-  <ion-toolbar color="primary">
+  <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button [defaultHref]="id() ? '/notes/' + id() : '/notes'" />
     </ion-buttons>
@@ -23,7 +23,6 @@
       fill="outline"
       labelPlacement="floating"
       [label]="'common.fields.name' | translate"
-      [counter]="true"
       [maxlength]="254"
     />
     <app-form-error [control]="form.controls.name" [submitted]="submitted()" />
@@ -92,8 +91,10 @@
     }
     <app-form-error [control]="form.controls.text" [submitted]="submitted()" />
 
-    <ion-button type="submit" expand="block" [disabled]="busy()">
-      {{ 'common.save' | translate }}
-    </ion-button>
+    <div class="save">
+      <ion-button type="submit" expand="block" [disabled]="busy()">
+        {{ 'common.save' | translate }}
+      </ion-button>
+    </div>
   </form>
 </ion-content>

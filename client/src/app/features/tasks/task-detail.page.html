@@ -1,5 +1,5 @@
 <ion-header>
-  <ion-toolbar color="primary">
+  <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/tasks" />
     </ion-buttons>
@@ -22,24 +22,26 @@
     <div class="detail">
       <h1>{{ task.name }}</h1>
       <app-sync-marker-note path="tasks" [id]="task.id" />
-      @if (category(); as category) {
-        <ion-chip
-          class="category-chip"
-          [class.colored]="!!colorOf(category)"
-          [style.--category-color]="colorOf(category)"
-          [routerLink]="['/categories', category.id]"
-        >
-          <ion-icon name="folder-outline" />
-          <ion-label>{{ category.name }}</ion-label>
-        </ion-chip>
-      }
-      @if (task.priority) {
-        <ion-badge [color]="priorityColor(task.priority)">
-          {{ 'tasks.priorities.' + task.priority | translate }}
-        </ion-badge>
-      }
+      <div class="tags">
+        @if (category(); as category) {
+          <ion-chip
+            class="category-chip"
+            [class.colored]="!!colorOf(category)"
+            [style.--category-color]="colorOf(category)"
+            [routerLink]="['/categories', category.id]"
+          >
+            <span class="category-dot" aria-hidden="true"></span>
+            <ion-label>{{ category.name }}</ion-label>
+          </ion-chip>
+        }
+        @if (task.priority) {
+          <ion-badge [color]="priorityColor(task.priority)">
+            {{ 'tasks.priorities.' + task.priority | translate }}
+          </ion-badge>
+        }
+      </div>
 
-      <ion-list lines="none">
+      <ion-list lines="none" class="facts">
         <ion-item>
           <ion-checkbox
             labelPlacement="end"
@@ -61,7 +63,7 @@
           </ion-item>
         }
         @if (parent(); as parent) {
-          <ion-item [routerLink]="['/tasks', parent.id]" button>
+          <ion-item [routerLink]="['/tasks', parent.id]" button [detail]="false">
             <ion-icon slot="start" name="git-branch-outline" aria-hidden="true" />
             <ion-label>
               <p>{{ 'tasks.fields.parent' | translate }}</p>
@@ -118,11 +120,12 @@
         <p class="description">{{ task.description }}</p>
       }
 
-      <ion-list>
+      <ion-list lines="none" class="items">
         <ion-list-header>
           <ion-label>{{ 'tasks.detail.subtasks' | translate }}</ion-label>
           @if (editable()) {
             <ion-button
+              fill="clear"
               [routerLink]="['/tasks/new']"
               [queryParams]="{ parent: task.id, category: task.category }"
             >
@@ -134,6 +137,7 @@
           <ion-item
             [routerLink]="['/tasks', subtask.id]"
             button
+            [detail]="false"
             [class.finished]="subtask.status === 'finished'"
           >
             <ion-checkbox
@@ -161,7 +165,7 @@
           </ion-button>
         }
         @if (editable()) {
-          <ion-button fill="outline" color="danger" (click)="remove()">
+          <ion-button fill="clear" color="danger" (click)="remove()">
             <ion-icon slot="start" name="trash-outline" />
             {{ 'common.delete' | translate }}
           </ion-button>

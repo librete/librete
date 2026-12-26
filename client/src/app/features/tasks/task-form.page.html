@@ -1,5 +1,5 @@
 <ion-header>
-  <ion-toolbar color="primary">
+  <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button [defaultHref]="id() ? '/tasks/' + id() : '/tasks'" />
     </ion-buttons>
@@ -23,39 +23,43 @@
       fill="outline"
       labelPlacement="floating"
       [label]="'common.fields.name' | translate"
-      [counter]="true"
       [maxlength]="254"
     />
     <app-form-error [control]="form.controls.name" [submitted]="submitted()" />
 
-    <ion-select
-      formControlName="category"
-      fill="outline"
-      labelPlacement="floating"
-      interface="popover"
-      [label]="'common.fields.category' | translate"
-    >
-      @for (category of categories.editable(); track category.id) {
-        <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
-      }
-    </ion-select>
-    <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
-
-    <ion-select
-      formControlName="priority"
-      fill="outline"
-      labelPlacement="floating"
-      interface="popover"
-      [label]="'tasks.fields.priority' | translate"
-    >
-      <ion-select-option value="">{{ 'tasks.priorities.none' | translate }}</ion-select-option>
-      @for (priority of priorities; track priority) {
-        <ion-select-option [value]="priority">{{
-          'tasks.priorities.' + priority | translate
-        }}</ion-select-option>
-      }
-    </ion-select>
-    <app-form-error [control]="form.controls.priority" [submitted]="submitted()" />
+    <div class="pair">
+      <div>
+        <ion-select
+          formControlName="category"
+          fill="outline"
+          labelPlacement="floating"
+          interface="popover"
+          [label]="'common.fields.category' | translate"
+        >
+          @for (category of categories.editable(); track category.id) {
+            <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+          }
+        </ion-select>
+        <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
+      </div>
+      <div>
+        <ion-select
+          formControlName="priority"
+          fill="outline"
+          labelPlacement="floating"
+          interface="popover"
+          [label]="'tasks.fields.priority' | translate"
+        >
+          <ion-select-option value="">{{ 'tasks.priorities.none' | translate }}</ion-select-option>
+          @for (priority of priorities; track priority) {
+            <ion-select-option [value]="priority">{{
+              'tasks.priorities.' + priority | translate
+            }}</ion-select-option>
+          }
+        </ion-select>
+        <app-form-error [control]="form.controls.priority" [submitted]="submitted()" />
+      </div>
+    </div>
 
     @if (id()) {
       <ion-select
@@ -86,25 +90,30 @@
       }
     }
 
-    <ion-input
-      formControlName="start_date"
-      type="datetime-local"
-      fill="outline"
-      labelPlacement="stacked"
-      [label]="'tasks.fields.start' | translate"
-      [clearInput]="true"
-    />
-    <app-form-error [control]="form.controls.start_date" [submitted]="submitted()" />
-
-    <ion-input
-      formControlName="end_date"
-      type="datetime-local"
-      fill="outline"
-      labelPlacement="stacked"
-      [label]="'tasks.fields.end' | translate"
-      [clearInput]="true"
-    />
-    <app-form-error [control]="form.controls.end_date" [submitted]="submitted()" />
+    <div class="pair">
+      <div>
+        <ion-input
+          formControlName="start_date"
+          type="datetime-local"
+          fill="outline"
+          labelPlacement="stacked"
+          [label]="'tasks.fields.start' | translate"
+          [clearInput]="true"
+        />
+        <app-form-error [control]="form.controls.start_date" [submitted]="submitted()" />
+      </div>
+      <div>
+        <ion-input
+          formControlName="end_date"
+          type="datetime-local"
+          fill="outline"
+          labelPlacement="stacked"
+          [label]="'tasks.fields.end' | translate"
+          [clearInput]="true"
+        />
+        <app-form-error [control]="form.controls.end_date" [submitted]="submitted()" />
+      </div>
+    </div>
     @if (form.hasError('endBeforeStart')) {
       <ion-text color="danger"
         ><p class="ion-padding-start">{{ 'forms.errors.endBeforeStart' | translate }}</p></ion-text
@@ -175,8 +184,10 @@
     />
     <app-form-error [control]="form.controls.description" [submitted]="submitted()" />
 
-    <ion-button type="submit" expand="block" [disabled]="busy()">
-      {{ 'common.save' | translate }}
-    </ion-button>
+    <div class="save">
+      <ion-button type="submit" expand="block" [disabled]="busy()">
+        {{ 'common.save' | translate }}
+      </ion-button>
+    </div>
   </form>
 </ion-content>

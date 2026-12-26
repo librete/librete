@@ -1,5 +1,5 @@
 <ion-header>
-  <ion-toolbar color="primary">
+  <ion-toolbar>
     <ion-buttons slot="start">
       <ion-menu-button />
     </ion-buttons>
@@ -18,16 +18,14 @@
   </ion-refresher>
 
   <div class="home">
-    <div class="ion-padding-horizontal">
+    <header>
+      <p>{{ today() | localDate: 'today' }}</p>
       @if (auth.user()?.first_name; as name) {
         <h2>{{ 'home.welcomeName' | translate: { name } }}</h2>
       } @else {
         <h2>{{ 'home.welcome' | translate }}</h2>
       }
-      @if (stats(); as stats) {
-        <p>{{ 'home.stats' | translate: stats.totals }}</p>
-      }
-    </div>
+    </header>
 
     <app-invitations-card />
 
@@ -35,95 +33,94 @@
 
     <app-review-card />
 
-    @if (stats(); as stats) {
-      <ion-grid>
-        <ion-row>
-          <ion-col size="4">
-            <a class="stat" routerLink="/events">
-              <strong>{{ stats.totals.events }}</strong>
-              <span>{{ 'menu.events' | translate }}</span>
-            </a>
-          </ion-col>
-          <ion-col size="4">
-            <a class="stat" routerLink="/tasks">
-              <strong>{{ stats.totals.active_tasks }}</strong>
-              <span>{{ 'home.openTasks' | translate }}</span>
-            </a>
-          </ion-col>
-          <ion-col size="4">
-            <a class="stat" routerLink="/notes">
-              <strong>{{ stats.totals.notes }}</strong>
-              <span>{{ 'menu.notes' | translate }}</span>
-            </a>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    }
+    <div class="columns">
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>{{ 'home.openTasks' | translate }}</ion-card-title>
+          <a routerLink="/tasks" routerDirection="root">
+            {{ 'home.seeAll' | translate }}
+            <span class="visually-hidden">: {{ 'menu.tasks' | translate }}</span>
+          </a>
+        </ion-card-header>
+        <ion-list lines="none">
+          @for (task of openTasks(); track task.id) {
+            <ion-item [routerLink]="['/tasks', task.id]" button [detail]="false">
+              <ion-checkbox
+                slot="start"
+                [checked]="false"
+                [attr.aria-label]="'tasks.toggle' | translate: { name: task.name }"
+                [disabled]="!categories.canEdit(task.category)"
+                (click)="finish(task, $event)"
+              />
+              <ion-label>
+                <h3>{{ task.name }}</h3>
+                @if (dueDate(task); as date) {
+                  @if (isOverdue(task)) {
+                    <p class="overdue">
+                      {{ 'tasks.groups.overdue' | translate }} · {{ date | localDate: 'short' }}
+                    </p>
+                  } @else {
+                    <p>{{ date | localDate: 'short' }}</p>
+                  }
+                }
+              </ion-label>
+            </ion-item>
+          } @empty {
+            <ion-note>{{ 'home.noOpenTasks' | translate }}</ion-note>
+          }
+        </ion-list>
+      </ion-card>
 
-    <ion-card>
-      <ion-card-header>
-        <ion-card-title>{{ 'home.upcomingEvents' | translate }}</ion-card-title>
-      </ion-card-header>
-      <ion-card-content>
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>{{ 'home.upcomingEvents' | translate }}</ion-card-title>
+          <a routerLink="/events" routerDirection="root">
+            {{ 'home.seeAll' | translate }}
+            <span class="visually-hidden">: {{ 'menu.events' | translate }}</span>
+          </a>
+        </ion-card-header>
         <ion-list lines="none">
           @for (event of upcoming(); track occurrenceKey(event)) {
             <ion-item
               [routerLink]="['/events', event.id]"
               [queryParams]="event.is_occurrence ? { occurrence: event.occurrence_start } : {}"
               button
+              [detail]="false"
             >
-              <ion-icon slot="start" name="calendar-outline" color="primary" aria-hidden="true" />
-              <ion-label>{{ event.name }}</ion-label>
-              <ion-note slot="end">{{ event.start_date | localDate: 'short' }}</ion-note>
+              <app-date-tile slot="start" [date]="event.start_date" />
+              <ion-label>
+                <h3>{{ event.name }}</h3>
+                <p>
+                  {{ event | period: 'time' }}
+                  @if (event.location) {
+                    · {{ event.location }}
+                  }
+                </p>
+              </ion-label>
             </ion-item>
           } @empty {
             <ion-note>{{ 'home.noUpcomingEvents' | translate }}</ion-note>
           }
         </ion-list>
-      </ion-card-content>
-    </ion-card>
-
-    <ion-card>
-      <ion-card-header>
-        <ion-card-title>{{ 'home.openTasks' | translate }}</ion-card-title>
-      </ion-card-header>
-      <ion-card-content>
-        <ion-list lines="none">
-          @for (task of openTasks(); track task.id) {
-            <ion-item [routerLink]="['/tasks', task.id]" button>
-              <ion-icon slot="start" name="ellipse-outline" color="primary" aria-hidden="true" />
-              <ion-label>{{ task.name }}</ion-label>
-              @if (dueDate(task); as date) {
-                @if (isOverdue(task)) {
-                  <ion-note slot="end" class="overdue"
-                    >{{ 'tasks.groups.overdue' | translate }} ·
-                    {{ date | localDate: 'short' }}</ion-note
-                  >
-                } @else {
-                  <ion-note slot="end">{{ date | localDate: 'short' }}</ion-note>
-                }
-              }
-            </ion-item>
-          } @empty {
-            <ion-note>{{ 'home.noOpenTasks' | translate }}</ion-note>
-          }
-        </ion-list>
-      </ion-card-content>
-    </ion-card>
+      </ion-card>
+    </div>
 
     @if (stats(); as stats) {
-      <ion-card>
-        <ion-card-header>
-          <ion-card-title>{{ 'home.activity' | translate: { year: stats.year } }}</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <app-activity-chart
-            [labels]="chartLabels()"
-            [series]="chartSeries()"
-            [ariaLabel]="'home.activity' | translate: { year: stats.year }"
-          />
-        </ion-card-content>
-      </ion-card>
+      @if (hasActivity()) {
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>{{ 'home.activity' | translate: { year: stats.year } }}</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <app-activity-chart
+              [labels]="chartLabels()"
+              [series]="chartSeries()"
+              [ariaLabel]="'home.activity' | translate: { year: stats.year }"
+            />
+          </ion-card-content>
+        </ion-card>
+      }
     }
   </div>
 </ion-content>
+<app-tab-bar />

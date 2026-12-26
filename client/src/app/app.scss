@@ -1,36 +1,126 @@
-ion-item.selected {
-  --color: var(--ion-color-primary);
-  font-weight: 600;
+ion-split-pane {
+  --side-width: 264px;
+  --side-max-width: 264px;
+  --border: 1px solid var(--app-line);
 }
 
-ion-item.selected ion-icon {
-  color: var(--ion-color-primary);
+ion-menu {
+  --background: var(--app-subtle);
+  --width: 288px;
 }
 
-ion-note {
-  display: block;
+ion-menu ion-content {
+  --background: var(--app-subtle);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(16px + var(--ion-safe-area-top, 0px)) 20px 12px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+
+  img {
+    border-radius: 9px;
+  }
+}
+
+ion-menu ion-list {
+  padding: 4px 12px;
+
+  & + ion-list {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--app-line);
+    border-radius: 0;
+  }
+}
+
+ion-menu ion-item {
+  --border-radius: var(--app-radius-s);
+  --min-height: 42px;
+  --padding-start: 12px;
+  margin-bottom: 2px;
+  font-size: 0.95rem;
+
+  ion-icon {
+    margin-inline-end: 14px;
+    font-size: 1.25rem;
+    color: var(--ion-color-medium);
+  }
+
+  &.selected {
+    --background: rgba(var(--ion-color-primary-rgb), 0.12);
+    --color: var(--ion-color-primary);
+    font-weight: 600;
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+}
+
+ion-footer {
+  padding: 8px 8px calc(8px + var(--ion-safe-area-bottom, 0px)) 24px;
+  background: var(--app-subtle);
+}
+
+.sync-status {
+  padding: 4px 0;
   font-size: 0.8rem;
+  color: var(--ion-color-medium);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+
+  strong,
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--ion-color-medium);
+  }
 }
 
 .offline-banner {
   position: fixed;
   z-index: 1000;
   left: 50%;
-  bottom: calc(16px + var(--ion-safe-area-bottom, 0px));
+  /* Above the tab bar of narrow screens. */
+  bottom: calc(76px + var(--ion-safe-area-bottom, 0px));
   transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  width: max-content;
   max-width: calc(100% - 120px);
-  padding: 8px 14px;
-  border-radius: 20px;
+  padding: 10px 16px;
+  border-radius: var(--app-radius);
   background: var(--ion-color-dark);
   color: var(--ion-color-dark-contrast);
   font-size: 0.85rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
-.sync-status {
-  font-size: 0.85rem;
-  color: var(--ion-color-medium);
+@media (min-width: 992px) {
+  .offline-banner {
+    bottom: 16px;
+  }
 }

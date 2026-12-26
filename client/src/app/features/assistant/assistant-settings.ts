@@ -3,7 +3,6 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
-import { IonListHeader } from '@ionic/angular/ion-list-header';
 import { IonNote } from '@ionic/angular/ion-note';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
@@ -25,7 +24,6 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
     IonIcon,
     IonItem,
     IonLabel,
-    IonListHeader,
     IonNote,
     IonSelect,
     IonSelectOption,
@@ -35,9 +33,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
   ],
   template: `
     @if (assistant.settings(); as saved) {
-      <ion-list-header>
-        <ion-label>{{ 'assistant.title' | translate }}</ion-label>
-      </ion-list-header>
+      <h2>{{ 'assistant.title' | translate }}</h2>
       <ion-item lines="none">
         <ion-toggle [checked]="saved.active" [disabled]="busy()" (ionChange)="toggle($any($event))">
           {{ 'assistant.settings.enabled' | translate }}
@@ -179,21 +175,26 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
     }
   `,
   styles: `
-    ion-list-header {
-      padding-inline-start: 0;
-      margin-top: 16px;
-      font-size: 1.1rem;
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    ion-item {
+      --padding-start: 0;
+      --inner-padding-end: 0;
     }
     h3 {
       margin: 16px 0 0;
       font-size: 1rem;
     }
     ion-select {
-      margin-top: 8px;
+      margin-top: 12px;
     }
     .notice {
       display: block;
-      margin: 8px 0;
+      margin: 6px 0 12px;
+      font-size: 0.85rem;
     }
   `,
 })

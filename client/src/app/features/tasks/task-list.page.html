@@ -23,7 +23,7 @@
 
   <app-quick-add list-header preferred="task" />
 
-  <ion-item list-header lines="none">
+  <ion-item list-header lines="none" class="sort">
     <ion-select
       interface="popover"
       [label]="'common.sortBy' | translate"
@@ -67,16 +67,12 @@
             @if (parentName(task); as parent) {
               <span><ion-icon name="git-branch-outline" />{{ parent }}</span>
             }
-            <span
-              ><ion-icon name="folder-outline" [style.color]="colorOf(task.category)" />{{
-                categories.byId().get(task.category)?.name
-              }}</span
-            >
             @if (dueDate(task); as due) {
               <span class="due" [class.overdue]="isOverdue(task)"
-                ><ion-icon name="flag-outline" />{{ due | localDate: 'short' }}</span
+                ><ion-icon name="time-outline" />{{ due | localDate: 'short' }}</span
               >
             }
+            <app-category-label [id]="task.category" />
           </p>
         </ion-label>
         @if (task.priority) {

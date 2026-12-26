@@ -40,6 +40,7 @@ import { LanguageService } from '../../core/language.service';
 import { CategoriesStore, EventsStore, TasksStore, isSeries } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
+import { TabBar } from '../../shared/tab-bar';
 import {
   CALENDAR_VIEWS,
   CalendarViewName,
@@ -106,6 +107,7 @@ function loadStylesheet(document: Document): Promise<void> {
     IonTitle,
     IonToolbar,
     RouterLink,
+    TabBar,
     TranslatePipe,
   ],
   templateUrl: './calendar.page.html',
@@ -154,6 +156,13 @@ export default class CalendarPage {
     return [...events, ...tasks];
   });
 
+  /** Short, as the title shares a phone's top bar with buttons; no year on the narrowest. */
+  private readonly titleFormat: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    ...(window.innerWidth > 400 && { year: 'numeric' as const }),
+  };
+
   protected readonly options = computed<CalendarOptions>(() => ({
     plugins: [classicTheme, dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
     initialView: this.initial.view,
@@ -161,6 +170,10 @@ export default class CalendarPage {
     locale: this.language.current() === 'bg' ? bgLocale : enGbLocale,
     firstDay: 1,
     headerToolbar: false,
+    views: {
+      timeGrid: { titleFormat: this.titleFormat },
+      list: { titleFormat: this.titleFormat },
+    },
     height: '100%',
     nowIndicator: true,
     dayMaxEvents: true,

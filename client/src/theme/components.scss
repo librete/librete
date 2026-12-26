@@ -1,0 +1,297 @@
+/* The look of Ionic's components, for every page. Page layout stays with the pages. */
+
+/* Bars: the page's own colour and a hairline instead of a coloured bar with a shadow. */
+ion-header,
+ion-footer {
+  box-shadow: none !important;
+}
+
+ion-header {
+  border-bottom: 1px solid var(--app-line);
+}
+
+ion-toolbar {
+  --border-width: 0 !important;
+  --min-height: 56px;
+}
+
+ion-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+ion-back-button,
+ion-menu-button {
+  --color: var(--ion-text-color);
+}
+
+/* Buttons */
+ion-button {
+  --border-radius: var(--app-radius-s);
+  --box-shadow: none;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* iOS's default size is meant for buttons across the whole screen. */
+.ios
+  ion-button.button:not(
+    .button-small,
+    .button-large,
+    .button-block,
+    .button-full,
+    .button-in-toolbar
+  ) {
+  min-height: 42px;
+  font-size: 0.9375rem;
+}
+
+ion-button.button-outline {
+  --border-width: 1px;
+  --border-color: var(--app-field-line);
+}
+
+ion-fab-button {
+  --border-radius: 18px;
+  --box-shadow: 0 6px 18px rgba(var(--ion-color-primary-rgb), 0.28);
+}
+
+/* Fields */
+.md ion-input.input-fill-outline,
+.md ion-select.select-fill-outline,
+.md ion-textarea.textarea-fill-outline {
+  --border-radius: var(--app-radius-s);
+  --border-color: var(--app-field-line);
+}
+
+/* iOS has no outlined fields: a quiet fill marks where to type. */
+.ios :is(ion-input, ion-select, ion-textarea).ios:not(.bare) {
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --background: var(--app-subtle);
+  --border-radius: var(--app-radius-s);
+  border-radius: var(--app-radius-s);
+  background: var(--app-subtle);
+}
+
+ion-searchbar {
+  --background: var(--app-subtle) !important;
+  --border-radius: var(--app-radius-s) !important;
+  --box-shadow: none !important;
+  --placeholder-color: var(--ion-color-medium);
+  --placeholder-opacity: 1;
+  --icon-color: var(--ion-color-medium);
+}
+
+/* One choice of a few: a pill on a quiet track (Material's default is underlined tabs). */
+ion-segment {
+  padding: 3px;
+  border-radius: var(--app-radius-s);
+  background: var(--app-subtle);
+}
+
+ion-toolbar ion-segment {
+  height: 42px;
+  min-height: 0;
+}
+
+ion-segment-button {
+  --border-radius: 8px;
+  --border-width: 0;
+  --color: var(--ion-color-medium);
+  --color-checked: var(--ion-text-color);
+  --background-hover: transparent;
+  --indicator-color: var(--app-raised);
+  --indicator-height: 100%;
+  --indicator-box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  --padding-start: 10px;
+  --padding-end: 10px;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+
+  /* Material's indicator is a line at the bottom. */
+  &::part(indicator) {
+    top: 0;
+    height: 100%;
+  }
+
+  &::part(indicator-background) {
+    border-radius: 8px;
+  }
+
+  ion-label {
+    margin: 0;
+  }
+}
+
+/* Longer labels (e.g. Bulgarian) on the narrowest phones. */
+@media (max-width: 400px) {
+  ion-segment-button {
+    --padding-start: 3px;
+    --padding-end: 3px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .quick-add-input input::placeholder {
+    font-size: 0.9em;
+  }
+}
+
+/* Lists */
+ion-list {
+  background: transparent !important;
+}
+
+ion-item {
+  --background-hover: var(--ion-text-color);
+  --background-hover-opacity: 0.04;
+  --border-color: var(--app-line);
+  letter-spacing: 0;
+}
+
+ion-checkbox {
+  --border-width: 1.5px;
+  --border-color: var(--ion-color-medium);
+  --border-radius: 50%;
+  --size: 22px;
+}
+
+/* In a tappable row: a tap just beside the circle shouldn't open the item. */
+ion-item > ion-checkbox[slot='start'],
+app-swipe-item ion-checkbox[slot='start'] {
+  padding: 11px;
+  margin-block: 0;
+  margin-inline: -11px 5px;
+}
+
+ion-item-divider {
+  --background: var(--ion-background-color);
+  --color: var(--ion-text-color);
+  --inner-padding-end: 0;
+  min-height: 0;
+  padding-top: 20px;
+  padding-bottom: 6px;
+  border-bottom: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  ion-label {
+    margin: 0;
+  }
+}
+
+ion-list-header {
+  --color: var(--ion-text-color);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+ion-card {
+  margin: 0;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  box-shadow: none;
+  background: var(--ion-background-color);
+  color: var(--ion-text-color);
+}
+
+ion-card-title {
+  --color: var(--ion-text-color);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+ion-card-content {
+  font-size: 0.95rem;
+}
+
+/* Badges: a tint with readable text instead of a solid block. */
+ion-badge {
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &.ion-color-danger {
+    background: rgba(var(--ion-color-danger-rgb), 0.12);
+    color: var(--ion-color-danger);
+  }
+
+  &.ion-color-warning {
+    background: rgba(var(--ion-color-warning-rgb), 0.2);
+    color: var(--app-warning-ink);
+  }
+
+  &.ion-color-success {
+    background: rgba(var(--ion-color-success-rgb), 0.16);
+    color: var(--app-success-ink);
+  }
+
+  &.ion-color-light {
+    background: var(--app-subtle);
+    color: var(--ion-color-medium);
+  }
+}
+
+ion-chip {
+  --background: var(--app-subtle);
+  --color: var(--ion-text-color);
+  margin: 0;
+  border-radius: var(--app-radius-s);
+  font-size: 0.875rem;
+
+  &.chip-outline {
+    border-color: var(--app-line);
+  }
+}
+
+/* Overlays */
+ion-popover {
+  --box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  --background: var(--ion-background-color);
+
+  &::part(content) {
+    border: 1px solid var(--app-line);
+    border-radius: var(--app-radius);
+  }
+}
+
+ion-alert {
+  --background: var(--ion-background-color) !important;
+
+  &.md .alert-wrapper {
+    border: 1px solid var(--app-line);
+    border-radius: 20px;
+  }
+
+  &.md .alert-button {
+    border-radius: var(--app-radius-s);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+ion-toast {
+  --border-radius: var(--app-radius);
+}
+
+/* iOS's own greys are too faint to read. */
+ion-note {
+  --color: var(--ion-color-medium);
+}
+
+.ios ion-label p {
+  color: var(--ion-color-medium);
+}

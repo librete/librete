@@ -77,8 +77,8 @@ export function excerpt(text: string | null | undefined, query: string, radius =
   `,
   styles: `
     mark {
-      background: rgba(var(--ion-color-warning-rgb), 0.45);
-      color: inherit;
+      background: var(--app-mark);
+      color: var(--ion-text-color);
       border-radius: 2px;
     }
   `,

@@ -66,17 +66,37 @@ interface Edits {
   styles: `
     :host {
       display: block;
-      padding: 8px 16px;
+      padding: 12px 16px 4px;
+    }
+    /* More specific than the outlined fields of theme/components.scss. */
+    ion-input.quick-add-input.input-fill-outline {
+      --border-color: transparent;
+      --padding-top: 0;
+      --padding-bottom: 0;
+      min-height: 48px;
+      border-radius: var(--app-radius-s);
+      background: var(--app-subtle);
+    }
+    .syntax {
+      margin: 8px 4px 0;
+      font-size: 0.8125rem;
+      color: var(--ion-color-medium);
+    }
+    .quick-add-input ion-icon {
+      margin-inline-end: 10px;
+      color: var(--ion-color-primary);
+      font-size: 1.4rem;
     }
     .preview {
       margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      background: var(--ion-color-light);
+      padding: 12px;
+      border: 1px solid var(--app-line);
+      border-radius: var(--app-radius);
     }
     .title {
-      margin: 8px 0 4px;
-      font-weight: 500;
+      margin: 14px 0 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
     }
     .title.missing {
       color: var(--ion-color-medium);
@@ -85,22 +105,24 @@ interface Edits {
     .chips {
       display: flex;
       flex-wrap: wrap;
+      gap: 6px;
     }
     .notice {
       display: flex;
       gap: 4px;
       align-items: center;
-      margin: 4px 0;
+      margin: 10px 0 0;
       font-size: 0.85rem;
-      color: var(--ion-color-medium-shade);
+      color: var(--ion-color-medium);
     }
     .editor {
       display: grid;
       gap: 8px;
-      margin: 8px 0;
+      margin: 14px 0 8px;
     }
     .actions {
       display: flex;
+      margin-top: 8px;
       justify-content: flex-end;
       gap: 8px;
     }
@@ -110,16 +132,22 @@ interface Edits {
       #field
       class="quick-add-input"
       fill="outline"
-      labelPlacement="floating"
       enterkeyhint="done"
-      [label]="'quickAdd.label' | translate"
+      [attr.aria-label]="'quickAdd.label' | translate"
       [placeholder]="'quickAdd.placeholder' | translate"
       [value]="text()"
       [clearInput]="true"
-      (ionFocus)="loadParser()"
+      (ionFocus)="focused.set(true); loadParser()"
+      (ionBlur)="focused.set(false)"
       (ionInput)="onInput($any($event).detail.value ?? '')"
       (keyup.enter)="save()"
-    />
+    >
+      <ion-icon slot="start" name="add" aria-hidden="true" />
+    </ion-input>
+
+    @if (focused() && !text()) {
+      <p class="syntax">{{ 'quickAdd.syntax' | translate }}</p>
+    }
 
     @if (draft(); as draft) {
       <div class="preview" role="group" [attr.aria-label]="'quickAdd.preview' | translate">
@@ -294,6 +322,7 @@ export class QuickAdd {
   protected readonly priorities: Priority[] = ['', 'high', 'medium', 'low'];
 
   protected readonly text = signal('');
+  protected readonly focused = signal(false);
   protected readonly editing = signal<Chip | null>(null);
   protected readonly busy = signal(false);
   private readonly parser = signal<Parser | null>(null);

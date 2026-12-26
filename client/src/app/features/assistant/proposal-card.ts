@@ -98,8 +98,10 @@ const FORMS: Partial<Record<ProposalAction, string>> = {
   `,
   styles: `
     section {
-      border: 1px solid var(--ion-color-medium);
-      border-radius: 8px;
+      border: 1px solid var(--app-line);
+      border-radius: var(--app-radius);
+      background: var(--ion-background-color);
+      color: var(--ion-text-color);
       padding: 12px;
       margin: 8px 0;
       overflow-wrap: anywhere;

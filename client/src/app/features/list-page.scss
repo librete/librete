@@ -1,4 +1,5 @@
-ion-item-sliding ion-item h2 {
+ion-item h2 {
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -6,24 +7,54 @@ ion-item p {
   white-space: normal;
 }
 
+/* The details line: small and quiet, separated by space only. */
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 2px 14px;
   align-items: center;
+  margin-top: 3px;
+  font-size: 0.8125rem;
 
   ion-icon {
     vertical-align: -2px;
-    margin-right: 2px;
+    margin-inline-end: 3px;
   }
 }
 
-ion-searchbar {
-  padding-bottom: 0;
+ion-segment {
+  flex: 1 1 280px;
+  width: auto;
 }
 
-ion-segment {
-  margin: 8px 0 0;
+/* No line under the last row of a group. */
+app-swipe-item:has(+ ion-item-divider),
+app-swipe-item:last-of-type {
+  --row-line: 0;
+}
+
+/* An icon as large as the date tile of other rows. */
+.tile {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--app-radius-s);
+  background: var(--app-subtle);
+  color: var(--category-color, var(--ion-color-medium));
+  font-size: 1.25rem;
+}
+
+.sort {
+  --min-height: 40px;
+  font-size: 0.875rem;
+  color: var(--ion-color-medium);
+
+  ion-select {
+    flex: 0 1 auto;
+    width: auto;
+    min-height: 40px;
+  }
 }
 
 .overdue {
@@ -36,9 +67,4 @@ ion-item-divider.overdue {
 
 .due.overdue {
   font-weight: 500;
-}
-
-.finished h2 {
-  text-decoration: line-through;
-  color: var(--ion-color-medium);
 }

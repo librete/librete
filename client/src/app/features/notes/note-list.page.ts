@@ -13,9 +13,11 @@ import { Note } from '../../core/models';
 import { CategoriesStore, NotesStore } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
+import { CategoryLabel } from '../../shared/category-label';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { categoryColor } from '../../shared/colors';
 import { EntityList } from '../../shared/entity-list';
+import { ExcerptPipe } from '../../shared/excerpt.pipe';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { QuickAdd } from '../../shared/quick-add/quick-add';
 import { SwipeItem } from '../../shared/swipe-item';
@@ -40,6 +42,8 @@ export const NOTE_ORDERING: Record<Order, string> = {
     IonSelect,
     IonSelectOption,
     EntityList,
+    ExcerptPipe,
+    CategoryLabel,
     LocalDatePipe,
     QuickAdd,
     RouterLink,

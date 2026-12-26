@@ -8,7 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   imports: [IonIcon, IonText, TranslatePipe],
   template: `
     <div class="empty">
-      <ion-icon [name]="icon()" aria-hidden="true" />
+      <span class="icon"><ion-icon [name]="icon()" aria-hidden="true" /></span>
       <ion-text color="medium">
         <p>{{ message() | translate }}</p>
       </ion-text>
@@ -20,9 +20,19 @@ import { TranslatePipe } from '@ngx-translate/core';
       text-align: center;
       padding: 48px 24px;
     }
-    ion-icon {
-      font-size: 64px;
-      color: var(--ion-color-medium);
+    .icon {
+      display: inline-grid;
+      place-items: center;
+      width: 72px;
+      height: 72px;
+      border-radius: 24px;
+      background: rgba(var(--ion-color-primary-rgb), 0.1);
+      color: var(--ion-color-primary);
+      font-size: 32px;
+    }
+    p {
+      max-width: 36ch;
+      margin: 16px auto;
     }
   `,
 })

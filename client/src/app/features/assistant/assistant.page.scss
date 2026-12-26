@@ -2,8 +2,9 @@ article {
   max-width: 88%;
   width: fit-content;
   margin: 12px 0;
-  padding: 8px 12px;
-  border-radius: 12px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  line-height: 1.5;
   background: var(--ion-color-light);
   color: var(--ion-color-light-contrast);
   overflow-wrap: anywhere;
@@ -45,11 +46,20 @@ form {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 4px 12px;
+  padding: 8px 12px 6px;
+}
+
+form ion-textarea {
+  --padding-start: 14px;
+  --padding-end: 14px;
+  min-height: 44px;
+  border-radius: 22px;
+  background: var(--app-subtle);
 }
 
 form ion-button[type='submit'] {
-  margin: 0 0 8px;
+  margin: 0;
+  height: 44px;
 }
 
 .notice {

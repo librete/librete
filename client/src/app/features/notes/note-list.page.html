@@ -14,7 +14,7 @@
 >
   <app-quick-add list-header preferred="note" />
 
-  <ion-item list-header lines="none">
+  <ion-item list-header lines="none" class="sort">
     <ion-select
       interface="popover"
       [label]="'common.sortBy' | translate"
@@ -48,17 +48,12 @@
       [editable]="categories.canEdit(note.category)"
       (delete)="remove(note)"
     >
-      <ion-icon slot="start" name="document-text-outline" color="primary" aria-hidden="true" />
       <ion-label>
         <h2>{{ note.name }}</h2>
-        <p>{{ note.text }}</p>
+        <p>{{ note.text | excerpt }}</p>
         <p class="meta">
-          <span
-            ><ion-icon name="folder-outline" [style.color]="colorOf(note.category)" />{{
-              categories.byId().get(note.category)?.name
-            }}</span
-          >
-          <span><ion-icon name="time-outline" />{{ note.updated_at | localDate: 'short' }}</span>
+          <app-category-label [id]="note.category" />
+          <span>{{ note.updated_at | localDate: 'short' }}</span>
         </p>
       </ion-label>
     </app-swipe-item>

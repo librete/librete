@@ -23,16 +23,16 @@
   --fc-classic-background-event-opacity: 15%;
   --fc-classic-background-event-foreground-opacity: 50%;
   --fc-classic-highlight: rgba(var(--ion-color-primary-rgb), 0.15);
-  --fc-classic-today: rgba(var(--ion-color-warning-rgb), 0.14);
+  --fc-classic-today: rgba(var(--ion-color-primary-rgb), 0.08);
   --fc-classic-now: var(--ion-color-danger);
   --fc-classic-small-dot-width: 8px;
   --fc-classic-large-dot-width: 10px;
 
   /* neutral backgrounds */
   --fc-classic-background: var(--ion-background-color, #ffffff);
-  --fc-classic-faint: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.04);
-  --fc-classic-muted: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
-  --fc-classic-strong: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.14);
+  --fc-classic-faint: var(--app-subtle);
+  --fc-classic-muted: var(--app-subtle);
+  --fc-classic-strong: var(--app-subtle);
 
   /* neutral foregrounds */
   --fc-classic-foreground: var(--ion-text-color, #000000);
@@ -40,7 +40,7 @@
   --fc-classic-muted-foreground: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.6);
 
   /* neutral borders */
-  --fc-classic-border: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.13);
+  --fc-classic-border: var(--app-line);
   --fc-classic-strong-border: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.3);
 }
 

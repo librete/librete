@@ -19,13 +19,7 @@
       [editable]="isOwn(category)"
       (delete)="remove(category)"
     >
-      <ion-icon
-        slot="start"
-        name="folder-outline"
-        [color]="colorOf(category) ? undefined : 'primary'"
-        [style.color]="colorOf(category)"
-        aria-hidden="true"
-      />
+      <span slot="start" class="tile"><ion-icon name="folder-outline" aria-hidden="true" /></span>
       <ion-label>
         <h2>{{ category.name }}</h2>
         @if (category.description) {

@@ -1,5 +1,7 @@
 .sync {
-  max-width: 720px;
+  display: grid;
+  gap: 12px;
+  max-width: var(--app-width);
   margin: 0 auto;
 }
 
@@ -15,7 +17,6 @@
 
 ion-list-header {
   padding-inline-start: 0;
-  font-size: 1.1rem;
 }
 
 .field h3 {
@@ -31,4 +32,12 @@ ion-list-header {
 
 .value {
   white-space: pre-wrap;
+}
+
+ion-item ion-note {
+  font-size: 0.9rem;
+}
+
+ion-list ion-item {
+  --padding-start: 0;
 }

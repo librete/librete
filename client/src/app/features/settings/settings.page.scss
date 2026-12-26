@@ -1,19 +1,36 @@
 .settings {
-  max-width: 720px;
+  display: grid;
+  gap: 16px;
+  max-width: var(--app-width);
   margin: 0 auto;
 }
 
-ion-list-header {
-  padding-inline-start: 0;
-  margin-top: 16px;
-  font-size: 1.1rem;
+section {
+  min-width: 0;
+  /* Long select labels are cut off with an ellipsis, but still take their full width. */
+  overflow-x: clip;
+  padding: 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
 }
 
-ion-input {
+h2 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+ion-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
+
+ion-input,
+ion-select + ion-select {
   margin-top: 12px;
 }
 
-ion-button[type='submit'] {
+form ion-button[type='submit'] {
   margin-top: 12px;
 }
 
@@ -24,12 +41,11 @@ ion-button[type='submit'] {
   margin-bottom: 8px;
 }
 
+ion-note {
+  font-size: 0.85rem;
+}
+
 .notice {
   display: block;
   margin: 8px 0;
-}
-
-.default-reminders,
-.default-task-reminders {
-  margin-top: 4px;
 }

@@ -11,10 +11,12 @@ import { QueryParams } from '../../core/paged-query';
 import { CategoriesStore, EventsStore, isSeries } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
+import { CategoryLabel } from '../../shared/category-label';
+import { DateTile } from '../../shared/date-tile';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { categoryColor } from '../../shared/colors';
 import { EntityList } from '../../shared/entity-list';
-import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { LocalDatePipe, PeriodPipe } from '../../shared/local-date.pipe';
 import { QuickAdd } from '../../shared/quick-add/quick-add';
 import { RepeatRulePipe } from '../../shared/repeat/repeat-rule.pipe';
 import { SwipeItem } from '../../shared/swipe-item';
@@ -38,6 +40,9 @@ export function eventParams(when: When, search = '', now = new Date()): QueryPar
     IonSegment,
     IonSegmentButton,
     EntityList,
+    PeriodPipe,
+    DateTile,
+    CategoryLabel,
     LocalDatePipe,
     QuickAdd,
     RepeatRulePipe,

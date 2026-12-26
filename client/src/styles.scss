@@ -9,20 +9,44 @@
 @use '@ionic/angular/css/text-transformation.css';
 @use '@ionic/angular/css/flex-utils.css';
 @use '@ionic/angular/css/display.css';
-/* Dark mode follows the operating system setting */
-@use '@ionic/angular/css/palettes/dark.system.css';
+/* Dark mode: ThemeService sets the class `ion-palette-dark` on <html>. */
+@use '@ionic/angular/css/palettes/dark.class.css';
 
 @use './theme/variables';
+@use './theme/components';
 
 .alert-button-danger {
   color: var(--ion-color-danger) !important;
 }
 
 .page-narrow {
-  max-width: 720px;
+  max-width: var(--app-width);
   margin: 0 auto;
 }
 
 form ion-button[type='submit'] {
   margin-top: 24px;
+}
+
+/* A category's colour next to its name; a hollow ring when it has none. */
+.category-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.6em;
+  height: 0.6em;
+  margin-inline-end: 0.45em;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1.5px solid var(--category-color, var(--ion-color-medium));
+  background: var(--category-color, transparent);
+}
+
+/* Read by screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

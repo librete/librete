@@ -13,10 +13,17 @@
       content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0"
     />
     <meta name="format-detection" content="telephone=no" />
-    <meta name="theme-color" content="#2f5977" />
+    <meta name="theme-color" content="#ffffff" />
+    <style>
+      /* Until the stylesheet has loaded (only its light rules are inlined in the page). */
+      html.ion-palette-dark body {
+        background: #11181d;
+      }
+    </style>
+    <script src="theme.js"></script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
     <link rel="manifest" href="manifest.webmanifest" />

@@ -10,7 +10,6 @@ import { IonInput } from '@ionic/angular/ion-input';
 import { IonInputPasswordToggle } from '@ionic/angular/ion-input-password-toggle';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
-import { IonListHeader } from '@ionic/angular/ion-list-header';
 import { IonMenuButton } from '@ionic/angular/ion-menu-button';
 import { IonNote } from '@ionic/angular/ion-note';
 import { IonSegment } from '@ionic/angular/ion-segment';
@@ -28,6 +27,7 @@ import { OutboxService } from '../../core/outbox.service';
 import { PushService } from '../../core/push.service';
 import { ReminderScheduler } from '../../core/reminder-scheduler.service';
 import { IonToggle } from '@ionic/angular/ion-toggle';
+import { THEMES, ThemeService } from '../../core/theme.service';
 import { UiService } from '../../core/ui.service';
 import { AssistantSettingsSection } from '../assistant/assistant-settings';
 import { confirmSignOut } from '../../shared/confirm-sign-out';
@@ -53,7 +53,6 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
     IonInputPasswordToggle,
     IonItem,
     IonLabel,
-    IonListHeader,
     IonMenuButton,
     IonNote,
     IonSegment,
@@ -76,6 +75,7 @@ export default class SettingsPage {
   protected readonly auth = inject(AuthService);
   protected readonly assistant = inject(AssistantService);
   protected readonly language = inject(LanguageService);
+  protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);
   private readonly outbox = inject(OutboxService);
@@ -85,6 +85,7 @@ export default class SettingsPage {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly languages = LANGUAGES;
+  protected readonly themes = THEMES;
   protected readonly reminderOptions = REMINDER_OPTIONS;
   protected readonly defaultReminders = DEFAULT_REMINDERS;
   protected readonly savingProfile = signal(false);

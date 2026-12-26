@@ -38,6 +38,7 @@ import {
 import { CategoriesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
+import { plainText } from '../../shared/excerpt.pipe';
 import { Highlight, excerpt } from '../../shared/highlight';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 
@@ -149,7 +150,7 @@ export default class SearchPage {
       notes: results.items.notes.map((note) =>
         row('notes', note.id, {
           title: note.name,
-          snippet: excerpt(note.text, q),
+          snippet: excerpt(plainText(note.text), q),
           color: colorOf(note.category),
         }),
       ),

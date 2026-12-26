@@ -68,7 +68,7 @@ import { FormError } from '../../shared/form-error';
     }
   `,
   template: `
-    <ion-list>
+    <ion-list lines="none" class="items">
       <ion-list-header>
         <ion-label>{{ 'sharing.people' | translate }}</ion-label>
       </ion-list-header>
@@ -189,7 +189,7 @@ import { FormError } from '../../shared/form-error';
       </form>
     }
     @if (me(); as share) {
-      <ion-button fill="outline" color="danger" [disabled]="busy()" (click)="remove(share)">
+      <ion-button fill="clear" color="danger" [disabled]="busy()" (click)="remove(share)">
         <ion-icon slot="start" name="log-out-outline" />
         {{ 'sharing.leave.confirm' | translate }}
       </ion-button>

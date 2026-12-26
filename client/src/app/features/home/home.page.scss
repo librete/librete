@@ -1,30 +1,93 @@
 .home {
+  display: grid;
+  gap: 16px;
   max-width: 960px;
   margin: 0 auto;
+  padding: 16px;
+
+  > * {
+    min-width: 0;
+  }
 }
 
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px 4px;
-  border-radius: 12px;
-  background: var(--ion-color-light);
-  color: var(--ion-text-color);
-  text-decoration: none;
-
-  strong {
-    font-size: 1.8rem;
-    color: var(--ion-color-primary);
-  }
-
-  span {
-    font-size: 0.85rem;
+header {
+  p {
+    margin: 0;
+    font-size: 0.875rem;
     color: var(--ion-color-medium);
   }
+
+  /* Weekdays are lower-case in Bulgarian. */
+  p::first-letter {
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin: 2px 0 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
 }
 
-ion-note.overdue {
+app-quick-add {
+  padding: 0;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+ion-card-header {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 16px 16px 8px;
+
+  a {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ion-color-primary);
+    text-decoration: none;
+  }
+}
+
+ion-card ion-list {
+  padding: 0 0 8px;
+}
+
+ion-card ion-item {
+  --padding-top: 2px;
+  --padding-bottom: 2px;
+}
+
+ion-item [slot='start'] {
+  margin-inline-end: 14px;
+}
+
+h3 {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+ion-item p {
+  font-size: 0.8125rem;
+}
+
+ion-card ion-note {
+  display: block;
+  padding: 8px 16px 12px;
+}
+
+p.overdue {
   color: var(--ion-color-danger);
   font-weight: 500;
+}
+
+/* Nothing to show yet: no second gap. */
+app-review-card:empty {
+  display: none;
 }

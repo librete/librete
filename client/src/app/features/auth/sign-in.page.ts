@@ -3,12 +3,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonContent } from '@ionic/angular/ion-content';
-import { IonHeader } from '@ionic/angular/ion-header';
 import { IonInput } from '@ionic/angular/ion-input';
 import { IonInputPasswordToggle } from '@ionic/angular/ion-input-password-toggle';
 import { IonRouterLink } from '@ionic/angular/ion-router-link';
-import { IonTitle } from '@ionic/angular/ion-title';
-import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/auth.service';
@@ -21,12 +18,9 @@ import { FormError } from '../../shared/form-error';
   imports: [
     IonButton,
     IonContent,
-    IonHeader,
     IonInput,
     IonInputPasswordToggle,
     IonRouterLink,
-    IonTitle,
-    IonToolbar,
     FormError,
     ReactiveFormsModule,
     RouterLink,

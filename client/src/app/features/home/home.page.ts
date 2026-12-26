@@ -6,9 +6,8 @@ import { IonCard } from '@ionic/angular/ion-card';
 import { IonCardContent } from '@ionic/angular/ion-card-content';
 import { IonCardHeader } from '@ionic/angular/ion-card-header';
 import { IonCardTitle } from '@ionic/angular/ion-card-title';
-import { IonCol } from '@ionic/angular/ion-col';
+import { IonCheckbox } from '@ionic/angular/ion-checkbox';
 import { IonContent } from '@ionic/angular/ion-content';
-import { IonGrid } from '@ionic/angular/ion-grid';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
@@ -18,30 +17,39 @@ import { IonMenuButton } from '@ionic/angular/ion-menu-button';
 import { IonNote } from '@ionic/angular/ion-note';
 import { IonRefresher } from '@ionic/angular/ion-refresher';
 import { IonRefresherContent } from '@ionic/angular/ion-refresher-content';
-import { IonRouterLink } from '@ionic/angular/ion-router-link';
-import { IonRow } from '@ionic/angular/ion-row';
+import { IonRouterLink, IonRouterLinkWithHref } from '@ionic/angular/ion-router-link';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/auth.service';
 import { LanguageService } from '../../core/language.service';
-import { Stats } from '../../core/models';
+import { Stats, Task } from '../../core/models';
 import { StatsService } from '../../core/stats.service';
-import { EventsStore, TasksStore, dueDate, isSeries, occurrenceKey } from '../../core/stores';
+import {
+  CategoriesStore,
+  EventsStore,
+  TasksStore,
+  dueDate,
+  isSeries,
+  occurrenceKey,
+} from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { ActivityChart, ChartSeries } from '../../shared/activity-chart';
 import { InvitationsCard } from '../sharing/invitations-card';
+import { DateTile } from '../../shared/date-tile';
 import { ReviewCard } from '../assistant/review-card';
 import { eventParams } from '../events/event-list.page';
-import { LocalDatePipe } from '../../shared/local-date.pipe';
+import { LocalDatePipe, PeriodPipe } from '../../shared/local-date.pipe';
 import { QuickAdd } from '../../shared/quick-add/quick-add';
-import { compareDue, isOverdue } from '../tasks/task-status';
+import { TabBar } from '../../shared/tab-bar';
+import { compareDue, isOverdue, toggleTask } from '../tasks/task-status';
 
 const DAY = 24 * 60 * 60 * 1000;
 
 @Component({
   selector: 'app-home',
+  host: { '(document:visibilitychange)': 'onVisible()' },
   imports: [
     IonButton,
     IonButtons,
@@ -49,9 +57,8 @@ const DAY = 24 * 60 * 60 * 1000;
     IonCardContent,
     IonCardHeader,
     IonCardTitle,
-    IonCol,
+    IonCheckbox,
     IonContent,
-    IonGrid,
     IonHeader,
     IonIcon,
     IonItem,
@@ -62,15 +69,18 @@ const DAY = 24 * 60 * 60 * 1000;
     IonRefresher,
     IonRefresherContent,
     IonRouterLink,
-    IonRow,
+    IonRouterLinkWithHref,
     IonTitle,
     IonToolbar,
     ActivityChart,
     InvitationsCard,
+    DateTile,
     LocalDatePipe,
+    PeriodPipe,
     QuickAdd,
     ReviewCard,
     RouterLink,
+    TabBar,
     TranslatePipe,
   ],
   templateUrl: './home.page.html',
@@ -80,6 +90,7 @@ export default class HomePage {
   protected readonly auth = inject(AuthService);
   private readonly events = inject(EventsStore);
   private readonly tasks = inject(TasksStore);
+  protected readonly categories = inject(CategoriesStore);
   private readonly statsService = inject(StatsService);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
@@ -88,6 +99,9 @@ export default class HomePage {
   /** `?quick=1` (PWA shortcut) focuses the quick add field. */
   readonly quick = input<string>();
 
+  /** Refreshed when the page is shown again: the app can stay open for days. */
+  private readonly now = signal(new Date());
+  protected readonly today = computed(() => this.now().toISOString());
   protected readonly stats = signal<Stats | null>(null);
 
   /** The next ongoing or future events, from the server (series rows are left out). */
@@ -100,6 +114,7 @@ export default class HomePage {
   /** Stored upcoming events and the next occurrences of series, soonest first (five). */
   protected readonly occurrenceKey = occurrenceKey;
   protected readonly upcoming = computed(() => {
+    this.now();
     const now = new Date();
     const stored = this.upcomingEvents.items().filter((event) => !isSeries(event));
     const repeated = this.events.occurrencesIn(now, new Date(now.getTime() + 60 * DAY));
@@ -119,6 +134,11 @@ export default class HomePage {
   protected readonly dueDate = dueDate;
   protected readonly isOverdue = isOverdue;
 
+  /** A new account has nothing to chart yet. */
+  protected readonly hasActivity = computed(() =>
+    this.chartSeries().some((series) => series.data.some((count) => count > 0)),
+  );
+
   protected readonly chartLabels = computed(() => {
     const locale = this.language.current() === 'bg' ? 'bg-BG' : 'en-GB';
     const format = new Intl.DateTimeFormat(locale, { month: 'short' });
@@ -133,15 +153,31 @@ export default class HomePage {
       {
         label: this.translate.instant('menu.events'),
         data: stats.monthly.events,
-        color: '#2f5977',
+        color: 'var(--app-series-events)',
       },
-      { label: this.translate.instant('menu.tasks'), data: stats.monthly.tasks, color: '#e0a526' },
-      { label: this.translate.instant('menu.notes'), data: stats.monthly.notes, color: '#7aa874' },
+      {
+        label: this.translate.instant('menu.tasks'),
+        data: stats.monthly.tasks,
+        color: 'var(--app-series-tasks)',
+      },
+      {
+        label: this.translate.instant('menu.notes'),
+        data: stats.monthly.notes,
+        color: 'var(--app-series-notes)',
+      },
     ];
   });
 
   constructor() {
     void this.load();
+  }
+
+  ionViewWillEnter() {
+    this.now.set(new Date());
+  }
+
+  protected onVisible() {
+    if (document.visibilityState === 'visible') this.now.set(new Date());
   }
 
   async load(force = false) {
@@ -156,6 +192,11 @@ export default class HomePage {
     } catch (error) {
       await this.ui.loadError(error);
     }
+  }
+
+  protected finish(task: Task, event: Event) {
+    event.stopPropagation();
+    void toggleTask(task, this.tasks, this.ui);
   }
 
   async refresh(event: CustomEvent) {

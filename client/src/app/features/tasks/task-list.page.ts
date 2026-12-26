@@ -15,6 +15,7 @@ import { Task } from '../../core/models';
 import { CategoriesStore, TasksStore, dueDate } from '../../core/stores';
 import { SyncMarkers } from '../../core/sync-markers.service';
 import { UiService } from '../../core/ui.service';
+import { CategoryLabel } from '../../shared/category-label';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { categoryColor } from '../../shared/colors';
 import { EntityList } from '../../shared/entity-list';
@@ -54,6 +55,7 @@ type Order = 'due' | 'priority' | 'newest' | 'oldest' | 'name';
     IonSelect,
     IonSelectOption,
     EntityList,
+    CategoryLabel,
     LocalDatePipe,
     QuickAdd,
     SwipeItem,

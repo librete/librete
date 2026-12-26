@@ -1,17 +1,17 @@
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, InjectionToken, Injector, effect, inject } from '@angular/core';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Platform } from '@ionic/angular/platform';
 
-export const BRAND_COLOR = '#2f5977';
+import { BAR_COLORS, ThemeService } from './theme.service';
 
 /** The Capacitor APIs NativeService uses (replaceable in tests). */
 export interface NativePlugins {
   isNative(): boolean;
   platform(): string;
-  setStatusBarLight(): Promise<void>;
+  setStatusBarStyle(dark: boolean): Promise<void>;
   setStatusBarColor(color: string): Promise<void>;
   hideSplash(): Promise<void>;
   minimizeApp(): Promise<void>;
@@ -22,8 +22,8 @@ export const NATIVE_PLUGINS = new InjectionToken<NativePlugins>('NATIVE_PLUGINS'
   factory: () => ({
     isNative: () => Capacitor.isNativePlatform(),
     platform: () => Capacitor.getPlatform(),
-    // Style.Dark = light icons, for the dark brand-coloured toolbar.
-    setStatusBarLight: () => StatusBar.setStyle({ style: Style.Dark }),
+    // Style.Dark = light icons on a dark bar.
+    setStatusBarStyle: (dark) => StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }),
     setStatusBarColor: (color) => StatusBar.setBackgroundColor({ color }),
     hideSplash: () => SplashScreen.hide(),
     minimizeApp: () => App.minimizeApp(),
@@ -38,22 +38,29 @@ export const NATIVE_PLUGINS = new InjectionToken<NativePlugins>('NATIVE_PLUGINS'
 export class NativeService {
   private readonly platform = inject(Platform);
   private readonly plugins = inject(NATIVE_PLUGINS);
+  private readonly theme = inject(ThemeService);
+  private readonly injector = inject(Injector);
 
   /** Called once the app has started (language and session restored). */
   async init(): Promise<void> {
     if (!this.plugins.isNative()) return;
-    try {
-      await this.plugins.setStatusBarLight();
-      if (this.plugins.platform() === 'android') {
-        await this.plugins.setStatusBarColor(BRAND_COLOR);
-      }
-    } catch {
-      // Not critical.
-    }
+    effect(() => void this.styleStatusBar(this.theme.dark()), { injector: this.injector });
     try {
       await this.plugins.hideSplash();
     } catch {
       // Already hidden.
+    }
+  }
+
+  /** Dark icons on the light theme's background, light ones on the dark theme's. */
+  private async styleStatusBar(dark: boolean): Promise<void> {
+    try {
+      await this.plugins.setStatusBarStyle(dark);
+      if (this.plugins.platform() === 'android') {
+        await this.plugins.setStatusBarColor(dark ? BAR_COLORS.dark : BAR_COLORS.light);
+      }
+    } catch {
+      // Not critical.
     }
   }
 

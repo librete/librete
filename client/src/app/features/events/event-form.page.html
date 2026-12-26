@@ -1,5 +1,5 @@
 <ion-header>
-  <ion-toolbar color="primary">
+  <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button [defaultHref]="id() ? '/events/' + id() : '/events'" />
     </ion-buttons>
@@ -23,7 +23,6 @@
       fill="outline"
       labelPlacement="floating"
       [label]="'common.fields.name' | translate"
-      [counter]="true"
       [maxlength]="254"
     />
     <app-form-error [control]="form.controls.name" [submitted]="submitted()" />
@@ -41,23 +40,28 @@
     </ion-select>
     <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
 
-    <ion-input
-      formControlName="start_date"
-      type="datetime-local"
-      fill="outline"
-      labelPlacement="stacked"
-      [label]="'events.fields.start' | translate"
-    />
-    <app-form-error [control]="form.controls.start_date" [submitted]="submitted()" />
-
-    <ion-input
-      formControlName="end_date"
-      type="datetime-local"
-      fill="outline"
-      labelPlacement="stacked"
-      [label]="'events.fields.end' | translate"
-    />
-    <app-form-error [control]="form.controls.end_date" [submitted]="submitted()" />
+    <div class="pair">
+      <div>
+        <ion-input
+          formControlName="start_date"
+          type="datetime-local"
+          fill="outline"
+          labelPlacement="stacked"
+          [label]="'events.fields.start' | translate"
+        />
+        <app-form-error [control]="form.controls.start_date" [submitted]="submitted()" />
+      </div>
+      <div>
+        <ion-input
+          formControlName="end_date"
+          type="datetime-local"
+          fill="outline"
+          labelPlacement="stacked"
+          [label]="'events.fields.end' | translate"
+        />
+        <app-form-error [control]="form.controls.end_date" [submitted]="submitted()" />
+      </div>
+    </div>
     @if (form.hasError('endBeforeStart')) {
       <ion-text color="danger"
         ><p class="ion-padding-start">{{ 'forms.errors.endBeforeStart' | translate }}</p></ion-text
@@ -106,8 +110,10 @@
     />
     <app-form-error [control]="form.controls.description" [submitted]="submitted()" />
 
-    <ion-button type="submit" expand="block" [disabled]="busy()">
-      {{ 'common.save' | translate }}
-    </ion-button>
+    <div class="save">
+      <ion-button type="submit" expand="block" [disabled]="busy()">
+        {{ 'common.save' | translate }}
+      </ion-button>
+    </div>
   </form>
 </ion-content>

@@ -6,7 +6,7 @@ This directory holds the app: an **Android app** (Capacitor) and an installable
 the API in [`../server`](../server).
 
 Stack: Angular 22 (standalone components, signals), Ionic 9, Capacitor 8, ngx-translate
-(English and Bulgarian), Chart.js, Vitest, Playwright.
+(English and Bulgarian), Vitest, Playwright.
 
 ## Development
 

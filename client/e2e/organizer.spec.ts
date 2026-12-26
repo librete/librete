@@ -8,8 +8,9 @@ test.beforeEach(async ({ page }) => {
 
 test('new users get default categories', async ({ page }) => {
   await navigate(page, 'Categories');
+  const main = page.getByRole('main'); // the side menu has a "Home" too
   for (const name of ['Personal', 'Work', 'Home']) {
-    await expect(page.locator('ion-item', { hasText: name }).first()).toBeVisible();
+    await expect(main.locator('ion-item', { hasText: name })).toBeVisible();
   }
 });
 
@@ -71,6 +72,30 @@ test('tasks: create, add a subtask, finish', async ({ page }) => {
 
   await page.locator('ion-segment-button', { hasText: 'Finished' }).click();
   await expect(page.locator('ion-item', { hasText: 'Buy paint' })).toBeVisible();
+});
+
+test('home: finish a task without leaving the page', async ({ page }) => {
+  await navigate(page, 'Tasks');
+  await page.locator('ion-fab-button').click();
+  await fill(page, 'Name', 'Water the plants');
+  await page.locator('ion-select[formcontrolname="category"]').click();
+  await page.getByRole('radio', { name: 'Home' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { name: 'Water the plants' })).toBeVisible();
+
+  await navigate(page, 'Home');
+  const item = page.locator('app-home ion-item', { hasText: 'Water the plants' });
+  // Also a tap just beside the circle, instead of opening the task.
+  await item.locator('ion-checkbox').click({ position: { x: 4, y: 20 } });
+  await expect(page.getByText('“Water the plants” finished')).toBeVisible();
+  await expect(item).toHaveCount(0);
+  await expect(page).toHaveURL(/\/home/); // the tap didn't also open the task
+
+  await navigate(page, 'Tasks');
+  await page.locator('app-task-list ion-segment-button', { hasText: 'Finished' }).click();
+  await expect(
+    page.locator('app-task-list ion-item', { hasText: 'Water the plants' }),
+  ).toBeVisible();
 });
 
 test('tasks are grouped by due date and overdue ones stand out', async ({ page }) => {
@@ -176,6 +201,7 @@ test('deleting a category deletes its items', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete' }).last().click();
   await expect(page.locator('ion-alert')).toContainText('1 note');
   await page.locator('ion-alert').getByRole('button', { name: 'Delete' }).click();
+  await expect(page).toHaveURL(/\/categories$/);
 
   await navigate(page, 'Notes');
   await expect(page.getByText('No notes yet.')).toBeVisible();

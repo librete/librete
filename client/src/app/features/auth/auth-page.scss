@@ -1,28 +1,37 @@
 .auth {
-  max-width: 420px;
+  max-width: 400px;
   margin: 0 auto;
-  padding-top: 24px;
+  padding: 16px 0 24px;
 }
 
 .brand {
+  margin: min(10vh, 72px) 0 32px;
   text-align: center;
-  margin-bottom: 24px;
+
+  img {
+    border-radius: 20px;
+  }
 
   h1 {
-    color: var(--ion-color-primary);
-    font-weight: 700;
-    margin-bottom: 4px;
+    margin: 12px 0 4px;
+    font-size: 1.9rem;
+    font-weight: 750;
+    letter-spacing: -0.03em;
   }
 
   p {
-    color: var(--ion-color-medium);
     margin: 0;
+    color: var(--ion-color-medium);
   }
 }
 
 ion-input,
 ion-select {
   margin-top: 16px;
+}
+
+ion-button[type='submit'] {
+  min-height: 48px;
 }
 
 .links {

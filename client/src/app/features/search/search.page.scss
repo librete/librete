@@ -1,5 +1,5 @@
 ion-searchbar {
-  padding-bottom: 4px;
+  padding: 0 16px 10px;
 }
 
 .hint,
@@ -23,15 +23,13 @@ ion-item p {
   white-space: normal;
 }
 
-ion-item.colored::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--category-color);
-  z-index: 1;
+ion-item h2 {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+ion-item > ion-icon {
+  color: var(--ion-color-medium);
 }
 
 .finished h2 {

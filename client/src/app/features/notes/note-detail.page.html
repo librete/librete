@@ -1,5 +1,5 @@
 <ion-header>
-  <ion-toolbar color="primary">
+  <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/notes" />
     </ion-buttons>
@@ -22,17 +22,19 @@
     <div class="detail">
       <h1>{{ note.name }}</h1>
       <app-sync-marker-note path="notes" [id]="note.id" />
-      @if (category(); as category) {
-        <ion-chip
-          class="category-chip"
-          [class.colored]="!!colorOf(category)"
-          [style.--category-color]="colorOf(category)"
-          [routerLink]="['/categories', category.id]"
-        >
-          <ion-icon name="folder-outline" />
-          <ion-label>{{ category.name }}</ion-label>
-        </ion-chip>
-      }
+      <div class="tags">
+        @if (category(); as category) {
+          <ion-chip
+            class="category-chip"
+            [class.colored]="!!colorOf(category)"
+            [style.--category-color]="colorOf(category)"
+            [routerLink]="['/categories', category.id]"
+          >
+            <span class="category-dot" aria-hidden="true"></span>
+            <ion-label>{{ category.name }}</ion-label>
+          </ion-chip>
+        }
+      </div>
       @if (progress(); as progress) {
         <p class="progress">{{ 'markdown.progress' | translate: progress }}</p>
       }
@@ -51,7 +53,7 @@
 
       <div class="actions">
         @if (editable()) {
-          <ion-button fill="outline" color="danger" (click)="remove()">
+          <ion-button fill="clear" color="danger" (click)="remove()">
             <ion-icon slot="start" name="trash-outline" />
             {{ 'common.delete' | translate }}
           </ion-button>

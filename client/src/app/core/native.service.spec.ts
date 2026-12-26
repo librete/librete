@@ -1,21 +1,25 @@
+import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Platform } from '@ionic/angular/platform';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BRAND_COLOR, NATIVE_PLUGINS, NativePlugins, NativeService } from './native.service';
+import { NATIVE_PLUGINS, NativePlugins, NativeService } from './native.service';
+import { BAR_COLORS, ThemeService } from './theme.service';
 
 describe('NativeService', () => {
   let plugins: { [K in keyof NativePlugins]: ReturnType<typeof vi.fn> };
   let native: boolean;
+  let dark: WritableSignal<boolean>;
   let backHandler: (() => void) | undefined;
 
   beforeEach(() => {
     native = true;
+    dark = signal(false);
     backHandler = undefined;
     plugins = {
       isNative: vi.fn(() => native),
       platform: vi.fn(() => 'android'),
-      setStatusBarLight: vi.fn(async () => undefined),
+      setStatusBarStyle: vi.fn(async () => undefined),
       setStatusBarColor: vi.fn(async () => undefined),
       hideSplash: vi.fn(async () => undefined),
       minimizeApp: vi.fn(async () => undefined),
@@ -23,6 +27,7 @@ describe('NativeService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: NATIVE_PLUGINS, useValue: plugins },
+        { provide: ThemeService, useValue: { dark } },
         {
           provide: Platform,
           useValue: {
@@ -39,14 +44,27 @@ describe('NativeService', () => {
 
   it('styles the status bar and hides the splash screen on Android', async () => {
     await TestBed.inject(NativeService).init();
-    expect(plugins.setStatusBarLight).toHaveBeenCalled();
-    expect(plugins.setStatusBarColor).toHaveBeenCalledWith(BRAND_COLOR);
+    TestBed.tick();
+    await vi.waitFor(() => expect(plugins.setStatusBarColor).toHaveBeenCalled());
+    expect(plugins.setStatusBarStyle).toHaveBeenCalledWith(false);
+    expect(plugins.setStatusBarColor).toHaveBeenCalledWith(BAR_COLORS.light);
     expect(plugins.hideSplash).toHaveBeenCalled();
   });
 
-  it('still hides the splash screen if the status bar fails', async () => {
-    plugins.setStatusBarLight.mockRejectedValueOnce(new Error('unavailable'));
+  it('restyles the status bar when the app turns dark', async () => {
     await TestBed.inject(NativeService).init();
+    dark.set(true);
+    TestBed.tick();
+    await vi.waitFor(() =>
+      expect(plugins.setStatusBarColor).toHaveBeenLastCalledWith(BAR_COLORS.dark),
+    );
+    expect(plugins.setStatusBarStyle).toHaveBeenLastCalledWith(true);
+  });
+
+  it('still hides the splash screen if the status bar fails', async () => {
+    plugins.setStatusBarStyle.mockRejectedValueOnce(new Error('unavailable'));
+    await TestBed.inject(NativeService).init();
+    TestBed.tick();
     expect(plugins.hideSplash).toHaveBeenCalled();
   });
 
@@ -65,7 +83,7 @@ describe('NativeService', () => {
     const service = TestBed.inject(NativeService);
     await service.init();
     service.handleBackButton(() => false);
-    expect(plugins.setStatusBarLight).not.toHaveBeenCalled();
+    expect(plugins.setStatusBarStyle).not.toHaveBeenCalled();
     expect(plugins.hideSplash).not.toHaveBeenCalled();
     expect(backHandler).toBeUndefined();
   });

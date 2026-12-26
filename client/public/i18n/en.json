@@ -9,7 +9,8 @@
     "signOut": "Sign out",
     "sync": "Sync",
     "calendar": "Calendar",
-    "search": "Search"
+    "search": "Search",
+    "sections": "Main sections"
   },
   "common": {
     "search": "Search",
@@ -97,12 +98,12 @@
   "home": {
     "welcome": "Welcome to Librete!",
     "welcomeName": "Hello, {name}!",
-    "stats": "You have {events, plural, =0{no events} one{# event} other{# events}}, {notes, plural, =0{no notes} one{# note} other{# notes}} and {tasks, plural, =0{no tasks} one{# task} other{# tasks}}.",
     "upcomingEvents": "Upcoming events",
     "noUpcomingEvents": "No upcoming events.",
     "openTasks": "Open tasks",
     "noOpenTasks": "No open tasks. Well done!",
-    "activity": "Activity in {year}"
+    "activity": "Activity in {year}",
+    "seeAll": "See all"
   },
   "events": {
     "list": {
@@ -130,7 +131,8 @@
     "fields": {
       "start": "Starts",
       "end": "Ends",
-      "location": "Location"
+      "location": "Location",
+      "when": "When"
     },
     "delete": {
       "title": "Delete event?",
@@ -269,6 +271,12 @@
   },
   "settings": {
     "language": "Language",
+    "theme": {
+      "title": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
     "profile": {
       "title": "Profile",
       "username": "Username",
@@ -411,7 +419,7 @@
   },
   "quickAdd": {
     "label": "Quick add",
-    "placeholder": "e.g. Dentist tomorrow 15:00 @Clinic #Personal",
+    "placeholder": "“Dentist tomorrow 15:00”",
     "preview": "What will be added",
     "type": "Type",
     "kinds": {
@@ -433,7 +441,8 @@
     "dueOn": "Due {date}",
     "startsOn": "Starts {date}",
     "unknownCategory": "There is no category “{name}”; the text stays in the name.",
-    "add": "Add"
+    "add": "Add",
+    "syntax": "Also: @place, #category, and !high for a task’s priority"
   },
   "markdown": {
     "edit": "Edit",

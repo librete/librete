@@ -10,7 +10,7 @@ Angular + Ionic code base. Backend: `../server`
 - Angular **22** (standalone, signals, `@if/@for`, lazy routes), Ionic **9**,
   Capacitor **8** (app id `eu.librete.app`), Angular service worker (PWA)
 - ngx-translate 18 + `ngx-translate-messageformat-compiler` (ICU plurals); `public/i18n/`
-- Chart.js 4 (direct, no wrapper), `@capacitor/preferences`, `@aparajita/capacitor-secure-storage`
+- `@capacitor/preferences`, `@aparajita/capacitor-secure-storage`
 - FullCalendar **7** (`@fullcalendar/angular` + `fullcalendar`, exact versions, peer
   `temporal-polyfill`): only in the lazy calendar route
 - Tests: Vitest via `ng test` (jsdom), Playwright e2e. ESLint (angular-eslint), Prettier
@@ -71,10 +71,12 @@ src/app/
                       arrive through the sync)
     nudge.service.ts  Android: gives public/runners/nudges.js (background runner) a token to ask
                       for the assistant's nudges while the app is closed
+    theme.service.ts  light / dark / system theme (class `ion-palette-dark` on <html>)
     native.service.ts status bar, splash, back button (NATIVE_PLUGINS token)
     language.service.ts, ui.service.ts (toasts/confirm), server-errors.ts, models.ts
   shared/             EntityList (list page shell), SwipeItem, confirmDelete, FormError,
-                      EmptyState, ActivityChart, LocalDatePipe, dates, validators,
+                      EmptyState, ActivityChart (plain HTML bars), LocalDatePipe, PeriodPipe,
+                      TabBar (phones' bottom bar), DateTile, CategoryLabel, dates, validators,
                       colors (category palette, contrast), ColorPicker (form control),
                       Highlight (safe match marking, excerpt)
     quick-add/        QuickAdd field + parser (parse.ts, grammar-en/-bg, recurrence)
@@ -83,6 +85,9 @@ src/app/
                       sharing (InvitationsCard, People on the category page),
                       calendar (/calendar), search (/search), assistant (/assistant)
                       (<entity>-list/-detail/-form.page.ts; form handles create + edit)
+src/theme/variables.scss  design tokens (`--app-*`) and Ionic colours, light and dark
+src/theme/components.scss the look of Ionic components (segments, fields, cards, badges…)
+public/theme.js       applies the saved theme before the first paint
 src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
 public/i18n/          en.json, bg.json (must have identical keys)
 e2e/                  auth, organizer, sync, sharing (two users), reminders, calendar, search, assistant, nudges, smoke specs;
@@ -161,7 +166,17 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 
 - Category colours: `Category.color` is `#rrggbb` (lower-case) or null; use
   `categoryColor(category)` (validates) and `contrastColor` for text on it. Rows show it with
-  `SwipeItem [color]` (stripe), chips with `.category-chip.colored`.
+  `SwipeItem [color]`/`CategoryLabel` (a dot next to the name, `.category-dot`).
+- Look: take colours, radii and lines from the tokens in `src/theme/variables.scss`, never
+  hard-coded, so both themes work; every token needs a light and a dark value. Coloured text on
+  a tint uses the `--app-*-ink` tokens. Change how an Ionic component looks in
+  `components.scss`, not page by page. Main pages end with `<app-tab-bar />` (hidden from
+  992 px, where the side menu is always open, and while the keyboard is open).
+- Theme: `ThemeService` keeps the choice in localStorage (`librete.theme`), not in Preferences,
+  because `public/theme.js` must read it before the first paint. Both use the same key, class
+  and colours (`BAR_COLORS`; also in `index.html`, whose inline style covers the time until the
+  stylesheet has loaded). Style dark mode with `.ion-palette-dark`, never
+  `prefers-color-scheme`: the choice can differ from the system's.
 - Calendar (`features/calendar`): FullCalendar is imported only there (keep it out of the
   initial bundle). Its CSS is the non-injected `calendar` style bundle in angular.json
   (skeleton + classic theme + `src/theme/calendar.scss`), loaded by the page with a `<link>`.
@@ -170,7 +185,7 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   `rescheduleEvent` → `EventsStore.update`. View/date/"show tasks" are kept in Preferences
   (`calendar`). Plugins come from `@fullcalendar/angular/<plugin>`, locales from
   `fullcalendar/locales/<code>` (the Angular package's locale paths are broken in 7.1.5).
-- Search (`/search`, toolbar icon on list pages, home and calendar, menu): minimum 2
+- Search (`/search`, toolbar icon on home and calendar, menu): minimum 2
   characters; device results are labelled "on this device". Show matched text only through
   `<app-highlight>` / `highlight()` (text nodes, never `innerHTML`).
 - Assistant (`features/assistant`): the menu entry and the settings section show only when the
