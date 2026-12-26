@@ -22,7 +22,7 @@ from .serializers import (
     ShareSerializer,
     ShareUpdateSerializer,
 )
-from .services import accept, invitations_for, record_category, remove
+from .services import accept, decline, invitations_for, record_category, remove
 
 
 class InvitationThrottle(UserRateThrottle):
@@ -134,5 +134,6 @@ class InvitationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     @extend_schema(request=None, responses={204: None})
     @action(detail=True, methods=["post"])
     def decline(self, request, pk=None):
-        self.get_object().delete()
+        if not decline(self.get_object(), request.user):
+            raise Http404
         return Response(status=status.HTTP_204_NO_CONTENT)

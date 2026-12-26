@@ -1,10 +1,13 @@
 """Inviting, accepting, leaving, and what the change log says about it."""
 
+from unittest import mock
+
 import pytest
 from allauth.account.models import EmailAddress
 from django.core import mail
 
 from librete.contrib.sharing.models import CategoryShare
+from librete.contrib.sharing.services import accept, decline, remove
 from librete.contrib.sync.models import Change
 from librete.contrib.users.models import User
 from librete.tests.factories import (
@@ -153,6 +156,56 @@ def test_decline(category, client_for):
     share = ShareFactory(category=category, accepted_at=None)
     assert client_for(share.user).post(f"/api/invitations/{share.id}/decline/").status_code == 204
     assert not CategoryShare.objects.exists()
+
+
+def test_withdrawing_an_invitation(owner_client, category, url, client_for):
+    share = ShareFactory(category=category, accepted_at=None)
+    client = client_for(share.user)
+    before, owner_before = cursor(client), cursor(owner_client)
+    assert owner_client.delete(f"{url}{share.id}/").status_code == 204
+    assert owner_client.get(url).json() == client.get("/api/invitations/").json() == []
+    for action in ("accept", "decline"):
+        assert client.post(f"/api/invitations/{share.id}/{action}/").status_code == 404
+    # Nobody's data changed.
+    assert changes_since(client, before) == changes_since(owner_client, owner_before) == []
+
+
+def test_changing_the_role_of_an_invitation(owner_client, category, url, client_for):
+    share = ShareFactory(category=category, accepted_at=None, role="viewer")
+    client = client_for(share.user)
+    before = cursor(client)
+    assert owner_client.patch(f"{url}{share.id}/", {"role": "editor"}).status_code == 200
+    assert changes_since(client, before) == []
+    assert client.get("/api/invitations/").json()[0]["role"] == "editor"
+
+
+def test_answers_that_come_too_late(category):
+    """The invitation changed between reading it and taking the lock."""
+    withdrawn = ShareFactory(category=category, accepted_at=None)
+    CategoryShare.objects.filter(pk=withdrawn.pk).delete()
+    assert not accept(withdrawn, withdrawn.user)
+    assert not decline(withdrawn, withdrawn.user)
+    remove(withdrawn)
+
+    # Accepted on another device: access is not taken away without the devices hearing of it.
+    invitation = ShareFactory(category=category, accepted_at=None)
+    stale = CategoryShare.objects.get(pk=invitation.pk)
+    assert accept(invitation, invitation.user)
+    assert not decline(stale, stale.user)
+    assert CategoryShare.objects.get(pk=stale.pk).accepted_at
+
+
+def test_an_email_that_cannot_be_sent(
+    owner_client, url, client_for, django_capture_on_commit_callbacks
+):
+    guest = verified(email="guest@example.com")
+    with (
+        mock.patch("librete.contrib.sharing.emails.send_mail", side_effect=OSError),
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        response = owner_client.post(url, {"recipient": guest.email})
+    assert response.status_code == 201
+    assert len(client_for(guest).get("/api/invitations/").json()) == 1
 
 
 def test_accepting_two_invitations_to_one_category(owner_client, url, client_for):

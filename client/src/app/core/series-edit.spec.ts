@@ -6,7 +6,7 @@ import { API, FakeTokenStorage, flushPromises, setup } from '../testing';
 import { AuthService } from './auth.service';
 import { CalendarEvent } from './models';
 import { splitSeries } from './series-edit';
-import { EventsStore } from './stores';
+import { CategoriesStore, EventsStore } from './stores';
 
 describe('splitSeries', () => {
   const series = {
@@ -130,6 +130,42 @@ describe('EventsStore: editing occurrences', () => {
     expect(post).toMatchObject({ recurrence: 'FREQ=WEEKLY', start_date: '2030-05-20T16:00:00Z' });
     await save;
     expect(events.find(2)).toBeUndefined();
+  });
+
+  it('splits a series of a shared category in its owner’s time zone', async () => {
+    const load = TestBed.inject(CategoriesStore).load();
+    http
+      .expectOne((r) => r.url === `${API}/api/categories/`)
+      .flush({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [{ id: 1, name: 'Club', owner: { name: 'Ann', time_zone: 'America/New_York' } }],
+      });
+    await load;
+    // 10:00 in New York, where the clocks change on 10 March.
+    const shared = event(9, {
+      start_date: '2030-03-03T15:00:00Z',
+      end_date: '2030-03-03T16:00:00Z',
+      recurrence: 'FREQ=WEEKLY;COUNT=5',
+      exdates: [],
+    });
+    events.cacheItems([shared]);
+    const save = events.saveOccurrence(
+      shared,
+      '2030-03-17T14:00:00Z',
+      'following',
+      input({
+        recurrence: 'FREQ=WEEKLY;COUNT=5',
+        start_date: '2030-03-17T18:00:00Z',
+        end_date: '2030-03-17T19:00:00Z',
+      }),
+    );
+    const patch = await respond('PATCH', '/api/events/9/', shared);
+    const post = await respond('POST', '/api/events/', event(10));
+    await save;
+    expect(patch).toEqual({ recurrence: expect.stringMatching(/COUNT=2|UNTIL=20300317T1359/) });
+    expect(post).toMatchObject({ recurrence: 'FREQ=WEEKLY;COUNT=3' });
   });
 
   it('deletes one occurrence with an exdate, or the whole series with its overrides', async () => {

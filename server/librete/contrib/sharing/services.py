@@ -62,6 +62,14 @@ def accept(share, user):
     return True
 
 
+def decline(share, user):
+    """Returns False when there is nothing to decline any more."""
+    with transaction.atomic():
+        lock_owners({share.category.author_id})
+        # Accepted meanwhile (on another device)? Then it is a membership: leaving ends that.
+        return bool(invitations_for(user).filter(pk=share.pk).delete()[0])
+
+
 def remove(share):
     """Withdraw an invitation, remove a member, or leave."""
     category = share.category

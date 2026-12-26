@@ -1,6 +1,7 @@
 """What members of a shared category can see and change."""
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 
@@ -141,6 +142,31 @@ def test_series_expand_in_the_owners_time_zone(client_for, owner, category, view
     assert starts == ["2030-03-30T07:00:00Z", "2030-03-31T06:00:00Z"]
 
 
+def test_an_editor_finishes_a_repeating_task(client_for, owner, category, editor, viewer):
+    # 09:00 in Sofia on the last day of winter time.
+    task = TaskFactory(
+        author=owner,
+        category=category,
+        end_date=datetime(2030, 3, 30, 7, tzinfo=UTC),
+        repeat="FREQ=DAILY",
+        reminders=[15],
+    )
+    client = client_for(editor)
+    since = client_for(viewer).get("/api/sync/").json()["cursor"]
+    response = client.patch(f"/api/tasks/{task.id}/", {"status": "finished"})
+    assert response.status_code == 200
+    following = Task.objects.exclude(pk=task.pk).get()
+    assert (following.author, following.category) == (owner, category)
+    # The day after, still at 09:00 for the owner.
+    assert following.end_date == datetime(2030, 3, 31, 6, tzinfo=UTC)
+    assert following.reminders == [15]
+    changes = client_for(viewer).get("/api/sync/", {"since": since}).json()["changes"]
+    assert {change["id"] for change in changes if change["type"] == "tasks"} == {
+        task.pk,
+        following.pk,
+    }
+
+
 # Moving between owners
 
 
@@ -162,6 +188,20 @@ def test_moving_an_item_to_another_owner_takes_its_subtasks_along(
     assert rows[child.pk] == (owner, category, task.pk)
     assert rows[elsewhere.pk] == (editor, elsewhere.category, None)
     assert rows[parent.pk] == (editor, mine, None)
+
+
+def test_moving_a_note_to_another_owner_and_back(client_for, owner, category, editor):
+    note = NoteFactory(author=editor)
+    client, url = client_for(editor), f"/api/notes/{note.id}/"
+    mine = note.category_id
+    assert client.patch(url, {"category": category.id}).status_code == 200
+    note.refresh_from_db()
+    assert (note.author, note.category) == (owner, category)
+    assert client_for(owner).get(url).status_code == 200
+    assert client.patch(url, {"category": mine}).status_code == 200
+    note.refresh_from_db()
+    assert (note.author, note.category_id) == (editor, mine)
+    assert client_for(owner).get(url).status_code == 404
 
 
 def test_a_moved_series_takes_its_overrides_along(client_for, owner, category, editor):
