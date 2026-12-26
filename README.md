@@ -91,6 +91,8 @@ administrator configures an AI service, and needs a connection.
 - English and Bulgarian, in the app, emails and notifications
 - Light and dark theme: follows the system, or choose one in the settings
 - Installed PWA: icon shortcuts for quick add and for a new task, event or note
+- Share a link or text from another app to save it as a note, task or event (Android app and
+  installed PWA)
 
 ### Available in the API only
 The server supports this, but the app has no screen for it yet:

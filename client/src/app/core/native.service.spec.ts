@@ -1,5 +1,6 @@
 import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Platform } from '@ionic/angular/platform';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +24,7 @@ describe('NativeService', () => {
       setStatusBarColor: vi.fn(async () => undefined),
       hideSplash: vi.fn(async () => undefined),
       minimizeApp: vi.fn(async () => undefined),
+      onLink: vi.fn(),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -76,6 +78,19 @@ describe('NativeService', () => {
     canGoBack = false;
     backHandler!();
     expect(plugins.minimizeApp).toHaveBeenCalledOnce();
+  });
+
+  it('opens the share page for text shared from another app', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await TestBed.inject(NativeService).init();
+    const open = plugins.onLink.mock.calls[0][0];
+    open('librete://share?title=Banitsa&text=https%3A%2F%2Fexample.com%2F%3Fa%3D1%26b%3D2');
+    expect(navigate).toHaveBeenCalledWith(['/share'], {
+      queryParams: { title: 'Banitsa', text: 'https://example.com/?a=1&b=2' },
+    });
+    navigate.mockClear();
+    open('https://example.com/share?text=x');
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('does nothing in the browser', async () => {

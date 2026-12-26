@@ -1,0 +1,73 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home" />
+    </ion-buttons>
+    <ion-title>{{ 'share.title' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ion-segment [value]="kind()" (ionChange)="setKind($any($event).detail.value)">
+      @for (name of kinds; track name) {
+        <ion-segment-button [value]="name">
+          <ion-label>{{ 'quickAdd.kinds.' + name | translate }}</ion-label>
+        </ion-segment-button>
+      }
+    </ion-segment>
+
+    <ion-input
+      formControlName="name"
+      fill="outline"
+      labelPlacement="floating"
+      [label]="'common.fields.name' | translate"
+      [maxlength]="254"
+    />
+    <app-form-error [control]="form.controls.name" [submitted]="submitted()" />
+
+    <ion-select
+      formControlName="category"
+      fill="outline"
+      labelPlacement="floating"
+      interface="popover"
+      [label]="'common.fields.category' | translate"
+    >
+      @for (category of categories.editable(); track category.id) {
+        <ion-select-option [value]="category.id">{{ category.name }}</ion-select-option>
+      }
+    </ion-select>
+    <app-form-error [control]="form.controls.category" [submitted]="submitted()" />
+
+    @if (kind() !== 'note') {
+      <ion-input
+        formControlName="date"
+        type="datetime-local"
+        fill="outline"
+        labelPlacement="stacked"
+        [label]="(kind() === 'event' ? 'events.fields.start' : 'tasks.fields.end') | translate"
+        [clearInput]="kind() === 'task'"
+      />
+      @if (submitted() && dateMissing()) {
+        <ion-text color="danger" role="alert">
+          <p class="ion-padding-start">{{ 'forms.errors.required' | translate }}</p>
+        </ion-text>
+      }
+    }
+
+    <ion-textarea
+      formControlName="text"
+      fill="outline"
+      labelPlacement="floating"
+      [autoGrow]="true"
+      [rows]="4"
+      [label]="(kind() === 'note' ? 'notes.fields.text' : 'common.fields.description') | translate"
+    />
+
+    <div class="save">
+      <ion-button type="submit" expand="block" [disabled]="busy()">
+        {{ 'common.save' | translate }}
+      </ion-button>
+    </div>
+  </form>
+</ion-content>

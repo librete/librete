@@ -656,5 +656,8 @@
       "decline": "Откажи",
       "accepted": "„{category}“ вече е сред категориите ви"
     }
+  },
+  "share": {
+    "title": "Запазване в Librete"
   }
 }

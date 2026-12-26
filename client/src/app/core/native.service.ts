@@ -1,4 +1,5 @@
 import { Injectable, InjectionToken, Injector, effect, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -15,6 +16,8 @@ export interface NativePlugins {
   setStatusBarColor(color: string): Promise<void>;
   hideSplash(): Promise<void>;
   minimizeApp(): Promise<void>;
+  /** Calls back with links the app is opened with (also the one that started it). */
+  onLink(callback: (url: string) => void): void;
 }
 
 export const NATIVE_PLUGINS = new InjectionToken<NativePlugins>('NATIVE_PLUGINS', {
@@ -27,6 +30,7 @@ export const NATIVE_PLUGINS = new InjectionToken<NativePlugins>('NATIVE_PLUGINS'
     setStatusBarColor: (color) => StatusBar.setBackgroundColor({ color }),
     hideSplash: () => SplashScreen.hide(),
     minimizeApp: () => App.minimizeApp(),
+    onLink: (callback) => void App.addListener('appUrlOpen', ({ url }) => callback(url)),
   }),
 });
 
@@ -39,17 +43,28 @@ export class NativeService {
   private readonly platform = inject(Platform);
   private readonly plugins = inject(NATIVE_PLUGINS);
   private readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
   /** Called once the app has started (language and session restored). */
   async init(): Promise<void> {
     if (!this.plugins.isNative()) return;
+    this.plugins.onLink((url) => this.openLink(url));
     effect(() => void this.styleStatusBar(this.theme.dark()), { injector: this.injector });
     try {
       await this.plugins.hideSplash();
     } catch {
       // Already hidden.
     }
+  }
+
+  /** Text shared from another app, as `librete://share?title=…&text=…` (MainActivity). */
+  private openLink(link: string): void {
+    // Not `new URL()`: older WebViews find no host in addresses with an app's own scheme.
+    const [address, query] = link.split(/\?(.*)/s);
+    if (address !== 'librete://share') return;
+    const queryParams = Object.fromEntries(new URLSearchParams(query));
+    void this.router.navigate(['/share'], { queryParams });
   }
 
   /** Dark icons on the light theme's background, light ones on the dark theme's. */

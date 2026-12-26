@@ -91,7 +91,7 @@ public/theme.js       applies the saved theme before the first paint
 src/theme/calendar.scss  FullCalendar colours from the Ionic theme (built into calendar.css)
 public/i18n/          en.json, bg.json (must have identical keys)
 e2e/                  auth, organizer, sync, sharing (two users), reminders, calendar, search, assistant,
-                      nudges, calendar-feed, smoke specs;
+                      nudges, calendar-feed, share, smoke specs;
                       helpers; fake-ai.mjs (stands in for the AI service)
 android/              Capacitor project (committed)
 resources/            icon.png / splash.png sources (placeholder icon, scripts/make-icons.py)
@@ -205,6 +205,10 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 - Calendar subscription (`features/settings/calendar-feed.ts`): `/api/users/me/ics/`, online
   only. The address is a secret: read it with `ngsw-bypass` (as a query parameter, since the API
   doesn't allow it as a header in the Android app), so the service worker doesn't keep it.
+- Shared text (`features/share`, `/share?title=&text=&url=`): the installed PWA gets it through
+  `share_target` in the web manifest; on Android `MainActivity` turns the share into a
+  `librete://share?…` link, which `NativeService` opens. `fromShared()` sorts out what apps put
+  where (links often arrive in `text`).
 - New translation prefixes must be added to the pattern in `scripts/check-i18n.mjs`.
 
 ## Quick add, Markdown notes, line merge

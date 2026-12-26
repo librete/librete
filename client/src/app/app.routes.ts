@@ -59,6 +59,7 @@ export const routes: Routes = [
       { path: 'assistant', loadComponent: () => import('./features/assistant/assistant.page') },
       { path: 'search', loadComponent: () => import('./features/search/search.page') },
       { path: 'settings', loadComponent: () => import('./features/settings/settings.page') },
+      { path: 'share', loadComponent: () => import('./features/share/share.page') },
       { path: 'sync', loadComponent: () => import('./features/sync/sync.page') },
     ],
   },

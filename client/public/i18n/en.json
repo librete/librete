@@ -656,5 +656,8 @@
       "decline": "Decline",
       "accepted": "“{category}” is now in your categories"
     }
+  },
+  "share": {
+    "title": "Save to Librete"
   }
 }
