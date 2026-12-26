@@ -360,7 +360,7 @@
     "theirs": "Other device",
     "keepCopy": "Keep both: save my version as a copy",
     "apply": "Apply",
-    "deletedElsewhere": "You changed this item, but it was deleted on another device.",
+    "deletedElsewhere": "You changed this item, but it was deleted or is no longer shared with you. If its category is gone too, it’s restored in one of yours.",
     "editedElsewhere": "You deleted this item, but it was changed on another device.",
     "restore": "Restore with my changes",
     "acceptDeletion": "Accept the deletion",

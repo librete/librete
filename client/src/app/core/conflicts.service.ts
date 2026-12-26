@@ -20,6 +20,7 @@ export class ConflictsService {
   private readonly db = inject(LOCAL_DB);
   private readonly outbox = inject(OutboxService);
   private readonly channel = inject(TAB_CHANNEL);
+  private readonly categories = inject(CategoriesStore);
   private readonly stores: Record<OutboxPath, ResourceStore<Entity, unknown>> = {
     categories: inject(CategoriesStore) as unknown as ResourceStore<Entity, unknown>,
     events: inject(EventsStore) as unknown as ResourceStore<Entity, unknown>,
@@ -76,15 +77,32 @@ export class ConflictsService {
     await this.remove(conflict);
   }
 
-  /** I edited an item deleted elsewhere: restore it with my edits, or accept the deletion. */
+  /**
+   * I edited an item that was deleted elsewhere or is no longer shared with me: restore it with
+   * my edits, or accept that it's gone.
+   */
   async resolveDeletedElsewhere(conflict: Conflict, restore: boolean): Promise<void> {
     const store = this.stores[conflict.path];
-    const local = store.find(conflict.id) as Record<string, unknown> | undefined;
+    // The sync has usually removed it from this device by now.
+    const last = (store.find(conflict.id) as Record<string, unknown> | undefined) ?? conflict.base;
     store.removeRemote(conflict.id);
-    if (restore && local) {
-      await store.create(this.inputOf({ ...local, ...conflict.mine }));
+    if (restore && last) {
+      await store.create(this.inputOf(this.inUsableCategory({ ...last, ...conflict.mine })));
     }
     await this.remove(conflict);
+  }
+
+  /** Moves an item to an own category when I can't add to the one it was in any more. */
+  private inUsableCategory(item: Record<string, unknown>): Record<string, unknown> {
+    const usable = this.categories.editable();
+    if (!('category' in item) || !usable.length) return item;
+    if (usable.some((category) => category.id === item['category'])) return item;
+    const moved: Record<string, unknown> = { ...item, category: usable[0].id };
+    // What it belonged to stayed behind.
+    for (const field of ['parent', 'recurrence_parent', 'original_start']) {
+      if (field in moved) moved[field] = null;
+    }
+    return moved;
   }
 
   /** I deleted an item edited elsewhere: delete it anyway, or keep their version. */

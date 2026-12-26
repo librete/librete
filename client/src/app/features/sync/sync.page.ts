@@ -183,7 +183,11 @@ export default class SyncPage {
   }
 
   async resolveDeleted(conflict: Conflict, restore: boolean) {
-    await this.run(() => this.conflicts.resolveDeletedElsewhere(conflict, restore));
+    await this.run(async () => {
+      // It may be gone with its category, which this device has to know to restore it elsewhere.
+      if (restore) await this.sync.sync();
+      await this.conflicts.resolveDeletedElsewhere(conflict, restore);
+    });
   }
 
   async resolveEdited(conflict: Conflict, deleteAnyway: boolean) {

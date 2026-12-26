@@ -8,7 +8,7 @@ import { ConflictsService } from './conflicts.service';
 import { LOCAL_DB } from './local-db';
 import { Note, Page } from './models';
 import { OutboxService } from './outbox.service';
-import { NotesStore } from './stores';
+import { CategoriesStore, NotesStore } from './stores';
 
 const note = (id: number, changes: Partial<Note> = {}): Note => ({
   id,
@@ -177,5 +177,46 @@ describe('conflicts', () => {
     await resolve;
     expect(notes.find(1)).toBeUndefined();
     expect(notes.find(5)?.text).toBe('eggs');
+  });
+
+  it('can restore it after the sync removed it from this device', async () => {
+    const update = notes.update(1, { text: 'eggs' });
+    http.expectOne(`${API}/api/notes/1/`).flush(null, { status: 404, statusText: 'Not Found' });
+    await update;
+    await flushPromises();
+    notes.removeRemote(1);
+
+    const resolve = conflicts.resolveDeletedElsewhere(conflicts.conflicts()[0], true);
+    const create = await next(`${API}/api/notes/`, 'POST');
+    expect(create.request.body).toMatchObject({ name: 'Shopping', text: 'eggs', category: 1 });
+    create.flush(note(5, { text: 'eggs' }));
+    await resolve;
+    expect(notes.find(5)?.text).toBe('eggs');
+    expect(conflicts.count()).toBe(0);
+  });
+
+  it('restores an item in an own category when its own is no longer shared with me', async () => {
+    const update = notes.update(1, { text: 'eggs' });
+    http.expectOne(`${API}/api/notes/1/`).flush(null, { status: 404, statusText: 'Not Found' });
+    await update;
+    await flushPromises();
+    notes.removeRemote(1);
+    const load = TestBed.inject(CategoriesStore).load();
+    http
+      .expectOne((r) => r.url === `${API}/api/categories/`)
+      .flush(
+        page([
+          { id: 7, name: 'Shared', role: 'editor' },
+          { id: 8, name: 'Mine', role: 'owner' },
+        ]),
+      );
+    await load;
+
+    const resolve = conflicts.resolveDeletedElsewhere(conflicts.conflicts()[0], true);
+    const create = await next(`${API}/api/notes/`, 'POST');
+    expect(create.request.body).toMatchObject({ text: 'eggs', category: 8 });
+    create.flush(note(5, { text: 'eggs', category: 8 }));
+    await resolve;
+    expect(conflicts.count()).toBe(0);
   });
 });

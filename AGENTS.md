@@ -214,6 +214,8 @@ Applies to categories, events, notes and tasks (everything on `OwnedModel`). New
 - **`version`** (read-only int): 1 on create, +1 on every save (API, admin, code —
   `OwnedModel.save`). Single-item responses (GET/POST/PUT/PATCH) carry `ETag: "<version>"`.
 - A queued edit or delete refused with 403 is undone on the device and reported.
+  An edit answered with 404 (deleted, or access lost) can be restored on the Sync page; if its
+  category is gone too, in one of the user's own.
 - **`If-Match`** on PUT, PATCH, DELETE: `3`, `"3"` or `W/"3"` (`*` = no check). Different from
   the current version → **409** `{"detail": "This item was changed elsewhere."
   (translated), "current": <item as GET returns it>}` and nothing changes. Absent → last
