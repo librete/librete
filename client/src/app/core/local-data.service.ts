@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { debounceTime, merge } from 'rxjs';
 
@@ -41,7 +42,7 @@ export class LocalDataService {
     // Other tabs of the PWA share the device data: tell them about changes, and refresh
     // when they change something.
     merge(...this.stores.map((store) => store.changed))
-      .pipe(debounceTime(250))
+      .pipe(debounceTime(250), takeUntilDestroyed())
       .subscribe(() => {
         if (!this.refreshing) this.channel.post('data');
       });

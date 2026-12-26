@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { debounceTime, merge } from 'rxjs';
@@ -147,6 +148,7 @@ export class ReminderScheduler {
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   private running: Promise<void> | null = null;
   private rerun = false;
@@ -177,7 +179,7 @@ export class ReminderScheduler {
       void this.sync();
     });
     merge(this.events.changed, this.tasks.changed, this.categories.changed, this.outbox.results)
-      .pipe(debounceTime(1000))
+      .pipe(debounceTime(1000), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => void this.sync());
     this.auth.signedOut.subscribe(() => void this.cancelAll());
     await this.sync();
