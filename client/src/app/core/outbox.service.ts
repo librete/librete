@@ -236,7 +236,6 @@ export class OutboxService {
     // One tab at a time; the queue is re-read inside the lock, so changes another tab made
     // or already sent are seen.
     this.flushing ??= this.lock(SYNC_LOCK, async () => {
-      await this.writing;
       await this.restore();
       return this.doFlush();
     }).finally(() => (this.flushing = null));
@@ -245,7 +244,14 @@ export class OutboxService {
 
   /** Loads the queue saved on this device (after the session has been restored). */
   async restore(): Promise<void> {
-    const { value } = await Preferences.get({ key: STORAGE_KEY }).catch(() => ({ value: null }));
+    let value: string | null;
+    let written: Promise<unknown>;
+    do {
+      written = this.writing;
+      await written;
+      ({ value } = await Preferences.get({ key: STORAGE_KEY }).catch(() => ({ value: null })));
+      // A change queued while reading isn't in what was read: read again, or it would be lost.
+    } while (written !== this.writing);
     if (!value) {
       // Nothing stored: nothing waiting (another tab may have sent it all).
       this._changes.set([]);
@@ -269,7 +275,11 @@ export class OutboxService {
     this._changes.set([]);
     this._idMap.set(new Map());
     this.cancelRetry();
-    await Preferences.remove({ key: STORAGE_KEY }).catch(() => undefined);
+    // After the writes still under way, which would bring the queue back.
+    this.writing = this.writing.then(() =>
+      Preferences.remove({ key: STORAGE_KEY }).catch(() => undefined),
+    );
+    await this.writing;
   }
 
   private async doFlush(): Promise<SyncResult> {

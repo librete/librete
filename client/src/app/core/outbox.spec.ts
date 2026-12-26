@@ -293,6 +293,14 @@ describe('offline outbox', () => {
     expect(other.count()).toBe(0);
   });
 
+  it('keeps a change made while the stored queue is being read', async () => {
+    setOnline(false);
+    const reading = outbox.restore();
+    await createOffline();
+    await reading;
+    expect(outbox.count()).toBe(2);
+  });
+
   it('is cleared when the user signs out', async () => {
     await createOffline();
     const logout = TestBed.inject(AuthService).logout();

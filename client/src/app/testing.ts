@@ -8,6 +8,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { API_URL } from './core/api';
 import { authInterceptor } from './core/auth.interceptor';
 import { LOCAL_DB, LibreteDatabase } from './core/local-db';
+import { TAB_CHANNEL } from './core/tabs';
 import { TokenStorage } from './core/token-storage';
 
 export const API = 'http://api.test';
@@ -38,6 +39,8 @@ export function setup(extra: (Provider | EnvironmentProviders)[] = []) {
       { provide: TokenStorage, useValue: storage },
       // A separate in-memory IndexedDB database per test.
       { provide: LOCAL_DB, useFactory: () => new LibreteDatabase(`test-${++databases}`) },
+      // No messages between tests: services of earlier ones would still answer them.
+      { provide: TAB_CHANNEL, useValue: { post: () => undefined, listen: () => undefined } },
       ...extra,
     ],
   });
