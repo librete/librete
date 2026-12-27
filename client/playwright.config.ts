@@ -56,6 +56,8 @@ export default defineConfig({
             DATABASE_URL:
               `sqlite:///${database}` +
               '?init_command=PRAGMA synchronous=OFF;PRAGMA journal_mode=MEMORY',
+            // The calendar feed's address must lead to this server.
+            PUBLIC_URL: 'http://127.0.0.1:8000',
             EMAIL_URL: `filemail:///${mailDir}`,
             ACCOUNT_EMAIL_VERIFICATION: 'mandatory',
             THROTTLE_ANON: '10000/minute',
