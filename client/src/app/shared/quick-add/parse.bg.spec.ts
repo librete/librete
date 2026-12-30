@@ -293,6 +293,122 @@ describe('parseQuickAdd (Bulgarian)', () => {
 
   it.each(rows)('%s', (text, expected) => check(text, expected));
 
+  describe('days of the month and other repetitions', () => {
+    const rules: [string, string, string | null][] = [
+      ['Наем всеки месец на 15-то число', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Наем на 15-то число всеки месец', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Наем на 15-то число на всеки месец', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Наем всяко 15-то число', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Наем всеки 15-ти', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Наем всеки месец на 15', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Наем всеки месец на 15 в 10', '2026-12-15 10:00', 'FREQ=MONTHLY'],
+      ['Наем ежемесечно на 20-ти', '2026-12-20 09:00', 'FREQ=MONTHLY'],
+      ['Наем в последния ден на всеки месец', '2026-11-30 09:00', 'FREQ=MONTHLY;BYMONTHDAY=-1'],
+      ['Наем в края на всеки месец', '2026-11-30 09:00', 'FREQ=MONTHLY;BYMONTHDAY=-1'],
+      ['Наем всеки първи понеделник', '2026-12-07 09:00', 'FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1'],
+      [
+        'Наем в първия понеделник на всеки месец',
+        '2026-12-07 09:00',
+        'FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1',
+      ],
+      [
+        'Наем всеки последен петък от месеца',
+        '2026-11-27 09:00',
+        'FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1',
+      ],
+      ['Наем всеки втори понеделник', '2026-11-23 09:00', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO'],
+      ['Наем всяко тримесечие', '2026-11-21 09:00', 'FREQ=MONTHLY;INTERVAL=3'],
+      ['Наем веднъж годишно', '2026-11-21 09:00', 'FREQ=YEARLY'],
+      ['Наем всеки декември', '2026-12-01 09:00', 'FREQ=YEARLY'],
+      ['Наем всяка година на 29 февруари', '2028-02-29 09:00', 'FREQ=YEARLY'],
+      ['Наем всеки 29.02', '2028-02-29 09:00', 'FREQ=YEARLY'],
+      ['Наем всеки месец в 15', '2026-11-21 15:00', 'FREQ=MONTHLY'],
+    ];
+
+    it.each(rules)('%s', (text, start, recurrence) => {
+      const result = parseQuickAdd(text, { language: 'bg', now: NOW });
+      expect(result).toMatchObject({ kind: 'event', title: 'Наем', recurrence });
+      expect(local(result.start)).toBe(start);
+    });
+
+    it('makes a due date of "до"', () => {
+      const result = parseQuickAdd('Наем до 5-то число всеки месец', { language: 'bg', now: NOW });
+      expect(result).toMatchObject({ kind: 'task', title: 'Наем', recurrence: 'FREQ=MONTHLY' });
+      expect(local(result.end)).toBe('2026-12-05 23:59');
+    });
+
+    it('keeps the words of a date the user removed', () => {
+      const result = parseQuickAdd('Подарък всеки декември 15 в 10', {
+        language: 'bg',
+        now: NOW,
+        ignoreDates: true,
+      });
+      expect(result).toMatchObject({
+        kind: 'task',
+        title: 'Подарък всеки декември 15 в 10',
+        start: null,
+        end: null,
+        recurrence: null,
+      });
+    });
+  });
+
+  describe('dates that repeat every year', () => {
+    const yearly: [string, string][] = [
+      ['Подарък всяка година на 15 декември', '2026-12-15'],
+      ['Подарък всяка година на 15-ти декември', '2026-12-15'],
+      ['Подарък 25.12 всяка година', '2026-12-25'],
+      ['25.12 всяка година Подарък', '2026-12-25'],
+      ['Подарък на 25.12 всяка година', '2026-12-25'],
+      ['Подарък всяка година на 25.12.', '2026-12-25'],
+      ['Подарък ежегодно на 25 декември', '2026-12-25'],
+      ['Подарък всеки 15 декември', '2026-12-15'],
+      ['Подарък на всеки 15-ти декември', '2026-12-15'],
+      ['Подарък всеки 25.12', '2026-12-25'],
+      ['Подарък всеки декември 15', '2026-12-15'],
+      ['Подарък всеки десември 15', '2026-12-15'],
+      ['Всеки декември 15 Подарък', '2026-12-15'],
+      ['Подарък всеки декември 15-ти', '2026-12-15'],
+      ['Подарък всяка година на декември 15', '2026-12-15'],
+      ['Подарък декември 15 всяка година', '2026-12-15'],
+      ['Подарък всеки 25.12.', '2026-12-25'],
+    ];
+
+    it.each(yearly)('%s (event)', (text, day) =>
+      check(text, {
+        kind: 'event',
+        title: 'Подарък',
+        start: `${day} 09:00`,
+        end: `${day} 10:00`,
+        recurrence: 'FREQ=YEARLY',
+      }),
+    );
+
+    it.each(yearly)('%s (task)', (text, day) => {
+      const result = parseQuickAdd(text, { language: 'bg', now: NOW, preferred: 'task' });
+      expect(result).toMatchObject({ kind: 'task', title: 'Подарък', recurrence: 'FREQ=YEARLY' });
+      expect(local(result.start)).toBe(`${day} 09:00`);
+      expect(result.end).toBeNull();
+    });
+
+    it('reads the day after the month', () => {
+      const parse = (text: string) => parseQuickAdd(text, { language: 'bg', now: NOW });
+      expect(local(parse('Среща декември 15 в 10').start)).toBe('2026-12-15 10:00');
+      expect(local(parse('Рожден ден всеки май 5').start)).toBe('2027-05-05 09:00');
+      expect(parse('Май 5 души').start).toBeNull();
+    });
+
+    it('understands a time and leaves amounts alone', () => {
+      check(
+        'Подарък всеки 25.12. в 10',
+        event('Подарък', '2026-12-25 10:00', '2026-12-25 11:00', { recurrence: 'FREQ=YEARLY' }),
+      );
+      expect(
+        parseQuickAdd('Тичане всеки 1.5 часа', { language: 'bg', now: NOW }).recurrence,
+      ).toBeNull();
+    });
+  });
+
   describe('around daylight saving time', () => {
     /** Събота, 24 октомври 2026, 10:00 (EEST); часовникът се връща в неделя в 04:00. */
     const autumn = new Date(2026, 9, 24, 10, 0);

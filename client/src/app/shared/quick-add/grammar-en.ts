@@ -1,10 +1,13 @@
 import { GB, ParsedResult } from 'chrono-node/en';
 
-import { recurrenceEn } from './recurrence';
+import { EN_MONTH, recurrenceEn } from './recurrence';
+import { DAY_MONTH, WORD_END, WORD_START } from './scanner';
 import { DateMatch, Grammar, Span } from './types';
 
 /** Words that make a date a due date ("by Friday"). */
 const DUE_BEFORE = /(?:^|\s)(by|until|till|due(?:\s+(?:on|by))?|before)\s+$/i;
+/** Words before a date that belong to it ("on the 15th of December"). */
+const ON_THE = /(?<=^|\s)(?:on\s+the|on|the)\s+$/i;
 
 /** Parts of the day without an hour. */
 const PARTS: [RegExp, number][] = [
@@ -18,6 +21,37 @@ const PARTS: [RegExp, number][] = [
 const NOUN_NIGHT =
   /(?<!\b(?:at|tomorrow|this|next|last|on|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+)\bnight\b/gi;
 
+/** "December 15", "Dec 25th", "December 15-17", but not "December 15:00" or "1 December 10am". */
+const MONTH_DAY = new RegExp(
+  `(?<!\\d(?:st|nd|rd|th)?\\s+(?:of\\s+)?)${WORD_START}((?:${EN_MONTH})\\.?)(\\s+)` +
+    `((?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?(?:\\s*[-–]\\s*\\d{1,2}(?:st|nd|rd|th)?)?)` +
+    `${WORD_END}(?![:.]\\d|\\s*[-–]\\s*\\d|\\s*[ap]\\.?m\\b)`,
+  'giu',
+);
+/** A blanked-out part after a month: chrono would drop the day before it ("25 Dec      "). */
+const MONTH_GAP = new RegExp(`${WORD_START}((?:${EN_MONTH})\\.?)(\\s{3,})`, 'giu');
+/** "on 25.12", "by 25.12": a date also without a repetition. */
+const DOTTED_AFTER_WORD = new RegExp(
+  `(?<=${WORD_START}(?:on|by|until|till|due|before)\\s+)${DAY_MONTH}`,
+  'giu',
+);
+const DOTTED = new RegExp(`(?<!\\bat\\s+)${DAY_MONTH}`, 'giu');
+
+/**
+ * Rewrites dates chrono misreads, keeping the length so that positions still fit:
+ * "December 15" (for chrono December 2015) as "15 December" and, after "on" or "by" and in
+ * yearly repetitions, "25.12" as "25/12".
+ */
+function readable(text: string, yearly: boolean): string {
+  const swapped = text
+    .replace(MONTH_DAY, (_, month: string, space: string, day: string) => day + space + month)
+    .replace(MONTH_GAP, (_, month: string, gap: string) => `${month} |${gap.slice(2)}`);
+  return swapped.replace(
+    yearly ? DOTTED : DOTTED_AFTER_WORD,
+    (_, day: string, _separator: string, month: string) => `${day}/${month}`,
+  );
+}
+
 function hasDay(result: ParsedResult): boolean {
   return (
     result.start.isCertain('day') ||
@@ -27,10 +61,10 @@ function hasDay(result: ParsedResult): boolean {
 }
 
 /** English dates and times through chrono-node (British day/month order). */
-export function datesEn(text: string, now: Date): DateMatch | null {
+export function datesEn(text: string, now: Date, yearly = false): DateMatch | null {
   // "Movie night tomorrow": chrono would read "night tomorrow" as tonight.
   const results = GB.parse(
-    text.replace(NOUN_NIGHT, (word) => ' '.repeat(word.length)),
+    readable(text, yearly).replace(NOUN_NIGHT, (word) => ' '.repeat(word.length)),
     now,
     {
       forwardDate: true,
@@ -83,9 +117,21 @@ export function datesEn(text: string, now: Date): DateMatch | null {
   }
 
   const spans: Span[] = used.map((result) => [result.index, result.index + result.text.length]);
+  used.forEach((result, i) => {
+    if (!hasDay(result)) return;
+    const [from, to] = spans[i];
+    const words = ON_THE.exec(text.slice(0, from));
+    // "25.12.": the last dot belongs to the date.
+    const dot = /\d\.\d+$/.test(text.slice(from, to)) && /^\.(?=\s|$)/.test(text.slice(to));
+    spans[i] = [from - (words?.[0].length ?? 0), to + (dot ? 1 : 0)];
+  });
   const before = DUE_BEFORE.exec(text.slice(0, spans[0][0]));
   if (before) spans[0] = [spans[0][0] - before[0].trimStart().length, spans[0][1]];
-  const end = first.end && first.start.isCertain('hour') ? first.end.date() : null;
+  // The end of a range, on the day of the start even when the day was somewhere else.
+  const range = used.find((result) => result.end && result.start.isCertain('hour'));
+  const end = range
+    ? new Date(start.getTime() + range.end!.date().getTime() - range.start.date().getTime())
+    : null;
   return { spans, start, end, hasTime: time, hasDay: day, due: Boolean(before) };
 }
 

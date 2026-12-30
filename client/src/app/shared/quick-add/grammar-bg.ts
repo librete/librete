@@ -61,6 +61,7 @@ const MONTHS: [string, number][] = [
   ['октомври', 10],
   ['ноември', 11],
   ['декември', 12],
+  ['десември', 12], // a common misspelling
   ['яну', 1],
   ['фев', 2],
   ['мар', 3],
@@ -158,11 +159,15 @@ const RANGE_DASH = rx(
 const DATE_MONTH = rx(
   `${S}(?:(на|до|от|в|във|за)\\s+)?(\\d{1,2})(?:-?(?:ви|ри|ти|ми))?\\s+(${MONTH})\\.?(?:\\s+(\\d{4})(?:\\s*г\\.?)?)?${E}`,
 );
+/** "декември 15", but not "декември 15:00" or "декември 15 ч". */
+const MONTH_DATE = rx(
+  `${S}(?:(на|до|от|в|във|за)\\s+)?(${MONTH})\\.?\\s+(\\d{1,2})(?:-?(?:ви|ри|ти|ми))?(?:\\s+(\\d{4})(?:\\s*г\\.?)?)?${E}(?![:.]\\d|\\s*(?:ч|часа)${E})`,
+);
 const TIME_PREFIXED = rx(
   `${S}(в|във|около|към|от|до)\\s+(?:около\\s+)?${TIME}${HOURS}(?:\\s+(${PARTS}))?${E}`,
 );
 const DATE_NUMERIC = rx(
-  `${S}(?:(на|до|от|за)\\s+)?(\\d{1,2})[./](\\d{1,2})(?:[./](\\d{4}|\\d{2}))?(?:\\s*г\\.)?(?![\\p{L}\\p{N}:/])(?!\\.\\d)(?!\\s*ч)`,
+  `${S}(?:(на|до|от|за)\\s+)?(\\d{1,2})[./](\\d{1,2})(?:[./](\\d{4}|\\d{2}))?(?:\\s*г\\.|\\.(?=\\s|$))?(?![\\p{L}\\p{N}:/])(?!\\.\\d)(?!\\s*ч)`,
 );
 const WEEKDAY_RX = rx(
   `${S}(?:(в|във|до|от|за)\\s+)?(?:(този|тази|това|идния|идната|следващия|следващата|следващ|следваща|другия|другата)\\s+)?(${WEEKDAY})${E}`,
@@ -176,7 +181,7 @@ const TIME_BARE = rx(
 );
 const PART_ALONE = rx(`${S}(?:(?:в|през)\\s+)?(${PARTS}|полунощ|тази\\s+вечер)${E}`);
 
-export function datesBg(text: string, now: Date): DateMatch | null {
+export function datesBg(text: string, now: Date, yearly = false): DateMatch | null {
   const scan = new Scanner(text);
   const today = startOfDay(now);
 
@@ -247,6 +252,19 @@ export function datesBg(text: string, now: Date): DateMatch | null {
         Number(date[2]),
         date[4] ? Number(date[4]) : undefined,
       );
+      due = isDue(date[1]);
+    }
+  }
+  if (!day) {
+    const resolve = (m: RegExpExecArray) =>
+      forwardDate(now, monthNumber(m[2]), Number(m[3]), m[4] ? Number(m[4]) : undefined);
+    // "май" also means "maybe" ("май 5 души"), so it needs a repetition.
+    const date = scan.take(
+      MONTH_DATE,
+      (m) => (yearly || monthNumber(m[2]) !== 5) && Boolean(resolve(m)),
+    );
+    if (date) {
+      day = resolve(date);
       due = isDue(date[1]);
     }
   }

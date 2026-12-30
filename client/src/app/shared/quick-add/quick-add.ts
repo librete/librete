@@ -233,7 +233,7 @@ interface Edits {
                   labelPlacement="stacked"
                   [label]="'quickAdd.start' | translate"
                   [value]="localInput(draft.start)"
-                  (ionChange)="edit({ start: dateOf($any($event).detail.value) })"
+                  (ionChange)="editDates({ start: dateOf($any($event).detail.value) })"
                 />
               }
               <ion-input
@@ -242,8 +242,17 @@ interface Edits {
                 labelPlacement="stacked"
                 [label]="(draft.kind === 'task' ? 'quickAdd.due' : 'quickAdd.end') | translate"
                 [value]="localInput(draft.end)"
-                (ionChange)="edit({ end: dateOf($any($event).detail.value) })"
+                (ionChange)="editDates({ end: dateOf($any($event).detail.value) })"
               />
+              @if (ignoreDates()) {
+                <ion-button fill="clear" size="small" (click)="ignoreDates.set(false)">
+                  {{ 'quickAdd.useDate' | translate }}
+                </ion-button>
+              } @else if (draft.dateFound) {
+                <ion-button fill="clear" size="small" (click)="removeDate()">
+                  {{ 'quickAdd.removeDate' | translate }}
+                </ion-button>
+              }
             </div>
           }
           @case ('category') {
@@ -328,6 +337,8 @@ export class QuickAdd {
   private readonly parser = signal<Parser | null>(null);
   private readonly kind = signal<QuickKind | null>(null);
   private readonly edits = signal<Partial<Edits>>({});
+  /** The user removed the date: its words stay in the name. */
+  protected readonly ignoreDates = signal(false);
   private readonly now = signal(new Date());
 
   private readonly parsed = computed<QuickAddResult | null>(() => {
@@ -340,6 +351,7 @@ export class QuickAdd {
       categories: this.categories.editable(),
       preferred: this.preferred(),
       forced: this.kind() ?? undefined,
+      ignoreDates: this.ignoreDates(),
     });
   });
 
@@ -442,12 +454,7 @@ export class QuickAdd {
     if (kind === this.draft()?.kind) return;
     this.kind.set(kind);
     // Dates depend on the type (due date vs event time): parse again.
-    this.edits.update((edits) => {
-      const rest = { ...edits };
-      delete rest.start;
-      delete rest.end;
-      return rest;
-    });
+    this.dropDateEdits();
   }
 
   toggle(chip: Chip) {
@@ -456,6 +463,28 @@ export class QuickAdd {
 
   edit(changes: Partial<Edits>) {
     this.edits.update((edits) => ({ ...edits, ...changes }));
+  }
+
+  /** A cleared date counts as removed. */
+  editDates(changes: Pick<Partial<Edits>, 'start' | 'end'>) {
+    this.edit(changes);
+    const draft = this.draft();
+    if (draft && !draft.start && (draft.kind === 'event' || !draft.end)) this.removeDate();
+  }
+
+  /** Takes the date and the repetition away and puts their words back into the name. */
+  removeDate() {
+    if (this.parsed()?.dateFound) this.ignoreDates.set(true);
+    this.dropDateEdits();
+  }
+
+  private dropDateEdits() {
+    this.edits.update((edits) => {
+      const rest = { ...edits };
+      delete rest.start;
+      delete rest.end;
+      return rest;
+    });
   }
 
   protected localInput(date: Date | null) {
@@ -474,6 +503,7 @@ export class QuickAdd {
 
   private reset() {
     this.kind.set(null);
+    this.ignoreDates.set(false);
     this.edits.set({});
     this.editing.set(null);
   }

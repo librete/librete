@@ -50,6 +50,8 @@ Bulgarian:
 | `Dentist tomorrow 15:00 @Clinic #Personal` | An event with a place and a category |
 | `Pay rent by Friday !high` | A task with a due date and a priority |
 | `Team meeting every Monday 10:00` | A repeating event |
+| `Send cards every year on December 15`, `Send cards 15.12 every year` | An event that repeats every year on that date |
+| `Pay rent by the 5th of every month` | A task due on that day each month |
 | `note: Gift ideas` | A note |
 
 ### Reminders

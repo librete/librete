@@ -96,6 +96,9 @@ describe('repeat rules', () => {
     expect(describeRule('FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1;COUNT=5', 'en-GB', translate)).toBe(
       'repeat.rule.times{"rule":"repeat.rule.onWeekday{\\"rule\\":\\"repeat.rule.monthly{\\\\\\"count\\\\\\":1}\\",\\"position\\":\\"-1\\",\\"day\\":\\"Friday\\"}","count":5}',
     );
+    expect(describeRule('FREQ=MONTHLY;BYMONTHDAY=-1', 'en-GB', translate)).toBe(
+      'repeat.rule.onLastDay{"rule":"repeat.rule.monthly{\\"count\\":1}"}',
+    );
     expect(describeRule('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', 'en-GB', translate)).toBe(
       'repeat.rule.custom',
     );

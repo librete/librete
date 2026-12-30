@@ -469,6 +469,206 @@ describe('parseQuickAdd (English)', () => {
 
   it.each(rows)('%s', (text, expected) => check(text, expected));
 
+  describe('days of the month and other repetitions', () => {
+    const rules: [string, string, string | null][] = [
+      ['Rent every month on the 15th', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Rent on the 15th of every month', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Rent every 15th', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['every 15th Rent', '2026-12-15 09:00', 'FREQ=MONTHLY'],
+      ['Rent monthly on the 1st', '2026-12-01 09:00', 'FREQ=MONTHLY'],
+      ['Rent every 1st of the month at 10:00', '2026-12-01 10:00', 'FREQ=MONTHLY'],
+      ['Rent every 3 months on the 15th', '2026-12-15 09:00', 'FREQ=MONTHLY;INTERVAL=3'],
+      ['Rent on the 20th of every month at 18:00', '2026-11-20 18:00', 'FREQ=MONTHLY'],
+      ['Rent every 31st', '2026-12-31 09:00', 'FREQ=MONTHLY'],
+      ['Rent on the last day of every month', '2026-11-30 09:00', 'FREQ=MONTHLY;BYMONTHDAY=-1'],
+      ['Rent every month on the last day', '2026-11-30 09:00', 'FREQ=MONTHLY;BYMONTHDAY=-1'],
+      ['Rent at the end of every month', '2026-11-30 09:00', 'FREQ=MONTHLY;BYMONTHDAY=-1'],
+      [
+        'Rent on the first Monday of every month',
+        '2026-12-07 09:00',
+        'FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1',
+      ],
+      ['Rent every first Monday', '2026-12-07 09:00', 'FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1'],
+      [
+        'Rent every last Friday of the month',
+        '2026-11-27 09:00',
+        'FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1',
+      ],
+      [
+        'Rent every third Monday of the month',
+        '2026-12-21 09:00',
+        'FREQ=MONTHLY;BYDAY=MO;BYSETPOS=3',
+      ],
+      ['Rent every second Monday', '2026-11-23 09:00', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO'],
+      ['Rent every 2nd day', '2026-11-21 09:00', 'FREQ=DAILY;INTERVAL=2'],
+      ['Rent every quarter', '2026-11-21 09:00', 'FREQ=MONTHLY;INTERVAL=3'],
+      ['Rent quarterly on the 20th', '2026-12-20 09:00', 'FREQ=MONTHLY;INTERVAL=3'],
+      ['Rent once a year', '2026-11-21 09:00', 'FREQ=YEARLY'],
+      ['Rent every December', '2026-12-01 09:00', 'FREQ=YEARLY'],
+      ['Rent every year on 29 February', '2028-02-29 09:00', 'FREQ=YEARLY'],
+      ['Rent every February 29', '2028-02-29 09:00', 'FREQ=YEARLY'],
+      ['Rent every 29.02', '2028-02-29 09:00', 'FREQ=YEARLY'],
+      ['Rent on 29.02 every year at 18:00', '2028-02-29 18:00', 'FREQ=YEARLY'],
+      ['Rent on 25.12', '2026-12-25 09:00', null],
+      ['Rent on 25.12 at 10:00', '2026-12-25 10:00', null],
+    ];
+
+    it.each(rules)('%s', (text, start, recurrence) => {
+      const result = parseQuickAdd(text, { language: 'en', now: NOW });
+      expect(result).toMatchObject({ kind: 'event', title: 'Rent', recurrence });
+      expect(local(result.start)).toBe(start);
+    });
+
+    it('makes a due date of "by"', () => {
+      const result = parseQuickAdd('Rent by the 5th of every month', { language: 'en', now: NOW });
+      expect(result).toMatchObject({ kind: 'task', title: 'Rent', recurrence: 'FREQ=MONTHLY' });
+      expect(local(result.end)).toBe('2026-12-05 23:59');
+    });
+
+    it('leaves other ordinals in the title', () => {
+      const parse = (text: string) => parseQuickAdd(text, { language: 'en', now: NOW });
+      expect(parse('Meet the 2nd team every month').title).toBe('Meet the 2nd team');
+      expect(parse('Read the 3rd chapter')).toMatchObject({
+        title: 'Read the 3rd chapter',
+        recurrence: null,
+      });
+    });
+
+    it('keeps the words of a date the user removed', () => {
+      const result = parseQuickAdd('Gift every year on 25.12 at 10:00', {
+        language: 'en',
+        now: NOW,
+        ignoreDates: true,
+      });
+      expect(result).toMatchObject({
+        kind: 'task',
+        title: 'Gift every year on 25.12 at 10:00',
+        start: null,
+        end: null,
+        recurrence: null,
+      });
+    });
+  });
+
+  describe('dates that repeat every year', () => {
+    const yearly: [string, string][] = [
+      ['Gift every year on 15th of December', '2026-12-15'],
+      ['Gift every year on December 15', '2026-12-15'],
+      ['Gift 25.12 every year', '2026-12-25'],
+      ['25.12 every year Gift', '2026-12-25'],
+      ['Gift every year 25.12', '2026-12-25'],
+      ['Gift every year on 25.12', '2026-12-25'],
+      ['Gift every year on 25.12.', '2026-12-25'],
+      ['Gift every year on the 15th of December', '2026-12-15'],
+      ['Gift every year on December 15th', '2026-12-15'],
+      ['Gift each year on Dec 25', '2026-12-25'],
+      ['Gift Dec. 25 every year', '2026-12-25'],
+      ['Gift annually on 25 December', '2026-12-25'],
+      ['Gift 25/12 every year', '2026-12-25'],
+      ['Gift 10.12 every year', '2026-12-10'],
+      ['Gift every 15th of December', '2026-12-15'],
+      ['Gift every 15 December', '2026-12-15'],
+      ['Gift every December 15', '2026-12-15'],
+      ['Gift every 25.12', '2026-12-25'],
+      ['Gift every 25/12', '2026-12-25'],
+      ['Gift 25 December every year', '2026-12-25'],
+      ['Gift December 25 every year', '2026-12-25'],
+      ['Gift on 25 Dec yearly', '2026-12-25'],
+      ['Gift on the 25th of December every year', '2026-12-25'],
+    ];
+
+    it.each(yearly)('%s (event)', (text, day) =>
+      check(text, {
+        kind: 'event',
+        title: 'Gift',
+        start: `${day} 09:00`,
+        end: `${day} 10:00`,
+        recurrence: 'FREQ=YEARLY',
+      }),
+    );
+
+    it.each(yearly)('%s (task)', (text, day) => {
+      const result = parseQuickAdd(text, { language: 'en', now: NOW, preferred: 'task' });
+      expect(result).toMatchObject({ kind: 'task', title: 'Gift', recurrence: 'FREQ=YEARLY' });
+      expect(local(result.start)).toBe(`${day} 09:00`);
+      expect(result.end).toBeNull();
+    });
+
+    const others: [string, Expected][] = [
+      [
+        'Gift on 25.12 yearly at 18:00',
+        {
+          kind: 'event',
+          title: 'Gift',
+          start: '2026-12-25 18:00',
+          end: '2026-12-25 19:00',
+          recurrence: 'FREQ=YEARLY',
+        },
+      ],
+      [
+        'Gift every year on 5.05 10:00-12:00',
+        {
+          kind: 'event',
+          title: 'Gift',
+          start: '2027-05-05 10:00',
+          end: '2027-05-05 12:00',
+          recurrence: 'FREQ=YEARLY',
+        },
+      ],
+      [
+        'Gift every 2 years on 25.12',
+        {
+          kind: 'event',
+          title: 'Gift',
+          start: '2026-12-25 09:00',
+          end: '2026-12-25 10:00',
+          recurrence: 'FREQ=YEARLY;INTERVAL=2',
+        },
+      ],
+      [
+        'Gift every year by 25.12',
+        { kind: 'task', title: 'Gift', end: '2026-12-25 23:59', recurrence: 'FREQ=YEARLY' },
+      ],
+      // Not dates.
+      [
+        'Fee every year at 10.12',
+        {
+          kind: 'event',
+          title: 'Fee',
+          start: '2026-11-21 10:12',
+          end: '2026-11-21 11:12',
+          recurrence: 'FREQ=YEARLY',
+        },
+      ],
+      [
+        'Buy 1.5 kg rice every year',
+        {
+          kind: 'event',
+          title: 'Buy 1.5 kg rice',
+          start: '2026-11-21 09:00',
+          end: '2026-11-21 10:00',
+          recurrence: 'FREQ=YEARLY',
+        },
+      ],
+      ['Gift 25.12', { kind: 'task', title: 'Gift 25.12', recurrence: null }],
+    ];
+    it.each(others)('%s', (text, expected) => check(text, expected));
+  });
+
+  it('reads the number after a month as the day', () => {
+    const start = (text: string) => local(parseQuickAdd(text, { language: 'en', now: NOW }).start);
+    expect(start('Dentist December 15 at 10:00')).toBe('2026-12-15 10:00');
+    expect(start('Trip December 15-17')).toBe('2026-12-15 09:00');
+    expect(start('Trip Dec 25, 2027')).toBe('2027-12-25 09:00');
+    const range = parseQuickAdd('Gift 25 December every year 10:00-12:00', {
+      language: 'en',
+      now: NOW,
+    });
+    expect(local(range.start)).toBe('2026-12-25 10:00');
+    expect(local(range.end)).toBe('2026-12-25 12:00');
+    expect(start('Call 1 December 10am')).toBe('2026-12-01 10:00');
+  });
+
   describe('around daylight saving time', () => {
     /** Saturday, 24 October 2026, 10:00 (EEST); clocks go back on Sunday at 04:00. */
     const autumn = new Date(2026, 9, 24, 10, 0);

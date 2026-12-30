@@ -471,7 +471,9 @@
     "unknownCategory": "There is no category “{name}”; the text stays in the name.",
     "add": "Add",
     "syntax": "Also: @place, #category, and !high for a task’s priority",
-    "shareTitle": "Save to Librete"
+    "shareTitle": "Save to Librete",
+    "removeDate": "Remove date",
+    "useDate": "Use the date in the text"
   },
   "markdown": {
     "edit": "Edit",
@@ -528,7 +530,8 @@
       "onWeekday": "{rule} on the {position, select, 1{first} 2{second} 3{third} 4{fourth} other{last}} {day}",
       "times": "{rule}, {count, plural, one{once} other{# times}}",
       "until": "{rule}, until {date}",
-      "custom": "Custom repetition"
+      "custom": "Custom repetition",
+      "onLastDay": "{rule} on the last day"
     }
   },
   "assistant": {

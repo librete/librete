@@ -27,12 +27,17 @@ export interface RecurrenceMatch {
   rrule: string;
   /** Days of the week (0 = Sunday) the rule falls on, to place the first occurrence. */
   weekdays: number[];
+  /** Whether the rule falls on a day, for rules on a day of the month or of the year. */
+  on?: (day: Date) => boolean;
+  /** Introduced by "by"/"до" ("by the 5th of every month"): a task's due date. */
+  due?: boolean;
 }
 
 /** The language-specific part of the quick add parser. */
 export interface Grammar {
   /** Finds the date/time in `text` (other parts of the input are blanked out). */
-  dates(text: string, now: Date): DateMatch | null;
+  /** `yearly`: the input repeats every year, so "25.12" is a date rather than a number. */
+  dates(text: string, now: Date, yearly?: boolean): DateMatch | null;
   recurrence(text: string): RecurrenceMatch | null;
 }
 
@@ -49,6 +54,8 @@ export interface QuickAddResult {
   end: Date | null;
   /** A time of day was given (else a default time is used). */
   hasTime: boolean;
+  /** The text had a date, time or repetition (which the user can remove). */
+  dateFound?: boolean;
   /** Matched category (`#name`), or null. */
   category: { id: number; name: string } | null;
   /** `#name` that matches no category: kept in the title, shown as a warning. */

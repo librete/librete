@@ -73,6 +73,58 @@ test('quick add a task with a priority on the tasks list', async ({ page }) => {
     .toBe('high');
 });
 
+test('quick add an event and a task that repeat every year on a date', async ({ page }) => {
+  const client = await api(page);
+  const isDay = (value: string, month: number, day: number) => {
+    const date = new Date(value);
+    return date.getMonth() === month - 1 && date.getDate() === day;
+  };
+
+  const home = quickAdd(page);
+  await home.input.fill('Send cards every year on December 15');
+  await expect(home.preview.locator('ion-chip', { hasText: 'Every year' })).toBeVisible();
+  await home.input.press('Enter');
+  await expect.poll(async () => (await client.get('events')).results.length).toBe(1);
+  const [event] = (await client.get('events')).results;
+  expect(event).toMatchObject({ name: 'Send cards', recurrence: 'FREQ=YEARLY' });
+  expect(isDay(event.start_date, 12, 15)).toBe(true);
+
+  await navigate(page, 'Tasks');
+  const tasks = quickAdd(page, 'app-task-list');
+  await tasks.input.fill('Buy gifts 25.12 every year');
+  await expect(tasks.preview.locator('ion-chip', { hasText: 'Every year' })).toBeVisible();
+  await tasks.input.press('Enter');
+  await expect.poll(async () => (await client.get('tasks')).results.length).toBe(1);
+  const [task] = (await client.get('tasks')).results;
+  expect(task).toMatchObject({ name: 'Buy gifts', repeat: 'FREQ=YEARLY' });
+  expect(isDay(task.start_date, 12, 25)).toBe(true);
+});
+
+test('removing the date puts its words back into the name', async ({ page }) => {
+  const quick = quickAdd(page);
+  await quick.input.fill('Gift every year on 25.12');
+  await expect(quick.preview.locator('.title')).toHaveText('Gift');
+  await quick.preview.locator('ion-chip').first().click();
+  await quick.preview.locator('ion-button', { hasText: 'Remove date' }).click();
+  await expect(quick.preview.locator('.title')).toHaveText('Gift every year on 25.12');
+  await expect(quick.preview.locator('ion-chip.repeat')).toHaveCount(0);
+
+  await quick.preview.locator('ion-button', { hasText: 'Use the date in the text' }).click();
+  await expect(quick.preview.locator('.title')).toHaveText('Gift');
+  await quick.preview.locator('ion-button', { hasText: 'Remove date' }).click();
+  await quick.add.click();
+
+  const client = await api(page);
+  await expect.poll(async () => (await client.get('tasks')).results.length).toBe(1);
+  const [task] = (await client.get('tasks')).results;
+  expect(task).toMatchObject({
+    name: 'Gift every year on 25.12',
+    start_date: null,
+    end_date: null,
+    repeat: null,
+  });
+});
+
 test('quick add a repeating task', async ({ page }) => {
   await navigate(page, 'Tasks');
   const quick = quickAdd(page, 'app-task-list');
@@ -116,6 +168,24 @@ test('quick add a note and switch the type in the preview', async ({ page }) => 
   await expect
     .poll(async () => (await client.get('events')).results.map((e: { name: string }) => e.name))
     .toEqual(['Call the plumber']);
+});
+
+test('quick add a yearly task in Bulgarian', async ({ page }) => {
+  const client = await api(page);
+  await navigate(page, 'Settings');
+  await page.locator('ion-segment-button', { hasText: 'Български' }).click();
+  await expect(page.locator('ion-title', { hasText: 'Настройки' }).first()).toBeVisible();
+
+  await navigate(page, 'Задачи');
+  const quick = quickAdd(page, 'app-task-list');
+  await quick.input.fill('Подарък всеки декември 15');
+  await expect(quick.preview.locator('ion-chip', { hasText: 'Всяка година' })).toBeVisible();
+  await quick.input.press('Enter');
+  await expect.poll(async () => (await client.get('tasks')).results.length).toBe(1);
+  const [task] = (await client.get('tasks')).results;
+  expect(task).toMatchObject({ name: 'Подарък', repeat: 'FREQ=YEARLY' });
+  const start = new Date(task.start_date);
+  expect([start.getMonth(), start.getDate()]).toEqual([11, 15]);
 });
 
 test('quick add an event in Bulgarian', async ({ page }) => {

@@ -8,6 +8,8 @@ import { Grammar, QuickAddResult, QuickKind, Span } from './types';
 export const DEFAULT_EVENT_HOUR = 9;
 /** Length of an event without an end. */
 export const DEFAULT_EVENT_MINUTES = 60;
+/** How far ahead the first day of a repetition can be (29 February: 8 years around 2100). */
+const MAX_DAYS_AHEAD = 366 * 8 + 1;
 /** Longest note name taken from the text; the full text is the note's body. */
 export const NOTE_NAME_LENGTH = 80;
 
@@ -50,6 +52,8 @@ export interface QuickAddOptions {
   preferred?: QuickKind;
   /** Type chosen in the preview: wins over a prefix. */
   forced?: QuickKind;
+  /** The user removed the date: its words and the repetition stay in the title. */
+  ignoreDates?: boolean;
 }
 
 /** The input with parts taken out (removed) or protected from date parsing (hidden). */
@@ -161,7 +165,8 @@ function nextFullHour(now: Date): Date {
  * - otherwise a due date ("by Friday", "до петък") or a priority makes a task, another
  *   date or a repetition makes an event, and anything else is a task;
  * - `#category`, `@location` (up to the next # or !), `!high`/`!висок`;
- * - "every Monday"/"всеки понеделник" give an RRULE in `recurrence`.
+ * - "every Monday"/"всеки понеделник" give an RRULE in `recurrence`, and so do dates:
+ *   "every year on December 15", "25.12 every year", "every 25.12"/"всеки 25.12".
  */
 export function parseQuickAdd(line: string, options: QuickAddOptions): QuickAddResult {
   const now = options.now ?? new Date();
@@ -205,13 +210,16 @@ export function parseQuickAdd(line: string, options: QuickAddOptions): QuickAddR
 
   const location = findLocation(input);
   const priority = findPriority(input);
-  const recurrence = grammar.recurrence(input.masked());
+  const recurrence = options.ignoreDates ? null : grammar.recurrence(input.masked());
   recurrence?.spans.forEach((span) => input.remove(span));
-  const date = grammar.dates(input.masked(), now);
+  const date = options.ignoreDates
+    ? null
+    : grammar.dates(input.masked(), now, recurrence?.rrule.startsWith('FREQ=YEARLY'));
   date?.spans.forEach((span) => input.remove(span));
 
   const kind: QuickKind =
-    forced ?? (date?.due || priority ? 'task' : date || recurrence ? 'event' : 'task');
+    forced ??
+    (date?.due || recurrence?.due || priority ? 'task' : date || recurrence ? 'event' : 'task');
 
   // Start and length of what was understood.
   let start = date?.start ?? null;
@@ -222,12 +230,15 @@ export function parseQuickAdd(line: string, options: QuickAddOptions): QuickAddR
     // A time that has passed today means tomorrow.
     start = atTime(addDays(start, 1), start.getHours(), start.getMinutes());
   }
-  if (recurrence?.weekdays.length && !date?.hasDay) {
+  const weekdays = recurrence?.weekdays ?? [];
+  const fallsOn =
+    recurrence?.on ?? (weekdays.length ? (day: Date) => weekdays.includes(day.getDay()) : null);
+  if (fallsOn && !date?.hasDay) {
     // "every Monday 10:00": the first Monday (today if it is still to come).
     const today = startOfDay(now);
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < MAX_DAYS_AHEAD; i++) {
       const day = addDays(today, i);
-      if (!recurrence.weekdays.includes(day.getDay())) continue;
+      if (!fallsOn(day)) continue;
       const candidate = hasTime ? atTime(day, start!.getHours(), start!.getMinutes()) : day;
       const first = hasTime ? candidate : kind === 'event' ? atTime(day, DEFAULT_EVENT_HOUR) : null;
       if (i > 0 || !first || first >= now) {
@@ -242,7 +253,7 @@ export function parseQuickAdd(line: string, options: QuickAddOptions): QuickAddR
   if (kind === 'event') {
     if (!start) start = nextFullHour(now);
     else if (!hasTime) start = atTime(start, DEFAULT_EVENT_HOUR);
-    if (!date?.hasDay && !recurrence?.weekdays.length && start < now) {
+    if (!date?.hasDay && !fallsOn && start < now) {
       // A repetition without a day whose first time today has passed starts tomorrow.
       start = atTime(addDays(start, 1), start.getHours(), start.getMinutes());
     }
@@ -262,6 +273,7 @@ export function parseQuickAdd(line: string, options: QuickAddOptions): QuickAddR
     start,
     end,
     hasTime,
+    dateFound: Boolean(date || recurrence),
     category,
     unknownCategory: unknown,
     location,

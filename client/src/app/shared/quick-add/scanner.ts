@@ -4,6 +4,15 @@ import { Span } from './types';
 export const WORD_START = '(?<![\\p{L}\\p{N}])';
 export const WORD_END = '(?![\\p{L}\\p{N}])';
 
+/** What makes a number like "1.5" an amount, not a date. */
+const UNITS =
+  'h|hrs?|hours?|min|mins|minutes?|days?|weeks?|months?|years?|kg|g|km|m|miles?|l|lit(?:er|re)s?|percent|usd|eur|euros?|' +
+  'ч|час|часа|мин|минути|дни|дена|седмици|месеца|години|кг|г(?!\\.)|км|м|л|литра|лв|лева|евро';
+/** Day and month as "25.12", "25.12." or "5/06" (groups: day, separator, month), but not "1.5 kg". */
+export const DAY_MONTH =
+  '(?<![\\p{L}\\p{N}.,:/$€£-])(0?[1-9]|[12]\\d|3[01])([./])(0?[1-9]|1[0-2])' +
+  `(?![\\p{L}\\p{N}:/%])(?![.,]\\d)(?!\\s*(?:[%$€£]|(?:${UNITS})(?![\\p{L}\\p{N}])))`;
+
 /**
  * Finds patterns in a text one after another; every match is blanked out (replaced by
  * spaces of the same length), so later patterns cannot match the same words and spans keep

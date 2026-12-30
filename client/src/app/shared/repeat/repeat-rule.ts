@@ -159,8 +159,13 @@ export function describeRule(
   translate: Translate,
   timeZone = 'UTC',
 ): string {
-  const spec = parseRule(rule, timeZone);
-  if (!spec) return translate('repeat.rule.custom');
+  // "The last day of the month" (from quick add) is no choice in the editor, but has a name.
+  const known = rule.replace(/;BYMONTHDAY=-1(?=;|$)/i, '');
+  const lastDay = known !== rule;
+  const spec = parseRule(known, timeZone);
+  if (!spec || (lastDay && (spec.freq !== 'MONTHLY' || spec.monthlyWeekday))) {
+    return translate('repeat.rule.custom');
+  }
   const key = spec.freq.toLowerCase();
   let text = translate(`repeat.rule.${key}`, { count: spec.interval });
   if (spec.weekdays.length) {
@@ -173,6 +178,7 @@ export function describeRule(
             days: dayNames(spec.weekdays, locale, 'short'),
           });
   }
+  if (lastDay) text = translate('repeat.rule.onLastDay', { rule: text });
   if (spec.monthlyWeekday) {
     text = translate('repeat.rule.onWeekday', {
       rule: text,

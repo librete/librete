@@ -471,7 +471,9 @@
     "unknownCategory": "Няма категория „{name}“; текстът остава в името.",
     "add": "Добави",
     "syntax": "Още: @място, #категория и !висок за приоритет на задача",
-    "shareTitle": "Запазване в Librete"
+    "shareTitle": "Запазване в Librete",
+    "removeDate": "Премахване на датата",
+    "useDate": "Използване на датата от текста"
   },
   "markdown": {
     "edit": "Редакция",
@@ -528,7 +530,8 @@
       "onWeekday": "{rule}, {position, select, 1{първия} 2{втория} 3{третия} 4{четвъртия} other{последния}} {day}",
       "times": "{rule}, {count, plural, one{веднъж} other{# пъти}}",
       "until": "{rule}, до {date}",
-      "custom": "Друго повторение"
+      "custom": "Друго повторение",
+      "onLastDay": "{rule} в последния ден"
     }
   },
   "assistant": {

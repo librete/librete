@@ -227,8 +227,15 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   date or repetition → event > task. Event without time 09:00, 1 h; due date without time
   23:59; a passed time without a day means tomorrow. Tests use a fixed `now` and set
   `TZ=Europe/Sofia`. The parser (with chrono) is a lazy chunk loaded on first focus.
+- Monthly rules take a day ("every 15th", "on the last day of every month" = `BYMONTHDAY=-1`,
+  "every first Monday"); `RecurrenceMatch.on` finds their first day. "Remove date" in the preview
+  parses again with `ignoreDates`, so the words of the date and repetition return to the name.
 - Repetitions ("every Monday", "всеки понеделник") become an RRULE in `recurrence`; the
   save path (`toQuickAddInput`) sends it as `Event.recurrence` / `Task.repeat`.
+  A date with "every year", or right after "every" ("every December 15", "всеки 25.12"), repeats
+  yearly. In English a dotted date without a year ("25.12") counts as a date only then or after
+  "on"/"by", and
+  `readable()` rewrites dates chrono misreads ("December 15" = December 2015).
 - **Markdown** (`shared/markdown/`): notes stay plain text. `renderMarkdown` = marked (GFM,
   breaks) + DOMPurify; raw HTML is escaped, links get `target=_blank rel=noopener
   noreferrer`. `MarkdownView` sets `innerHTML` itself (Angular's sanitizer would drop the
