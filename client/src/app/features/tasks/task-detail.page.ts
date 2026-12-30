@@ -23,6 +23,7 @@ import { Task } from '../../core/models';
 import { CategoriesStore, TasksStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
+import { injectLeaveDeleted } from '../../shared/leave-deleted';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { ReminderPipe } from '../../shared/reminders';
 import { RepeatRulePipe } from '../../shared/repeat/repeat-rule.pipe';
@@ -62,6 +63,11 @@ export default class TaskDetailPage {
   private readonly store = inject(TasksStore);
   protected readonly categories = inject(CategoriesStore);
   private readonly router = inject(Router);
+  /** Subtasks are deleted too, and one of them may be the previous page. */
+  private readonly leaveDeleted = injectLeaveDeleted('/tasks', (url) => {
+    const id = /^\/tasks\/(-?\d+)/.exec(url)?.[1];
+    return id !== undefined && !this.store.find(Number(id));
+  });
   private readonly ui = inject(UiService);
   protected readonly assistant = inject(AssistantService);
 
@@ -130,7 +136,7 @@ export default class TaskDetailPage {
     try {
       await this.store.remove(task.id);
       await this.ui.toast('tasks.delete.done');
-      await this.router.navigateByUrl('/tasks', { replaceUrl: true });
+      await this.leaveDeleted();
     } catch (error) {
       await this.ui.error(error);
     }

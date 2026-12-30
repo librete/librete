@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -16,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CategoriesStore, NotesStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
+import { injectLeaveDeleted } from '../../shared/leave-deleted';
 import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { taskProgress, toggleTask } from '../../shared/markdown/markdown';
 import { MarkdownView } from '../../shared/markdown/markdown-view';
@@ -47,7 +48,7 @@ import { SyncMarkerNote } from '../../shared/sync-marker-note';
 export default class NoteDetailPage {
   private readonly store = inject(NotesStore);
   private readonly categories = inject(CategoriesStore);
-  private readonly router = inject(Router);
+  private readonly leaveDeleted = injectLeaveDeleted('/notes');
   private readonly ui = inject(UiService);
 
   readonly id = input.required<string>();
@@ -103,7 +104,7 @@ export default class NoteDetailPage {
     try {
       await this.store.remove(note.id);
       await this.ui.toast('notes.delete.done');
-      await this.router.navigateByUrl('/notes', { replaceUrl: true });
+      await this.leaveDeleted();
     } catch (error) {
       await this.ui.error(error);
     }

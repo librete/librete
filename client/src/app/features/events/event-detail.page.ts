@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -18,6 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CategoriesStore, EventsStore } from '../../core/stores';
 import { UiService } from '../../core/ui.service';
 import { categoryColor } from '../../shared/colors';
+import { injectLeaveDeleted } from '../../shared/leave-deleted';
 import { LocalDatePipe, PeriodPipe } from '../../shared/local-date.pipe';
 import { RepeatRulePipe } from '../../shared/repeat/repeat-rule.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
@@ -53,7 +54,7 @@ import { ReminderPipe } from '../../shared/reminders';
 export default class EventDetailPage {
   private readonly store = inject(EventsStore);
   private readonly categories = inject(CategoriesStore);
-  private readonly router = inject(Router);
+  private readonly leaveDeleted = injectLeaveDeleted('/events');
   private readonly ui = inject(UiService);
 
   /** Route parameter. */
@@ -91,7 +92,7 @@ export default class EventDetailPage {
     try {
       await this.store.remove(event.id);
       await this.ui.toast('events.delete.done');
-      await this.router.navigateByUrl('/events', { replaceUrl: true });
+      await this.leaveDeleted();
     } catch (error) {
       await this.ui.error(error);
     }

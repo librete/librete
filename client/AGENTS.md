@@ -126,6 +126,8 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   `fromLocalInput` (`shared/dates.ts`). Display with the `localDate` pipe.
 - Every user-visible string goes through translate; add keys to **both** JSON files and run
   `npm run check:i18n`. No literal apostrophes in ICU strings (use ’ and “ ”).
+- After deleting the item a detail page shows, leave with `injectLeaveDeleted(list)`: it goes back
+  to where the item was opened from (category, search…), like the back button.
 - Pages are `export default class XxxPage` (for `loadComponent`), route params arrive as
   inputs (`id = input<string>()`), query params too (`?category=`, `?parent=`).
 - Sync model: creates send a `client_id` (idempotent), edits/deletes send `If-Match:
