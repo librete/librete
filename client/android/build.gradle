@@ -24,6 +24,19 @@ allprojects {
     }
 }
 
+// Capacitor plugins written in Kotlin either ask for a JDK 21 of their own or follow the JDK
+// that runs Gradle. Compile them all with that JDK, for the same Java 21 bytecode as the rest.
+subprojects {
+    afterEvaluate {
+        if (plugins.hasPlugin('org.jetbrains.kotlin.android')) {
+            kotlin.jvmToolchain(JavaVersion.current().majorVersion.toInteger())
+            tasks.withType(kotlin.class.classLoader.loadClass('org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile')).configureEach {
+                compilerOptions.jvmTarget.set(compilerOptions.jvmTarget.type.fromTarget('21'))
+            }
+        }
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }

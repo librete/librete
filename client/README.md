@@ -45,7 +45,10 @@ npm run build        # PWA in www/ — deploy with ../server/deploy (see its REA
 
 ### Android
 
-Requires Android Studio (Android SDK) and Java 21.
+Requires Android Studio (Android SDK) and Java 25. Gradle runs on Java 25
+(`android/gradle/gradle-daemon-jvm.properties`): started with another version (17 or newer), it
+looks for an installed Java 25 and otherwise downloads one. The app's bytecode stays at Java 21,
+which Capacitor sets.
 
 ```bash
 npm run android      # production build, sync, open in Android Studio
