@@ -48,6 +48,7 @@ const FIELD_LABELS: Record<string, string> = {
   finished_at: 'tasks.fields.finishedAt',
   reminders: 'reminders.title',
   color: 'categories.fields.color',
+  delete_finished_after: 'categories.fields.deleteFinishedAfter',
 };
 
 /** Sync status, changes waiting to be sent, and conflicts to resolve. */

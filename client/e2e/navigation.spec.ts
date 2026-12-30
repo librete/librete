@@ -86,3 +86,28 @@ test('deleting an item opened directly leads to the list', async ({ page }) => {
   await deleteShown(page);
   await expect(page).toHaveURL(/\/tasks$/);
 });
+
+test('a category deletes its completed tasks after the chosen number of days', async ({ page }) => {
+  await signUp(page);
+  await seed(page);
+  await page.goto('/categories');
+  await visiblePage(page).getByText('Garden').click();
+  await visiblePage(page).getByRole('link', { name: 'Edit' }).click();
+  await visiblePage(page).locator('ion-toggle').click();
+  const days = visiblePage(page).locator(
+    'ion-input[formcontrolname="delete_finished_after"] input',
+  );
+  await expect(days).toHaveValue('30');
+  await days.fill('14');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(
+    visiblePage(page).getByText('Completed tasks are deleted after 14 days'),
+  ).toBeVisible();
+
+  const headers = { 'X-Session-Token': await sessionToken(page) };
+  const { results } = await (
+    await page.request.get(`${API_URL}/api/categories/`, { headers })
+  ).json();
+  const garden = results.find((category: { name: string }) => category.name === 'Garden');
+  expect(garden.delete_finished_after).toBe(14);
+});

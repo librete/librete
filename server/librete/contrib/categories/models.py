@@ -1,4 +1,4 @@
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from parler.models import TranslatableModel, TranslatedFields
@@ -21,6 +21,14 @@ class Category(OwnedModel):
             )
         ],
         help_text=_("Hex color such as #1e88e5, stored in lower case."),
+    )
+
+    delete_finished_after = models.PositiveSmallIntegerField(
+        _("Delete finished tasks after (days)"),
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(3650)],
+        help_text=_("Finished tasks are deleted this many days later; empty keeps them."),
     )
 
     class Meta(OwnedModel.Meta):

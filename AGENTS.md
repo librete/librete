@@ -134,6 +134,12 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
   Nothing if that `client_id` exists for the author or the rule ended. Un-finishing
   doesn't delete it.
 
+### Deleting finished tasks
+`Category.delete_finished_after` (days, 1..3650, or null = keep; only the owner changes it): the
+`send_reminders` worker deletes, once an hour, the category's finished tasks whose `finished_at` is
+longer ago. Tasks without `finished_at`, and tasks with a subtask (at any depth, in any category)
+that stays, are kept. Devices get the deletions through the sync; the app deletes nothing itself.
+
 ### Calendar import
 `POST /api/events/import/` `{"ics": "<file text>", "category": <own id | null>, "dry_run":
 bool}` (`category` required unless `dry_run`) → 200 `{"events": [{"name", "start_date",

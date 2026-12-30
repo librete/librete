@@ -1,8 +1,15 @@
-"""Repeating tasks: the next instance created when a repeating task is completed."""
+"""Repeating tasks (the next instance created when one is completed) and the deletion of old
+finished tasks."""
 
 import uuid
+from datetime import timedelta
 
+from django.db import transaction
+from django.utils import timezone
+
+from librete.contrib.categories.models import Category
 from librete.utils import recurrence
+from librete.utils.models import lock_owner
 
 from .models import Task
 
@@ -91,3 +98,50 @@ def create_next_instance(task, using=None):
         end_date=task.end_date + delta if task.end_date else None,
         **fields,
     )
+
+
+def _expired(category, now):
+    """Tasks finished longer ago than the category keeps them. Without `finished_at` it isn't
+    known when that was, so those are kept."""
+    limit = now - timedelta(days=category.delete_finished_after)
+    return category.tasks.filter(status=Task.Status.FINISHED, finished_at__lt=limit)
+
+
+def _with_kept_subtasks(ids):
+    """The tasks among `ids` with a subtask (at any depth) that isn't among them.
+
+    Deleting a task deletes its subtasks, so these have to stay.
+    """
+    kept = set()
+    edges = list(Task.objects.filter(parent_id__in=ids).values_list("pk", "parent_id"))
+    while found := {p for pk, p in edges if pk not in ids or pk in kept} - kept:
+        kept |= found
+    return kept
+
+
+def delete_old_finished_tasks(now=None):
+    """Delete finished tasks as set by their category's `delete_finished_after`.
+
+    One transaction per category, holding the owner's lock, so a task that is reopened at the
+    same time is either seen as active or already gone. Returns the number of deleted tasks.
+    """
+    now = now or timezone.now()
+    count = 0
+    for category in Category.objects.filter(delete_finished_after__isnull=False):
+        if not _expired(category, now).exists():
+            continue
+        with transaction.atomic():
+            lock_owner(category.author_id)
+            # The setting may have changed while waiting.
+            category = Category.objects.filter(
+                pk=category.pk, delete_finished_after__isnull=False
+            ).first()
+            if category is None:
+                continue
+            ids = set(_expired(category, now).values_list("pk", flat=True))
+            ids -= _with_kept_subtasks(ids)
+            # Instances are deleted one by one by the collector, so the change log gets a row
+            # for each of them.
+            Task.objects.filter(pk__in=ids).delete()
+            count += len(ids)
+    return count

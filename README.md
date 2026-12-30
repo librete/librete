@@ -37,6 +37,7 @@ hosted on your own server.
 ### Categories
 - Names, descriptions and colours, which show in the lists and the calendar
 - New accounts start with Personal, Work and Home
+- Delete completed tasks automatically after a number of days, set per category
 - Share a category by email or username, to view or to edit. Its events, notes and tasks come with
   it, reminders reach everyone, and each person can mute them or leave
 

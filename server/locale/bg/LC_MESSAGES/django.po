@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 22:39+0000\n"
+"POT-Creation-Date: 2026-12-30 07:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -343,20 +343,20 @@ msgstr "Асистентът още отговаря."
 msgid "The weather service can't be reached."
 msgstr "Няма връзка с услугата за времето."
 
-#: librete/contrib/categories/apps.py:7 librete/contrib/categories/models.py:28
+#: librete/contrib/categories/apps.py:7 librete/contrib/categories/models.py:36
 #: librete/contrib/sync/models.py:15
 msgid "Categories"
 msgstr "Категории"
 
 #: librete/contrib/categories/models.py:10
-#: librete/contrib/categories/models.py:38 librete/contrib/events/models.py:13
+#: librete/contrib/categories/models.py:46 librete/contrib/events/models.py:13
 #: librete/contrib/notes/models.py:9 librete/contrib/reminders/models.py:121
 #: librete/contrib/tasks/models.py:25
 msgid "Name"
 msgstr "Име"
 
 #: librete/contrib/categories/models.py:11
-#: librete/contrib/categories/models.py:39 librete/contrib/events/models.py:20
+#: librete/contrib/categories/models.py:47 librete/contrib/events/models.py:20
 #: librete/contrib/tasks/models.py:39
 msgid "Description"
 msgstr "Описание"
@@ -366,7 +366,7 @@ msgid "Color"
 msgstr "Цвят"
 
 #: librete/contrib/categories/models.py:20
-#: librete/contrib/categories/serializers.py:90
+#: librete/contrib/categories/serializers.py:91
 msgid "Enter a color in the #RRGGBB format."
 msgstr "Въведете цвят във формат #RRGGBB."
 
@@ -374,17 +374,25 @@ msgstr "Въведете цвят във формат #RRGGBB."
 msgid "Hex color such as #1e88e5, stored in lower case."
 msgstr "Шестнадесетичен цвят, напр. #1e88e5, съхранява се с малки букви."
 
-#: librete/contrib/categories/models.py:27 librete/contrib/events/models.py:15
+#: librete/contrib/categories/models.py:27
+msgid "Delete finished tasks after (days)"
+msgstr "Изтриване на завършените задачи след (дни)"
+
+#: librete/contrib/categories/models.py:31
+msgid "Finished tasks are deleted this many days later; empty keeps them."
+msgstr "Завършените задачи се изтриват след толкова дни; празно – запазват се."
+
+#: librete/contrib/categories/models.py:35 librete/contrib/events/models.py:15
 #: librete/contrib/notes/models.py:11 librete/contrib/sharing/models.py:19
 #: librete/contrib/tasks/models.py:27
 msgid "Category"
 msgstr "Категория"
 
-#: librete/contrib/categories/models.py:44
+#: librete/contrib/categories/models.py:52
 msgid "Default category"
 msgstr "Категория по подразбиране"
 
-#: librete/contrib/categories/models.py:45
+#: librete/contrib/categories/models.py:53
 msgid "Default categories"
 msgstr "Категории по подразбиране"
 
@@ -496,6 +504,34 @@ msgstr "Задължително при expand=1."
 #, python-format
 msgid "The range can be at most %(days)s days."
 msgstr "Периодът може да бъде най-много %(days)s дни."
+
+#: librete/contrib/ics/import_views.py:35
+#, python-format
+msgid "The file is too large (at most %(max)s MB)."
+msgstr "Файлът е твърде голям (най-много %(max)s MB)."
+
+#: librete/contrib/ics/import_views.py:36
+#, python-format
+msgid "The file has more than %(max)s events."
+msgstr "Файлът съдържа повече от %(max)s събития."
+
+#: librete/contrib/ics/import_views.py:37
+msgid "The file takes too long to import. Try a file with fewer events."
+msgstr ""
+"Импортирането на файла отнема твърде много време. Опитайте с файл с по-малко "
+"събития."
+
+#: librete/contrib/ics/import_views.py:38
+msgid "This is not a valid calendar (.ics) file."
+msgstr "Това не е валиден календарен файл (.ics)."
+
+#: librete/contrib/ics/import_views.py:39
+msgid "Choose a category for the events."
+msgstr "Изберете категория за събитията."
+
+#: librete/contrib/ics/importer.py:377
+msgid "Untitled event"
+msgstr "Събитие без име"
 
 #: librete/contrib/notes/apps.py:7 librete/contrib/notes/models.py:17
 #: librete/contrib/sync/models.py:17
@@ -899,7 +935,9 @@ msgstr "Потребителско име"
 #: librete/contrib/users/models.py:49
 msgid ""
 "Lets others share categories with you without knowing your email address."
-msgstr "С него другите могат да споделят категории с вас, без да знаят имейл адреса ви."
+msgstr ""
+"С него другите могат да споделят категории с вас, без да знаят имейл адреса "
+"ви."
 
 #: librete/contrib/users/models.py:59
 msgid "Time zone"
@@ -955,7 +993,9 @@ msgstr "„%(value)s“ не е валидна часова зона."
 msgid ""
 "Use 3 to 30 letters (a-z), digits, dots and underscores, starting with a "
 "letter or digit."
-msgstr "Използвайте от 3 до 30 латински букви (a-z), цифри, точки и долни черти, като започнете с буква или цифра."
+msgstr ""
+"Използвайте от 3 до 30 латински букви (a-z), цифри, точки и долни черти, "
+"като започнете с буква или цифра."
 
 #: librete/templates/account/email/base_message.txt:1
 msgid "Hello from Librete!"
@@ -1073,31 +1113,3 @@ msgstr "Заглавката If-Match трябва да съдържа номе�
 #: librete/utils/viewsets.py:170
 msgid "This ID is already used."
 msgstr "Този идентификатор вече е използван."
-
-#: librete/contrib/ics/import_views.py
-#, python-format
-msgid "The file is too large (at most %(max)s MB)."
-msgstr "Файлът е твърде голям (най-много %(max)s MB)."
-
-#: librete/contrib/ics/import_views.py
-#, python-format
-msgid "The file has more than %(max)s events."
-msgstr "Файлът съдържа повече от %(max)s събития."
-
-#: librete/contrib/ics/import_views.py
-msgid "The file takes too long to import. Try a file with fewer events."
-msgstr ""
-"Импортирането на файла отнема твърде много време. Опитайте с файл с по-малко "
-"събития."
-
-#: librete/contrib/ics/import_views.py
-msgid "This is not a valid calendar (.ics) file."
-msgstr "Това не е валиден календарен файл (.ics)."
-
-#: librete/contrib/ics/import_views.py
-msgid "Choose a category for the events."
-msgstr "Изберете категория за събитията."
-
-#: librete/contrib/ics/importer.py
-msgid "Untitled event"
-msgstr "Събитие без име"

@@ -48,6 +48,7 @@ class CategorySerializer(OwnedModelSerializer):
             "name",
             "description",
             "color",
+            "delete_finished_after",
             "events_count",
             "notes_count",
             "tasks_count",

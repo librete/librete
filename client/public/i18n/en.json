@@ -234,7 +234,8 @@
       "title": "Category",
       "noEvents": "No events in this category.",
       "noNotes": "No notes in this category.",
-      "noTasks": "No tasks in this category."
+      "noTasks": "No tasks in this category.",
+      "deleteFinished": "Completed tasks are deleted after {days, plural, one{# day} other{# days}}."
     },
     "create": {
       "title": "New category"
@@ -250,7 +251,9 @@
       "done": "Category deleted"
     },
     "fields": {
-      "color": "Colour"
+      "color": "Colour",
+      "deleteFinished": "Delete completed tasks automatically",
+      "deleteFinishedAfter": "Days after completion"
     },
     "colors": {
       "none": "No colour",
@@ -267,7 +270,8 @@
       "pink": "Pink",
       "brown": "Brown",
       "grey": "Grey"
-    }
+    },
+    "deleteFinishedHint": "Permanently deletes tasks completed longer ago than this, including those already completed. A task with unfinished subtasks is kept."
   },
   "settings": {
     "language": "Language",

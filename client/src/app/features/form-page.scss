@@ -9,6 +9,11 @@ ion-textarea {
   margin-top: 16px;
 }
 
+ion-toggle {
+  width: 100%;
+  margin-top: 20px;
+}
+
 /* Short fields that belong together share a row where there is room. */
 .pair {
   display: grid;

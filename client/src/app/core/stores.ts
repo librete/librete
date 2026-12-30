@@ -448,6 +448,7 @@ export class CategoriesStore extends ResourceStore<Category, CategoryInput> {
     return {
       description: '',
       color: null,
+      delete_finished_after: null,
       events_count: 0,
       notes_count: 0,
       tasks_count: 0,

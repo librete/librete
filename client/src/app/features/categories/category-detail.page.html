@@ -31,6 +31,10 @@
         <p class="description">{{ category.description }}</p>
       }
 
+      @if (category.delete_finished_after; as days) {
+        <p class="shared-by">{{ 'categories.detail.deleteFinished' | translate: { days } }}</p>
+      }
+
       @if (category.owner; as owner) {
         <p class="shared-by">
           {{ 'sharing.sharedBy' | translate: owner }}

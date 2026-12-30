@@ -8,6 +8,7 @@ import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonInput } from '@ionic/angular/ion-input';
 import { IonTextarea } from '@ionic/angular/ion-textarea';
+import { IonToggle } from '@ionic/angular/ion-toggle';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -18,6 +19,10 @@ import { UiService } from '../../core/ui.service';
 import { ColorPicker } from '../../shared/color-picker';
 import { normalizeColor } from '../../shared/colors';
 import { FormError } from '../../shared/form-error';
+
+/** Days after which finished tasks are deleted, when the user turns that on. */
+const DEFAULT_DAYS = 30;
+const MAX_DAYS = 3650;
 
 @Component({
   selector: 'app-category-form',
@@ -30,6 +35,7 @@ import { FormError } from '../../shared/form-error';
     IonInput,
     IonTextarea,
     IonTitle,
+    IonToggle,
     IonToolbar,
     ColorPicker,
     FormError,
@@ -46,12 +52,23 @@ export default class CategoryFormPage implements OnInit {
 
   readonly id = input<string>();
 
+  protected readonly maxDays = MAX_DAYS;
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(254)]],
     description: [''],
     color: [null as string | null],
+    deleteFinished: [false],
+    delete_finished_after: [
+      DEFAULT_DAYS as number | null,
+      [
+        Validators.required,
+        Validators.min(1),
+        Validators.max(MAX_DAYS),
+        Validators.pattern(/^\d+$/),
+      ],
+    ],
   });
 
   async ngOnInit() {
@@ -59,7 +76,13 @@ export default class CategoryFormPage implements OnInit {
     if (!id) return;
     try {
       const category = await this.store.get(Number(id));
-      this.form.patchValue({ ...category, color: normalizeColor(category.color) });
+      const days = category.delete_finished_after ?? null;
+      this.form.patchValue({
+        ...category,
+        color: normalizeColor(category.color),
+        deleteFinished: days !== null,
+        delete_finished_after: days ?? DEFAULT_DAYS,
+      });
     } catch (error) {
       await this.ui.loadError(error);
     }
@@ -67,6 +90,10 @@ export default class CategoryFormPage implements OnInit {
 
   async save() {
     this.submitted.set(true);
+    if (!this.form.value.deleteFinished) {
+      // The hidden field must not keep the form from being saved.
+      this.form.controls.delete_finished_after.setValue(DEFAULT_DAYS);
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -74,8 +101,12 @@ export default class CategoryFormPage implements OnInit {
     this.busy.set(true);
     try {
       const id = this.id();
-      const raw = this.form.getRawValue();
-      const value = { ...raw, color: normalizeColor(raw.color) };
+      const { deleteFinished, ...raw } = this.form.getRawValue();
+      const value = {
+        ...raw,
+        color: normalizeColor(raw.color),
+        delete_finished_after: deleteFinished ? Number(raw.delete_finished_after) : null,
+      };
       const category = id
         ? await this.store.update(Number(id), value)
         : await this.store.create(value);

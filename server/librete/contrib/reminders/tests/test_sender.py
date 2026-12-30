@@ -390,6 +390,7 @@ def test_loop_touches_the_heartbeat_after_successful_runs_only(no_top_up, tmp_pa
     command = "librete.contrib.reminders.management.commands.send_reminders"
     with (
         mock.patch(f"{command}.send_due_reminders", side_effect=flaky),
+        mock.patch(f"{command}.clean_up_if_due"),
         mock.patch(f"{command}.close_old_connections"),
     ):
         run_forever(interval=0, stop=stop, heartbeat=heartbeat)

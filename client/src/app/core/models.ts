@@ -37,6 +37,8 @@ export interface Category extends Entity {
   description: string;
   /** `#rrggbb` or null (no colour). Missing in data stored before colours existed. */
   color?: string | null;
+  /** Finished tasks are deleted after this many days; null = kept. Missing in older data. */
+  delete_finished_after?: number | null;
   events_count: number;
   notes_count: number;
   tasks_count: number;
@@ -106,7 +108,10 @@ type Input<T> = Omit<
   | 'occurrence_start'
   | 'is_occurrence'
 >;
-export type CategoryInput = Pick<Category, 'name' | 'description' | 'color'>;
+export type CategoryInput = Pick<
+  Category,
+  'name' | 'description' | 'color' | 'delete_finished_after'
+>;
 export type CalendarEventInput = Input<CalendarEvent>;
 export type NoteInput = Input<Note>;
 export type TaskInput = Input<Task>;

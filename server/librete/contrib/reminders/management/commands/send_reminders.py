@@ -11,12 +11,16 @@ from django.utils import timezone
 from librete.contrib.reminders.models import WorkerRun
 from librete.contrib.reminders.sender import send_due_reminders
 from librete.contrib.reminders.services import top_up_series_reminders
+from librete.contrib.tasks.services import delete_old_finished_tasks
 
 logger = logging.getLogger("librete.contrib.reminders")
 
 TOP_UP = "series-reminders"
 # The rolling window of series reminders is moved forward this often (at least daily).
 TOP_UP_INTERVAL = timedelta(hours=12)
+
+CLEAN_UP = "finished-tasks"
+CLEAN_UP_INTERVAL = timedelta(hours=1)
 
 
 def top_up_if_due(now=None):
@@ -38,8 +42,29 @@ def top_up_if_due(now=None):
     return count
 
 
+def clean_up_if_due(now=None):
+    """Delete old finished tasks (`Category.delete_finished_after`) once per CLEAN_UP_INTERVAL.
+
+    The run is claimed first and the tasks are deleted in transactions of their own, so no
+    lock is held for long. Returns the number of deleted tasks, or None.
+    """
+    now = now or timezone.now()
+    with transaction.atomic():
+        WorkerRun.objects.get_or_create(name=CLEAN_UP)
+        run = WorkerRun.objects.select_for_update().get(name=CLEAN_UP)
+        if run.last_run_at is not None and now - run.last_run_at < CLEAN_UP_INTERVAL:
+            return None
+        run.last_run_at = now
+        run.save(update_fields=["last_run_at"])
+    count = delete_old_finished_tasks(now)
+    if count:
+        logger.info("%d old finished tasks deleted", count)
+    return count
+
+
 def run_once():
-    """One pass of the worker: top up series reminders when due, send every due reminder."""
+    """One pass of the worker: top up series reminders when due, send every due reminder,
+    delete old finished tasks when due."""
     top_up_if_due()
     result = send_due_reminders()
     if result:
@@ -52,6 +77,7 @@ def run_once():
             result.failed,
             result.removed,
         )
+    clean_up_if_due()
     return result
 
 
@@ -78,7 +104,8 @@ def run_forever(interval, stop, heartbeat=None):
 class Command(BaseCommand):
     help = (
         "Send due event and task reminders via Web Push and top up the reminders of "
-        "recurring events (every 12 h). Use --loop to keep running (worker)."
+        "recurring events (every 12 h); delete old finished tasks where a category asks for "
+        "it (every hour). Use --loop to keep running (worker)."
     )
 
     def add_arguments(self, parser):

@@ -33,6 +33,24 @@
     <app-color-picker formControlName="color" />
     <app-form-error [control]="form.controls.color" [submitted]="submitted()" />
 
+    <ion-toggle formControlName="deleteFinished" class="delete-finished" justify="space-between">
+      {{ 'categories.fields.deleteFinished' | translate }}
+    </ion-toggle>
+    @if (form.controls.deleteFinished.value) {
+      <ion-input
+        formControlName="delete_finished_after"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        [max]="maxDays"
+        fill="outline"
+        labelPlacement="floating"
+        [label]="'categories.fields.deleteFinishedAfter' | translate"
+      />
+      <app-form-error [control]="form.controls.delete_finished_after" [submitted]="submitted()" />
+      <p class="hint">{{ 'categories.deleteFinishedHint' | translate }}</p>
+    }
+
     <div class="save">
       <ion-button type="submit" expand="block" [disabled]="busy()">
         {{ 'common.save' | translate }}
