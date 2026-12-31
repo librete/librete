@@ -1,9 +1,9 @@
 when:
   - event: push
     branch: master
-    path: [server/**, contracts/**, .woodpecker/server.yaml]
+    path: [server/**, contracts/**, .woodpecker/server.yaml, .woodpecker/deploy.yaml]
   - event: pull_request
-    path: [server/**, contracts/**, .woodpecker/server.yaml]
+    path: [server/**, contracts/**, .woodpecker/server.yaml, .woodpecker/deploy.yaml]
 
 services:
   - name: postgres
