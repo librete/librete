@@ -95,5 +95,10 @@ ion-list-header {
   /* Its text lines up with the page's. */
   ion-button[fill='clear'] {
     --padding-start: 0;
+
+    /* Ionic moves it to the left, out of a button without padding, which cuts it off. */
+    ion-icon[slot='start'] {
+      margin-inline-start: 0;
+    }
   }
 }

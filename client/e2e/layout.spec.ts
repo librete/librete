@@ -91,3 +91,16 @@ test('nothing scrolls sideways on the narrowest phones, also in Bulgarian', asyn
     expect(overflow, path).toBe(0);
   }
 });
+
+test('the icon of a detail page’s delete button isn’t cut off', async ({ page }) => {
+  await signUp(page);
+  await navigate(page, 'Categories');
+  await page.locator('app-category-list app-swipe-item', { hasText: 'Home' }).click();
+  const button = page.locator('app-category-detail .actions ion-button[color="danger"]');
+  await button.scrollIntoViewIfNeeded();
+  const buttonBox = (await button.boundingBox())!;
+  const iconBox = (await button.locator('ion-icon').boundingBox())!;
+  expect(iconBox.width).toBeGreaterThan(0);
+  // The button hides what sticks out of it.
+  expect(iconBox.x).toBeGreaterThanOrEqual(buttonBox.x);
+});
