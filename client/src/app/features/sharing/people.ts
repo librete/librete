@@ -45,10 +45,40 @@ import { FormError } from '../../shared/form-error';
     TranslatePipe,
   ],
   styles: `
+    /* A card like the sections of the settings, apart from the category's items. */
+    :host {
+      display: block;
+      margin-top: 32px;
+      padding: 16px;
+      border: 1px solid var(--app-line);
+      border-radius: var(--app-radius);
+    }
+    ion-list {
+      padding: 0;
+    }
+    ion-list-header {
+      min-height: 0;
+      padding-inline-start: 0;
+    }
+    ion-list-header ion-label {
+      margin: 0 0 4px;
+    }
+    ion-item {
+      --padding-start: 0;
+      --inner-padding-end: 0;
+    }
     form {
       display: grid;
       gap: 8px;
-      margin: 8px 0;
+      margin-top: 8px;
+    }
+    .leave {
+      --padding-start: 0;
+      margin-inline: 0;
+    }
+    /* Not outside the button, which would cut it off. */
+    .leave ion-icon {
+      margin-inline-start: 0;
     }
     .share ion-label {
       flex: 1 1 0;
@@ -68,9 +98,9 @@ import { FormError } from '../../shared/form-error';
     }
   `,
   template: `
-    <ion-list lines="none" class="items">
+    <ion-list lines="none">
       <ion-list-header>
-        <ion-label>{{ 'sharing.people' | translate }}</ion-label>
+        <ion-label>{{ 'sharing.title' | translate }}</ion-label>
       </ion-list-header>
 
       @if (category().owner; as owner) {
@@ -189,7 +219,13 @@ import { FormError } from '../../shared/form-error';
       </form>
     }
     @if (me(); as share) {
-      <ion-button fill="clear" color="danger" [disabled]="busy()" (click)="remove(share)">
+      <ion-button
+        class="leave"
+        fill="clear"
+        color="danger"
+        [disabled]="busy()"
+        (click)="remove(share)"
+      >
         <ion-icon slot="start" name="log-out-outline" />
         {{ 'sharing.leave.confirm' | translate }}
       </ion-button>
