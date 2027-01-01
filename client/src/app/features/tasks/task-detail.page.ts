@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonBadge } from '@ionic/angular/ion-badge';
@@ -76,7 +76,6 @@ export default class TaskDetailPage {
   readonly id = input.required<string>();
   protected readonly priorityColor = priorityColor;
   protected readonly asking = signal(false);
-  protected readonly quickList = viewChild(QuickList);
 
   protected readonly task = computed(() => this.store.find(Number(this.id())));
   protected readonly colorOf = categoryColor;

@@ -92,11 +92,6 @@
 
         <ion-list-header>
           <ion-label>{{ 'menu.tasks' | translate }}</ion-label>
-          @if (editable()) {
-            <ion-button fill="clear" (click)="quickList()?.focus()">
-              {{ 'common.add' | translate }}
-            </ion-button>
-          }
         </ion-list-header>
         @for (task of tasks(); track task.id) {
           <ion-item [routerLink]="['/tasks', task.id]" button [detail]="false">

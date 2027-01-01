@@ -143,11 +143,6 @@ export class QuickList {
   protected readonly queue = signal<string[]>([]);
   private saving = false;
 
-  /** Puts the cursor in the field (and opens the phone's keyboard). */
-  async focus() {
-    await this.field()?.nativeElement.setFocus();
-  }
-
   /** Enter adds, Shift+Enter starts a new line. */
   protected enter(event: Event) {
     if ((event as KeyboardEvent).shiftKey || (event as KeyboardEvent).isComposing) return;

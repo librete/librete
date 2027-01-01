@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
@@ -65,7 +65,6 @@ export default class CategoryDetailPage {
   readonly id = input.required<string>();
 
   protected readonly colorOf = categoryColor;
-  protected readonly quickList = viewChild(QuickList);
   protected readonly category = computed(() => this.store.find(Number(this.id())));
   protected readonly own = computed(() => {
     const category = this.category();

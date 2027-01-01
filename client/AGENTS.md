@@ -239,8 +239,8 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
 - **Quick list** (`features/tasks/quick-list.ts`): the last row of the tasks on the category page
   and of the subtasks on the task page. Each line becomes a task with that literal name (no
   parsing, no preview, no "Saved" toast); they are created one by one, so their order is kept,
-  and names that couldn't be saved go back into the field. The list's "Add" focuses it; the
-  full form is the link below it.
+  and names that couldn't be saved go back into the field. The
+  full form is the link below it; the list's heading has no "Add".
 - **Markdown** (`shared/markdown/`): notes stay plain text. `renderMarkdown` = marked (GFM,
   breaks) + DOMPurify; raw HTML is escaped, links get `target=_blank rel=noopener
   noreferrer`. `MarkdownView` sets `innerHTML` itself (Angular's sanitizer would drop the

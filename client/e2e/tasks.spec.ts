@@ -80,12 +80,7 @@ test('a shopping list is typed and pasted without leaving the page', async ({ pa
   await page.goto(`/categories/${home.id}`);
   const category = page.locator('app-category-detail');
   const task = category.locator('app-quick-list textarea:not(.cloned-input)');
-  // "Add" leads to the field, not to the form.
-  await category
-    .locator('ion-list-header', { hasText: 'Tasks' })
-    .getByRole('button', { name: 'Add' })
-    .click();
-  await expect(task).toBeFocused();
+  await task.click();
   // Without waiting: what is typed next must not end up in the previous name.
   for (const name of ['Purchases', 'Fix the tap tomorrow', 'Hang the lamp']) {
     await page.keyboard.type(name);
@@ -100,11 +95,6 @@ test('a shopping list is typed and pasted without leaving the page', async ({ pa
   await tasks.filter({ hasText: 'Purchases' }).click();
   const detail = page.locator('app-task-detail');
   const subtask = detail.locator('app-quick-list textarea:not(.cloned-input)');
-  await detail
-    .locator('ion-list-header', { hasText: 'Subtasks' })
-    .getByRole('button', { name: 'Add' })
-    .click();
-  await expect(subtask).toBeFocused();
   await subtask.fill('- Milk\n- Eggs\n\n- Bread');
   await subtask.press('Enter');
   await expect(subtask).toHaveValue('');
