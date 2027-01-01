@@ -56,8 +56,8 @@ test('tasks: create, add a subtask, finish', async ({ page }) => {
 
   // Add a subtask from the detail page; parent and category are preselected.
   await page
-    .locator('ion-list-header', { hasText: 'Subtasks' })
-    .getByRole('link', { name: 'Add' })
+    .locator('app-task-detail')
+    .getByRole('link', { name: 'Add with date and details' })
     .click();
   await fill(page, 'Name', 'Buy paint');
   await page.getByRole('button', { name: 'Save' }).click();

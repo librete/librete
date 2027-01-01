@@ -93,11 +93,7 @@
         <ion-list-header>
           <ion-label>{{ 'menu.tasks' | translate }}</ion-label>
           @if (editable()) {
-            <ion-button
-              fill="clear"
-              [routerLink]="['/tasks/new']"
-              [queryParams]="{ category: category.id }"
-            >
+            <ion-button fill="clear" (click)="quickList()?.focus()">
               {{ 'common.add' | translate }}
             </ion-button>
           }
@@ -115,6 +111,9 @@
           <ion-item
             ><ion-note>{{ 'categories.detail.noTasks' | translate }}</ion-note></ion-item
           >
+        }
+        @if (editable()) {
+          <app-quick-list [category]="category.id" />
         }
       </ion-list>
 

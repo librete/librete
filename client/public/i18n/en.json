@@ -184,6 +184,12 @@
       "title": "Task",
       "subtasks": "Subtasks"
     },
+    "quickList": {
+      "task": "Add a task",
+      "subtask": "Add a subtask",
+      "hint": "Press Enter to add it and type the next one. A pasted list becomes one task per line.",
+      "details": "Add with date and details"
+    },
     "create": {
       "title": "New task"
     },

@@ -25,6 +25,8 @@ hosted on your own server.
 
 ### Tasks
 - Priority, start and due dates, description and subtasks
+- Add many at once: on a category's or a task's page, type a name, press Enter and type the next,
+  or paste a list
 - Active tasks grouped into overdue, today, next 7 days, later and no due date
 - Repeating tasks: finishing one creates the next, counted from the due date or from the day
   you finished it

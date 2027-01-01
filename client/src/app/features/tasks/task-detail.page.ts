@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonBadge } from '@ionic/angular/ion-badge';
@@ -28,6 +28,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { ReminderPipe } from '../../shared/reminders';
 import { RepeatRulePipe } from '../../shared/repeat/repeat-rule.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
+import { QuickList } from './quick-list';
 import { priorityColor, toggleTask } from './task-status';
 
 @Component({
@@ -50,6 +51,7 @@ import { priorityColor, toggleTask } from './task-status';
     IonTitle,
     IonToolbar,
     LocalDatePipe,
+    QuickList,
     ReminderPipe,
     RepeatRulePipe,
     SyncMarkerNote,
@@ -74,6 +76,7 @@ export default class TaskDetailPage {
   readonly id = input.required<string>();
   protected readonly priorityColor = priorityColor;
   protected readonly asking = signal(false);
+  protected readonly quickList = viewChild(QuickList);
 
   protected readonly task = computed(() => this.store.find(Number(this.id())));
   protected readonly colorOf = categoryColor;

@@ -16,8 +16,8 @@ test('back from a new subtask leads to its parent, then to the task list', async
   await expect(page.getByRole('heading', { name: 'Renovate kitchen' })).toBeVisible();
 
   await page
-    .locator('ion-list-header', { hasText: 'Subtasks' })
-    .getByRole('link', { name: 'Add' })
+    .locator('app-task-detail')
+    .getByRole('link', { name: 'Add with date and details' })
     .click();
   await fill(page, 'Name', 'Buy paint');
   await page.getByRole('button', { name: 'Save' }).click();

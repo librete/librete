@@ -124,11 +124,7 @@
         <ion-list-header>
           <ion-label>{{ 'tasks.detail.subtasks' | translate }}</ion-label>
           @if (editable()) {
-            <ion-button
-              fill="clear"
-              [routerLink]="['/tasks/new']"
-              [queryParams]="{ parent: task.id, category: task.category }"
-            >
+            <ion-button fill="clear" (click)="quickList()?.focus()">
               {{ 'common.add' | translate }}
             </ion-button>
           }
@@ -149,6 +145,9 @@
             />
             <ion-label>{{ subtask.name }}</ion-label>
           </ion-item>
+        }
+        @if (editable()) {
+          <app-quick-list [category]="task.category" [parent]="task.id" />
         }
       </ion-list>
 

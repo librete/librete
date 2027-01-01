@@ -236,6 +236,11 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   yearly. In English a dotted date without a year ("25.12") counts as a date only then or after
   "on"/"by", and
   `readable()` rewrites dates chrono misreads ("December 15" = December 2015).
+- **Quick list** (`features/tasks/quick-list.ts`): the last row of the tasks on the category page
+  and of the subtasks on the task page. Each line becomes a task with that literal name (no
+  parsing, no preview, no "Saved" toast); they are created one by one, so their order is kept,
+  and names that couldn't be saved go back into the field. The list's "Add" focuses it; the
+  full form is the link below it.
 - **Markdown** (`shared/markdown/`): notes stay plain text. `renderMarkdown` = marked (GFM,
   breaks) + DOMPurify; raw HTML is escaped, links get `target=_blank rel=noopener
   noreferrer`. `MarkdownView` sets `innerHTML` itself (Angular's sanitizer would drop the
