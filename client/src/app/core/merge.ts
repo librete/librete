@@ -49,6 +49,7 @@ export interface MergeResult {
  *   different lines are combined and sent;
  * - both sides set `finished_at` → keep the server's: finishing the same task on two devices
  *   is no reason to ask the user;
+ * - both sides moved a task (`position`) → mine: the order isn't worth a question either;
  * - otherwise both sides changed it differently → conflict.
  */
 export function threeWayMerge(
@@ -67,6 +68,10 @@ export function threeWayMerge(
       continue;
     }
     if (field === 'finished_at') continue;
+    if (field === 'position') {
+      changes[field] = value;
+      continue;
+    }
     const [original, current] = [base?.[field], theirs[field]];
     if (
       LINE_MERGED_FIELDS.has(field) &&

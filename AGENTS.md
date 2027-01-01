@@ -134,6 +134,19 @@ cd client && npm run e2e     # full stack: starts ../server (fresh SQLite) + ng 
   Nothing if that `client_id` exists for the author or the rule ended. Un-finishing
   doesn't delete it.
 
+### Order and subtasks of tasks
+- `Task.position` (float, finite): order among the tasks with the same parent, ascending. Default =
+  the time of creation in seconds since 1970, so new tasks come last; the app sends it on create
+  (at least the highest it knows + 1). Moving a task sends a number between its new neighbours',
+  and new ones for the siblings after it only if there is none in between. Data stored on a device
+  before the field existed: `created_at`. When both sides set it, the app's merge keeps its own.
+- Finishing a task (API, done action, admin or code) finishes its active subtasks at every depth
+  with the same `finished_at`; reopening it reopens those whose `finished_at` equals the one it had
+  (finished earlier, or not known: they stay finished). Each is a normal save (version, change log),
+  but a repeating subtask finished this way creates no next instance. Subtasks the user can't
+  change are left alone. The app does the same to its copies and sends only the task itself,
+  except for subtasks with queued changes, which it queues too.
+
 ### Deleting finished tasks
 `Category.delete_finished_after` (days, 1..3650, or null = keep; only the owner changes it): the
 `send_reminders` worker deletes, once an hour, the category's finished tasks whose `finished_at` is

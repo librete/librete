@@ -16,6 +16,7 @@
     "search": "Search",
     "sortBy": "Sort by",
     "order": {
+      "manual": "My order",
       "due": "Due date",
       "newest": "Newest first",
       "oldest": "Oldest first",
@@ -183,6 +184,12 @@
     "detail": {
       "title": "Task",
       "subtasks": "Subtasks"
+    },
+    "tree": {
+      "hide": "Hide subtasks",
+      "show": "Show subtasks",
+      "subtasksOf": "Subtasks of “{name}”",
+      "move": "Move “{name}”: drag it, or use the arrow keys"
     },
     "quickList": {
       "task": "Add a task",

@@ -123,24 +123,13 @@
       <ion-list lines="none" class="items">
         <ion-list-header>
           <ion-label>{{ 'tasks.detail.subtasks' | translate }}</ion-label>
+          @if (tree.foldable()) {
+            <ion-button class="fold" fill="clear" (click)="tree.foldAll()">
+              {{ (tree.folded() ? 'tasks.tree.show' : 'tasks.tree.hide') | translate }}
+            </ion-button>
+          }
         </ion-list-header>
-        @for (subtask of subtasks(); track subtask.id) {
-          <ion-item
-            [routerLink]="['/tasks', subtask.id]"
-            button
-            [detail]="false"
-            [class.finished]="subtask.status === 'finished'"
-          >
-            <ion-checkbox
-              slot="start"
-              [checked]="subtask.status === 'finished'"
-              [attr.aria-label]="'tasks.toggle' | translate: { name: subtask.name }"
-              [disabled]="!categories.canEdit(subtask.category)"
-              (click)="toggle(subtask, $event)"
-            />
-            <ion-label>{{ subtask.name }}</ion-label>
-          </ion-item>
-        }
+        <app-task-tree #tree [tasks]="subtasks()" [root]="task.id" />
         @if (editable()) {
           <app-quick-list [category]="task.category" [parent]="task.id" />
         }

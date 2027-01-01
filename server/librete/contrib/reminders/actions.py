@@ -111,6 +111,8 @@ def perform(token, now=None):
         if data["op"] == DONE:
             if item.status != Task.Status.FINISHED:
                 item.status = Task.Status.FINISHED
+                if item.author_id != user.pk:
+                    item.changed_by = user
                 item.save()  # versioned, logged, creates the next repeat instance
         else:
             ScheduledReminder.objects.create(

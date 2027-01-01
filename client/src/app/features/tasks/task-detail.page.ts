@@ -30,6 +30,7 @@ import { RepeatRulePipe } from '../../shared/repeat/repeat-rule.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { QuickList } from './quick-list';
 import { priorityColor, toggleTask } from './task-status';
+import { TaskTree } from './task-tree';
 
 @Component({
   selector: 'app-task-detail',
@@ -55,6 +56,7 @@ import { priorityColor, toggleTask } from './task-status';
     ReminderPipe,
     RepeatRulePipe,
     SyncMarkerNote,
+    TaskTree,
     RouterLink,
     TranslatePipe,
   ],
@@ -87,9 +89,10 @@ export default class TaskDetailPage {
     const task = this.task();
     return task?.parent ? this.store.byId().get(task.parent) : undefined;
   });
+  /** At every depth. */
   protected readonly subtasks = computed(() => {
-    const id = this.task()?.id;
-    return this.store.items().filter((task) => id !== undefined && task.parent === id);
+    const task = this.task();
+    return task ? this.store.descendants(task.id) : [];
   });
 
   protected readonly editable = computed(() =>
@@ -106,8 +109,7 @@ export default class TaskDetailPage {
     });
   }
 
-  toggle(task: Task, event?: Event) {
-    event?.stopPropagation();
+  toggle(task: Task) {
     void toggleTask(task, this.store, this.ui);
   }
 

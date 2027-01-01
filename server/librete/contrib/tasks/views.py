@@ -20,6 +20,7 @@ class TaskViewSet(OwnedModelViewSet):
         "name",
         "priority",
         "status",
+        "position",
         "start_date",
         "end_date",
         "created_at",

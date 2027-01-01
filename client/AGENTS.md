@@ -236,6 +236,14 @@ resources/            icon.png / splash.png sources (placeholder icon, scripts/m
   yearly. In English a dotted date without a year ("25.12") counts as a date only then or after
   "on"/"by", and
   `readable()` rewrites dates chrono misreads ("December 15" = December 2015).
+- **Task tree** (`features/tasks/task-tree.ts`): tasks with their subtasks on the category page, the
+  task page and, sorted by "My order", the Tasks page. What is shown where and which position a
+  moved task gets are pure functions in `tree.ts`. Dragging starts only at the handle
+  (`touch-action: none`; its `touchstart`/`mousedown` don't reach Ionic's menu and refresher
+  gestures) and only moves rows with `transform`; a drop shows at once and is saved in the
+  background, one after the other. The arrow keys on the handle do the same.
+  `collapsed-tasks.ts` remembers hidden subtasks (Preferences): active tasks show them by default,
+  finished ones don't.
 - **Quick list** (`features/tasks/quick-list.ts`): the last row of the tasks on the category page
   and of the subtasks on the task page. Each line becomes a task with that literal name (no
   parsing, no preview, no "Saved" toast); they are created one by one, so their order is kept,

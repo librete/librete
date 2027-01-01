@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { API, FakeTokenStorage, flushPromises, setup } from '../testing';
 import { AuthService } from './auth.service';
 import { Category, Note, Task } from './models';
+import { OutboxService } from './outbox.service';
 import { CategoriesStore, NotesStore, TasksStore } from './stores';
 
 const note = (id: number, category = 1): Note => ({
@@ -153,6 +154,102 @@ describe('ResourceStore', () => {
     TestBed.tick();
     expect(notes.items()).toEqual([]);
     expect(notes.loaded()).toBe(false);
+  });
+
+  describe('a task with subtasks', () => {
+    const TIME = '2026-02-01T10:00:00Z';
+    const EARLIER = '2026-01-15T10:00:00Z';
+    let tasks: TasksStore;
+    const state = () =>
+      Object.fromEntries(tasks.items().map((t) => [t.id, [t.status, t.finished_at, t.version]]));
+    const load = async (items: Task[]) => {
+      tasks = TestBed.inject(TasksStore);
+      const load = tasks.load();
+      http.expectOne((r) => r.url === `${API}/api/tasks/`).flush(page(items));
+      await load;
+    };
+    const finished = (id: number, parent: number | null, finished_at: string | null): Task => ({
+      ...task(id, parent),
+      version: 1,
+      status: 'finished',
+      finished_at,
+    });
+    const active = (id: number, parent: number | null = null): Task => ({
+      ...task(id, parent),
+      version: 1,
+      finished_at: null,
+    });
+
+    it('finishes those that are active with it, without more requests', async () => {
+      await load([active(1), active(2, 1), active(3, 2), finished(4, 1, EARLIER), active(5)]);
+      const done = tasks.update(1, { status: 'finished', finished_at: TIME });
+      http
+        .expectOne(`${API}/api/tasks/1/`)
+        .flush({ ...active(1), version: 2, status: 'finished', finished_at: TIME });
+      await done;
+      http.verify();
+      expect(state()).toEqual({
+        1: ['finished', TIME, 2],
+        2: ['finished', TIME, 2],
+        3: ['finished', TIME, 2],
+        4: ['finished', EARLIER, 1],
+        5: ['active', null, 1],
+      });
+    });
+
+    it('reopens only those that were finished with it', async () => {
+      await load([
+        finished(1, null, TIME),
+        finished(2, 1, '2026-02-01T10:00:00.000Z'),
+        finished(3, 1, EARLIER),
+        finished(4, 1, null),
+      ]);
+      const done = tasks.update(1, { status: 'active', finished_at: null });
+      http.expectOne(`${API}/api/tasks/1/`).flush({ ...active(1), version: 2 });
+      await done;
+      expect(state()).toEqual({
+        1: ['active', null, 2],
+        2: ['active', null, 2],
+        3: ['finished', EARLIER, 1],
+        4: ['finished', null, 1],
+      });
+    });
+
+    it('leaves subtasks alone that the user can only view', async () => {
+      TestBed.inject(CategoriesStore).cacheItems([{ ...category(2), role: 'viewer' }]);
+      await load([active(1), { ...active(2, 1), category: 2 }]);
+      const done = tasks.update(1, { status: 'finished', finished_at: TIME });
+      http
+        .expectOne(`${API}/api/tasks/1/`)
+        .flush({ ...active(1), version: 2, status: 'finished', finished_at: TIME });
+      await done;
+      expect(state()).toEqual({ 1: ['finished', TIME, 2], 2: ['active', null, 1] });
+    });
+
+    it('offline, queues only what the server would not do itself', async () => {
+      await load([active(1), active(2, 1)]);
+      const added = tasks.create({ ...task(0, 1), name: 'Offline' });
+      http
+        .expectOne((r) => r.method === 'POST')
+        .error(new ProgressEvent('error'), { status: 0, statusText: '' });
+      const { id } = await added;
+      await tasks.update(1, { status: 'finished', finished_at: TIME });
+
+      expect(tasks.items().map((t) => t.status)).toEqual(['finished', 'finished', 'finished']);
+      expect(tasks.find(2)?.version).toBe(1);
+      const queued = TestBed.inject(OutboxService).pending('tasks');
+      // The new subtask reaches the server as finished; it may do so after its parent.
+      expect(new Set(queued.map((change) => change.id))).toEqual(new Set([1, id]));
+    });
+
+    it('puts new tasks last', async () => {
+      const far = Date.now() / 1000 + 1000;
+      await load([{ ...active(1), position: far }, active(2)]);
+      void tasks.create({ ...task(0), name: 'New' });
+      await flushPromises();
+      const { body } = http.expectOne((r) => r.method === 'POST').request;
+      expect(body.position).toBe(far + 1);
+    });
   });
 
   it('removes subtasks with their parent task', async () => {

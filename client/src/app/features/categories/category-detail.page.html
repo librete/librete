@@ -92,17 +92,14 @@
 
         <ion-list-header>
           <ion-label>{{ 'menu.tasks' | translate }}</ion-label>
+          @if (tree.foldable()) {
+            <ion-button class="fold" fill="clear" (click)="tree.foldAll()">
+              {{ (tree.folded() ? 'tasks.tree.show' : 'tasks.tree.hide') | translate }}
+            </ion-button>
+          }
         </ion-list-header>
-        @for (task of tasks(); track task.id) {
-          <ion-item [routerLink]="['/tasks', task.id]" button [detail]="false">
-            <ion-icon
-              slot="start"
-              [name]="task.status === 'finished' ? 'checkmark-circle' : 'ellipse-outline'"
-              aria-hidden="true"
-            />
-            <ion-label>{{ task.name }}</ion-label>
-          </ion-item>
-        } @empty {
+        <app-task-tree #tree [tasks]="tasks()" />
+        @if (!tasks().length) {
           <ion-item
             ><ion-note>{{ 'categories.detail.noTasks' | translate }}</ion-note></ion-item
           >

@@ -71,6 +71,18 @@ describe('threeWayMerge', () => {
     ).toEqual({ changes: { location: 'Plovdiv' }, conflicts: [] });
   });
 
+  it('keeps my order when a task was moved on two devices', () => {
+    const at = (position: number) => ({ parent: 1, position });
+    expect(threeWayMerge(at(1), at(2), at(3))).toEqual({
+      changes: { position: 2 },
+      conflicts: [],
+    });
+    expect(threeWayMerge(at(1), at(2), { ...at(3), parent: 7 })).toEqual({
+      changes: { position: 2 },
+      conflicts: [],
+    });
+  });
+
   it('keeps the server’s completion time when a task was finished on two devices', () => {
     const active = { status: 'active', finished_at: null };
     const finished = (time: string) => ({ status: 'finished', finished_at: time });

@@ -27,6 +27,10 @@ hosted on your own server.
 - Priority, start and due dates, description and subtasks
 - Add many at once: on a category's or a task's page, type a name, press Enter and type the next,
   or paste a list
+- Drag a task by its handle to reorder it, to the right to make it a subtask of the one above, to
+  the left to move it a level up
+- Finishing a task finishes its subtasks. Hide the subtasks of one task or of all of them; each
+  device remembers it
 - Active tasks grouped into overdue, today, next 7 days, later and no due date
 - Repeating tasks: finishing one creates the next, counted from the due date or from the day
   you finished it

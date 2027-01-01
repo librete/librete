@@ -14,7 +14,8 @@ import {
   TaskInput,
   TaskStatus,
 } from './models';
-import { OutboxPath } from './outbox.service';
+import { sameValue } from './merge';
+import { OutboxPath, isTemporaryId } from './outbox.service';
 import { isoSeconds, occurrences } from './recurrence';
 import { EditScope, splitSeries } from './series-edit';
 import { ResourceStore } from './resource-store';
@@ -391,6 +392,15 @@ export function statusChange(status: TaskStatus): Pick<TaskInput, 'status' | 'fi
   return { status, finished_at: status === 'finished' ? new Date().toISOString() : null };
 }
 
+/** A task's place among the tasks with the same parent: the time of creation until it is moved. */
+export function positionOf(task: Task): number {
+  return task.position ?? Date.parse(task.created_at) / 1000;
+}
+
+export function comparePosition(a: Task, b: Task): number {
+  return positionOf(a) - positionOf(b) || Date.parse(a.created_at) - Date.parse(b.created_at);
+}
+
 @Injectable({ providedIn: 'root' })
 export class TasksStore extends CategorizedStore<Task, TaskInput> {
   protected readonly path = 'tasks';
@@ -417,22 +427,63 @@ export class TasksStore extends CategorizedStore<Task, TaskInput> {
     }
   }
 
+  /** New tasks come last. The position is sent, so that it stays the same once synced. */
+  override create(input: TaskInput, clientId?: string): Promise<Task> {
+    const last = this.items().reduce((max, task) => Math.max(max, positionOf(task)), 0);
+    return super.create({ position: Math.max(Date.now() / 1000, last + 1), ...input }, clientId);
+  }
+
+  /** Finishing or reopening a task does the same with its subtasks, like the server. */
+  override async update(id: number, changes: Partial<TaskInput>): Promise<Task> {
+    const before = this.find(id);
+    const task = await super.update(id, changes);
+    if (!before || before.status === task.status) return task;
+    const { status, finished_at } = task;
+    const answered = task.version !== before.version;
+    const queued = this.pendingIds();
+    for (const subtask of this.descendants(task.id)) {
+      const together =
+        status === 'finished'
+          ? subtask.status === 'active'
+          : subtask.status === 'finished' &&
+            !!before.finished_at &&
+            sameValue(subtask.finished_at, before.finished_at);
+      if (!together || !this.categories.canEdit(subtask.category)) continue;
+      if (isTemporaryId(task.id) || queued.has(subtask.id)) {
+        // The server may get this subtask only after its finished parent.
+        await super.update(subtask.id, { status, finished_at });
+      } else {
+        const version = subtask.version && subtask.version + (answered ? 1 : 0);
+        this.applyUpdate({ ...subtask, status, finished_at, version });
+      }
+    }
+    return task;
+  }
+
   override async remove(id: number): Promise<void> {
     id = this.outbox.resolve(id);
     await super.remove(id);
     // Subtasks are deleted on the server too.
-    const descendants = new Set([id]);
+    const gone = new Set([id, ...this.descendants(id).map((task) => task.id)]);
+    this.removeWhere((task) => gone.has(task.id));
+  }
+
+  /** The subtasks of a task at every depth. */
+  descendants(id: number): Task[] {
+    const found = new Map<number, Task>();
+    const parents = new Set([this.outbox.resolve(id)]);
     let grew = true;
     while (grew) {
       grew = false;
       for (const task of this.items()) {
-        if (task.parent !== null && descendants.has(task.parent) && !descendants.has(task.id)) {
-          descendants.add(task.id);
+        if (task.parent !== null && parents.has(task.parent) && !parents.has(task.id)) {
+          parents.add(task.id);
+          found.set(task.id, task);
           grew = true;
         }
       }
     }
-    this.removeWhere((task) => descendants.has(task.id));
+    return [...found.values()];
   }
 }
 

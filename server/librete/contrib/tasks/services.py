@@ -1,5 +1,5 @@
-"""Repeating tasks (the next instance created when one is completed) and the deletion of old
-finished tasks."""
+"""Repeating tasks (the next instance created when one is completed), subtasks (finished and
+reopened with their parent) and the deletion of old finished tasks."""
 
 import uuid
 from datetime import timedelta
@@ -89,6 +89,7 @@ def create_next_instance(task, using=None):
         "repeat": remaining_rule(task.repeat),
         "repeat_from": task.repeat_from,
         "reminders": list(task.reminders),
+        "position": task.position,
     }
     return manager.create(
         author_id=task.author_id,
@@ -98,6 +99,44 @@ def create_next_instance(task, using=None):
         end_date=task.end_date + delta if task.end_date else None,
         **fields,
     )
+
+
+def _subtasks(task, using=None):
+    """The subtasks of `task` at every depth, parents first. Without those the user who changes
+    it can't change (a member of a shared category, see `Task.changed_by`)."""
+    from librete.contrib.sharing.access import editable
+
+    found = []
+    seen = level = {task.pk}
+    while level:
+        queryset = Task.objects.db_manager(using).filter(parent_id__in=level).order_by("pk")
+        if task.changed_by is not None:
+            queryset = editable(queryset, task.changed_by)
+        children = [child for child in queryset if child.pk not in seen]
+        found += children
+        level = {child.pk for child in children}
+        seen = seen | level
+    return found
+
+
+def finish_subtasks(task, using=None):
+    """Finish what is still to do below `task` (just completed), at the same time."""
+    for subtask in _subtasks(task, using):
+        if subtask.status != Task.Status.FINISHED:
+            subtask.status = Task.Status.FINISHED
+            subtask.finished_at = task.finished_at
+            subtask.save(using=using, cascade=False)
+
+
+def reopen_subtasks(task, finished_at, using=None):
+    """Reopen the subtasks that were finished together with `task`, i.e. at `finished_at`; the
+    ones finished before stay finished."""
+    if finished_at is None:
+        return
+    for subtask in _subtasks(task, using):
+        if subtask.status == Task.Status.FINISHED and subtask.finished_at == finished_at:
+            subtask.status = Task.Status.ACTIVE
+            subtask.save(using=using, cascade=False)
 
 
 def _expired(category, now):

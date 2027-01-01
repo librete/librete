@@ -68,3 +68,14 @@ ion-item-divider.overdue {
 .due.overdue {
   font-weight: 500;
 }
+
+/* The tree's rows aren't as wide as the list's. */
+app-task-tree {
+  padding-inline: 16px 8px;
+}
+
+.fold {
+  display: block;
+  width: fit-content;
+  margin-inline-start: auto;
+}

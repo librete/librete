@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 07:29+0000\n"
+"POT-Creation-Date: 2027-01-01 19:43+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -133,7 +133,7 @@ msgid "Kind"
 msgstr "Вид"
 
 #: librete/contrib/assistant/models.py:98
-#: librete/contrib/assistant/models.py:197 librete/contrib/tasks/models.py:41
+#: librete/contrib/assistant/models.py:197 librete/contrib/tasks/models.py:48
 msgid "Status"
 msgstr "Статус"
 
@@ -174,7 +174,7 @@ msgstr "Създаден на"
 msgid "Started at"
 msgstr "Започнато на"
 
-#: librete/contrib/assistant/models.py:110 librete/contrib/tasks/models.py:43
+#: librete/contrib/assistant/models.py:110 librete/contrib/tasks/models.py:50
 msgid "Finished at"
 msgstr "Завършена на"
 
@@ -254,7 +254,7 @@ msgid "Reason"
 msgstr "Причина"
 
 #: librete/contrib/assistant/models.py:193
-#: librete/contrib/reminders/models.py:28 librete/contrib/tasks/models.py:77
+#: librete/contrib/reminders/models.py:28 librete/contrib/tasks/models.py:93
 msgid "Task"
 msgstr "Задача"
 
@@ -351,13 +351,13 @@ msgstr "Категории"
 #: librete/contrib/categories/models.py:10
 #: librete/contrib/categories/models.py:46 librete/contrib/events/models.py:13
 #: librete/contrib/notes/models.py:9 librete/contrib/reminders/models.py:121
-#: librete/contrib/tasks/models.py:25
+#: librete/contrib/tasks/models.py:32
 msgid "Name"
 msgstr "Име"
 
 #: librete/contrib/categories/models.py:11
 #: librete/contrib/categories/models.py:47 librete/contrib/events/models.py:20
-#: librete/contrib/tasks/models.py:39
+#: librete/contrib/tasks/models.py:46
 msgid "Description"
 msgstr "Описание"
 
@@ -384,7 +384,7 @@ msgstr "Завършените задачи се изтриват след то�
 
 #: librete/contrib/categories/models.py:35 librete/contrib/events/models.py:15
 #: librete/contrib/notes/models.py:11 librete/contrib/sharing/models.py:19
-#: librete/contrib/tasks/models.py:27
+#: librete/contrib/tasks/models.py:34
 msgid "Category"
 msgstr "Категория"
 
@@ -401,11 +401,11 @@ msgstr "Категории по подразбиране"
 msgid "Events"
 msgstr "Събития"
 
-#: librete/contrib/events/models.py:17 librete/contrib/tasks/models.py:37
+#: librete/contrib/events/models.py:17 librete/contrib/tasks/models.py:44
 msgid "Start date"
 msgstr "Начална дата"
 
-#: librete/contrib/events/models.py:18 librete/contrib/tasks/models.py:38
+#: librete/contrib/events/models.py:18 librete/contrib/tasks/models.py:45
 msgid "End date"
 msgstr "Крайна дата"
 
@@ -414,7 +414,7 @@ msgid "Location"
 msgstr "Място"
 
 #: librete/contrib/events/models.py:22 librete/contrib/reminders/apps.py:7
-#: librete/contrib/tasks/models.py:49 librete/contrib/users/admin.py:19
+#: librete/contrib/tasks/models.py:56 librete/contrib/users/admin.py:19
 msgid "Reminders"
 msgstr "Напомняния"
 
@@ -792,7 +792,7 @@ msgid "Sync"
 msgstr "Синхронизация"
 
 #: librete/contrib/sync/models.py:18 librete/contrib/tasks/apps.py:7
-#: librete/contrib/tasks/models.py:78
+#: librete/contrib/tasks/models.py:94
 msgid "Tasks"
 msgstr "Задачи"
 
@@ -824,55 +824,55 @@ msgstr "Промяна"
 msgid "Changes"
 msgstr "Промени"
 
-#: librete/contrib/tasks/models.py:13
+#: librete/contrib/tasks/models.py:20
 msgid "High"
 msgstr "Висок"
 
-#: librete/contrib/tasks/models.py:14
+#: librete/contrib/tasks/models.py:21
 msgid "Medium"
 msgstr "Среден"
 
-#: librete/contrib/tasks/models.py:15
+#: librete/contrib/tasks/models.py:22
 msgid "Low"
 msgstr "Нисък"
 
-#: librete/contrib/tasks/models.py:18
+#: librete/contrib/tasks/models.py:25
 msgid "Active"
 msgstr "Активна"
 
-#: librete/contrib/tasks/models.py:19
+#: librete/contrib/tasks/models.py:26
 msgid "Finished"
 msgstr "Завършена"
 
-#: librete/contrib/tasks/models.py:22
+#: librete/contrib/tasks/models.py:29
 msgid "Due date"
 msgstr "Краен срок"
 
-#: librete/contrib/tasks/models.py:23
+#: librete/contrib/tasks/models.py:30
 msgid "Completion"
 msgstr "Завършване"
 
-#: librete/contrib/tasks/models.py:31
+#: librete/contrib/tasks/models.py:38
 msgid "Parent task"
 msgstr "Основна задача"
 
-#: librete/contrib/tasks/models.py:40
+#: librete/contrib/tasks/models.py:47
 msgid "Priority"
 msgstr "Приоритет"
 
-#: librete/contrib/tasks/models.py:46
+#: librete/contrib/tasks/models.py:53
 msgid "Set when the task is finished; empty when that isn't known."
 msgstr "Попълва се при завършване на задачата; празно, когато не е известно."
 
-#: librete/contrib/tasks/models.py:53
+#: librete/contrib/tasks/models.py:60
 msgid "Minutes before the due date (or the start date without one)."
 msgstr "Минути преди крайния срок (или началната дата, ако няма срок)."
 
-#: librete/contrib/tasks/models.py:57
+#: librete/contrib/tasks/models.py:64
 msgid "Repeat"
 msgstr "Повторение"
 
-#: librete/contrib/tasks/models.py:63
+#: librete/contrib/tasks/models.py:70
 msgid ""
 "RFC 5545 RRULE without the RRULE: prefix. Completing the task creates the "
 "next one."
@@ -880,23 +880,36 @@ msgstr ""
 "RRULE по RFC 5545 без префикса RRULE:. Завършването на задачата създава "
 "следващата."
 
-#: librete/contrib/tasks/models.py:67
+#: librete/contrib/tasks/models.py:74
 msgid "Repeat from"
 msgstr "Повторение от"
 
-#: librete/contrib/tasks/models.py:71
+#: librete/contrib/tasks/models.py:78
 msgid "Whether the next date is counted from the due date or the completion."
 msgstr "Дали следващата дата се брои от крайния срок или от завършването."
 
-#: librete/contrib/tasks/serializers.py:88
+#: librete/contrib/tasks/models.py:82
+msgid "Position"
+msgstr "Позиция"
+
+#: librete/contrib/tasks/models.py:84
+msgid ""
+"Order among the tasks with the same parent (seconds since 1970 at first)."
+msgstr "Подредба сред задачите със същата основна задача (първоначално секунди от 1970 г.)."
+
+#: librete/contrib/tasks/serializers.py:98
 msgid "Choose a task from a category of the same owner."
 msgstr "Изберете задача от категория на същия собственик."
 
-#: librete/contrib/tasks/serializers.py:99
+#: librete/contrib/tasks/serializers.py:109
 msgid "A repeating task needs a due date or a start date."
 msgstr "Повтаряща се задача трябва да има краен срок или начална дата."
 
-#: librete/contrib/tasks/serializers.py:121
+#: librete/contrib/tasks/serializers.py:132
+msgid "Enter a number."
+msgstr "Въведете число."
+
+#: librete/contrib/tasks/serializers.py:142
 msgid "A task cannot be its own parent or a subtask of its subtasks."
 msgstr "Задача не може да бъде част от себе си или от своите подзадачи."
 

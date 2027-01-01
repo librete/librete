@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { IonBadge } from '@ionic/angular/ion-badge';
+import { IonButton } from '@ionic/angular/ion-button';
 import { IonCheckbox } from '@ionic/angular/ion-checkbox';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
@@ -9,6 +10,7 @@ import { IonSegment } from '@ionic/angular/ion-segment';
 import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
+import { Preferences } from '@capacitor/preferences';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Task } from '../../core/models';
@@ -32,6 +34,7 @@ import {
   priorityColor,
   toggleTask,
 } from './task-status';
+import { TaskTree } from './task-tree';
 
 type Filter = 'active' | 'finished' | 'all';
 interface Row {
@@ -39,12 +42,16 @@ interface Row {
   group?: DueGroup;
   task?: Task;
 }
-type Order = 'due' | 'priority' | 'newest' | 'oldest' | 'name';
+/** `manual`: the order the user gave them by dragging, with subtasks below their task. */
+const ORDERS = ['manual', 'due', 'priority', 'newest', 'oldest', 'name'] as const;
+type Order = (typeof ORDERS)[number];
+const ORDER_KEY = 'librete.tasks-order';
 
 @Component({
   selector: 'app-task-list',
   imports: [
     IonBadge,
+    IonButton,
     IonCheckbox,
     IonIcon,
     IonItem,
@@ -59,6 +66,7 @@ type Order = 'due' | 'priority' | 'newest' | 'oldest' | 'name';
     LocalDatePipe,
     QuickAdd,
     SwipeItem,
+    TaskTree,
     TranslatePipe,
   ],
   templateUrl: './task-list.page.html',
@@ -87,6 +95,8 @@ export default class TaskListPage {
       .filter((task) => matchesSearch(this.search(), task.name, task.description))
       .sort((a, b) => {
         switch (order) {
+          case 'manual':
+            return 0; // the tree sorts them
           case 'oldest':
             return time(a.created_at) - time(b.created_at);
           case 'due':
@@ -103,6 +113,7 @@ export default class TaskListPage {
 
   /** The list, with group headings (overdue, today…) for active tasks sorted by due date. */
   protected readonly rows = computed<Row[]>(() => {
+    if (this.order() === 'manual') return [];
     const tasks = this.tasks();
     if (this.filter() !== 'active' || this.order() !== 'due') {
       return tasks.map((task) => ({ key: task.id, task }));
@@ -125,6 +136,19 @@ export default class TaskListPage {
 
   constructor() {
     void this.load();
+    void this.restoreOrder();
+  }
+
+  /** Remembered on this device. */
+  protected sortBy(order: Order) {
+    this.order.set(order);
+    void Preferences.set({ key: ORDER_KEY, value: order }).catch(() => undefined);
+  }
+
+  private async restoreOrder() {
+    const saved = await Preferences.get({ key: ORDER_KEY }).catch(() => null);
+    const order = ORDERS.find((order) => order === saved?.value);
+    if (order) this.order.set(order);
   }
 
   parentName(task: Task): string | undefined {

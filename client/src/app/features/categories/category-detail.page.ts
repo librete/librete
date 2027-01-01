@@ -24,6 +24,7 @@ import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { SyncMarkerNote } from '../../shared/sync-marker-note';
 import { People } from '../sharing/people';
 import { QuickList } from '../tasks/quick-list';
+import { TaskTree } from '../tasks/task-tree';
 import { confirmCategoryDelete } from './confirm-delete';
 
 @Component({
@@ -47,6 +48,7 @@ import { confirmCategoryDelete } from './confirm-delete';
     People,
     QuickList,
     SyncMarkerNote,
+    TaskTree,
     RouterLink,
     TranslatePipe,
   ],

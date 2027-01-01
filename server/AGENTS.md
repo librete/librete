@@ -59,7 +59,8 @@ librete/
     events/ notes/ tasks/   models, serializers, viewsets (+ tests/test_api.py each);
                        events/recurrence.py (occurrence expansion, exdates),
                        tests read ../contracts/rrule_vectors.json (shared with the client),
-                       tasks/services.py (next instance of a repeating task)
+                       tasks/services.py (next instance of a repeating task,
+                       subtasks finished / reopened with their parent)
     stats/             StatsView (totals + monthly counts, ?year=&tz=)
     reminders/         event + task reminders: validators + RemindersField (shared by
                        Event, Task and User), ScheduledReminder + services (sync_event_ /

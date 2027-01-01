@@ -94,6 +94,8 @@ export interface Task extends Entity {
   repeat?: string | null;
   /** What the next one's due date is counted from; `completion` needs a plain interval. */
   repeat_from?: RepeatFrom;
+  /** Order among the tasks with the same parent; read it with `positionOf`. */
+  position?: number;
   /** Minutes before the due date (`end_date`, else `start_date`). */
   reminders?: number[];
 }

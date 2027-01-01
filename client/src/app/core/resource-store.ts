@@ -485,7 +485,8 @@ export abstract class ResourceStore<T extends Entity, TInput>
     }
   }
 
-  private applyUpdate(item: T): void {
+  /** Changes a cached item (here only: nothing is sent). */
+  protected applyUpdate(item: T): void {
     this.upsert(item);
     for (const query of this.queries) {
       query.itemUpdated(item);

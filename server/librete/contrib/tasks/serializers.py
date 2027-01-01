@@ -1,3 +1,5 @@
+import math
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
@@ -50,6 +52,13 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
         "then only have FREQ, INTERVAL, COUNT, UNTIL and WKST.",
     )
 
+    position = serializers.FloatField(
+        required=False,
+        help_text="Order among the tasks with the same parent, ascending. Starts as the time "
+        "of creation in seconds since 1970; to move a task, send a number between those of its "
+        "new neighbours.",
+    )
+
     class Meta:
         model = Task
         fields = (
@@ -67,6 +76,7 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
             "reminders",
             "repeat",
             "repeat_from",
+            "position",
             "created_at",
             "updated_at",
             "version",
@@ -110,6 +120,17 @@ class TaskSerializer(DateRangeValidationMixin, OwnedModelSerializer):
         if "reminders" not in validated_data:
             validated_data["reminders"] = list(self.context["request"].user.default_task_reminders)
         return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        user = self.context["request"].user
+        if instance.author_id != user.pk:
+            instance.changed_by = user
+        return super().update(instance, validated_data)
+
+    def validate_position(self, position):
+        if not math.isfinite(position):
+            raise serializers.ValidationError(_("Enter a number."))
+        return position
 
     def validate_parent(self, parent):
         if parent is None or self.instance is None:

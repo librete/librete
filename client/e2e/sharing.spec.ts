@@ -94,8 +94,8 @@ test('two people work in a category shared by email', async ({ page, browser }) 
     .toBe('finished');
   await bringToForeground(page);
   await expect(
-    page.locator('app-category-detail ion-item', { hasText: 'Buy milk' }).locator('ion-icon'),
-  ).toHaveAttribute('name', 'checkmark-circle');
+    page.locator('app-category-detail').getByRole('checkbox', { name: /Buy milk/ }),
+  ).toBeChecked();
 
   // Ben doesn't want its reminders; that is kept, and only Ben's choice.
   await other.page.goto(`/categories/${id}`);

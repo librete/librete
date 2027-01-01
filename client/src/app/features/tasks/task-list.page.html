@@ -28,8 +28,9 @@
       interface="popover"
       [label]="'common.sortBy' | translate"
       [value]="order()"
-      (ionChange)="order.set($any($event).detail.value)"
+      (ionChange)="sortBy($any($event).detail.value)"
     >
+      <ion-select-option value="manual">{{ 'common.order.manual' | translate }}</ion-select-option>
       <ion-select-option value="due">{{ 'common.order.due' | translate }}</ion-select-option>
       <ion-select-option value="priority">{{
         'common.order.priority' | translate
@@ -39,6 +40,16 @@
       <ion-select-option value="name">{{ 'common.order.name' | translate }}</ion-select-option>
     </ion-select>
   </ion-item>
+
+  @if (order() === 'manual') {
+    @if (tree.foldable()) {
+      <ion-button class="fold" fill="clear" (click)="tree.foldAll()">
+        {{ (tree.folded() ? 'tasks.tree.show' : 'tasks.tree.hide') | translate }}
+      </ion-button>
+    }
+    <!-- What a search leaves out could end up anywhere. -->
+    <app-task-tree #tree [tasks]="tasks()" [movable]="!search()" [showCategory]="true" />
+  }
 
   @for (row of rows(); track row.key) {
     @if (row.group; as group) {
