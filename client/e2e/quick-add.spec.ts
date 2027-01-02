@@ -65,7 +65,7 @@ test('quick add a task with a priority on the tasks list', async ({ page }) => {
   await expect(quick.preview.locator('ion-chip', { hasText: /^Due / })).toBeVisible();
   await quick.input.press('Enter');
 
-  const item = page.locator('app-task-list app-swipe-item', { hasText: 'Buy paint' });
+  const item = page.locator('app-task-list .row', { hasText: 'Buy paint' });
   await expect(item).toBeVisible();
   await expect(item.locator('ion-badge')).toHaveText('High');
   await expect
@@ -132,9 +132,7 @@ test('quick add a repeating task', async ({ page }) => {
   await expect(quick.preview.locator('ion-chip', { hasText: 'Every week on Thu' })).toBeVisible();
   await quick.input.press('Enter');
 
-  await expect(
-    page.locator('app-task-list app-swipe-item', { hasText: 'Water plants' }),
-  ).toBeVisible();
+  await expect(page.locator('app-task-list .row', { hasText: 'Water plants' })).toBeVisible();
   await expect
     .poll(async () => (await (await api(page)).get('tasks')).results[0]?.repeat)
     .toBe('FREQ=WEEKLY;BYDAY=TH');

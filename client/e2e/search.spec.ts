@@ -64,7 +64,7 @@ test('search: with the server down, the data on the device is searched', async (
   await page.goto('/notes');
   await expect(page.locator('app-note-list app-swipe-item', { hasText: 'Shopping' })).toBeVisible();
   await page.goto('/tasks');
-  await expect(page.locator('app-task-list app-swipe-item', { hasText: 'Buy milk' })).toBeVisible();
+  await expect(page.locator('app-task-list .row', { hasText: 'Buy milk' })).toBeVisible();
   await page.waitForLoadState('networkidle');
 
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, body: 'down' }));

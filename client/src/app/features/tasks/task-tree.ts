@@ -8,6 +8,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -15,6 +16,9 @@ import { IonBadge } from '@ionic/angular/ion-badge';
 import { IonCheckbox } from '@ionic/angular/ion-checkbox';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonItem } from '@ionic/angular/ion-item';
+import { IonItemOption } from '@ionic/angular/ion-item-option';
+import { IonItemOptions } from '@ionic/angular/ion-item-options';
+import { IonItemSliding } from '@ionic/angular/ion-item-sliding';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -34,6 +38,9 @@ const INDENT = 28;
 /** Dragging this close to the top or bottom of the page scrolls it. */
 const SCROLL_EDGE = 72;
 const SCROLL_STEP = 10;
+/** A finger that stays on a task this long picks it up; one that moves further scrolls. */
+const HOLD_MS = 350;
+const HOLD_MOVES = 8;
 
 /** What moving a task changes. */
 type Move = Pick<Partial<Task>, 'parent' | 'position'>;
@@ -53,8 +60,8 @@ interface Drag {
 
 /**
  * Tasks with their subtasks below them, indented. Subtasks can be hidden (remembered, see
- * `CollapsedTasks`). The handle at the end of a row moves the task: up and down, to the
- * right under the task above it, to the left a level up; or with the arrow keys.
+ * `CollapsedTasks`). A task is moved by its handle, or by holding a finger on it: up and down,
+ * to the right under the task above it, to the left a level up; or with the arrow keys.
  */
 @Component({
   selector: 'app-task-tree',
@@ -63,6 +70,9 @@ interface Drag {
     IonCheckbox,
     IonIcon,
     IonItem,
+    IonItemOption,
+    IonItemOptions,
+    IonItemSliding,
     IonLabel,
     IonRouterLink,
     CategoryLabel,
@@ -90,9 +100,11 @@ interface Drag {
     .row.carried {
       display: none;
     }
-    ion-item {
+    ion-item-sliding {
       flex: 1;
       min-width: 0;
+    }
+    ion-item {
       --padding-start: 0;
       --inner-padding-end: 0;
     }
@@ -146,6 +158,12 @@ interface Drag {
     button ion-icon {
       font-size: 1.125rem;
     }
+    /* Always there: it keeps the handle away from the edge of the screen, where there is no room
+       to drag to the right and dragging to the left is Android's gesture for going back. */
+    .expand {
+      flex: none;
+      min-width: 40px;
+    }
     .expand ion-icon {
       transition: transform 0.15s;
     }
@@ -156,6 +174,9 @@ interface Drag {
       cursor: grab;
       /* Otherwise the browser scrolls the page instead. */
       touch-action: none;
+    }
+    /* Holding a finger on it picks it up. */
+    .movable {
       -webkit-touch-callout: none;
       user-select: none;
     }
@@ -175,6 +196,8 @@ interface Drag {
     }
     .row.dragged ion-item {
       --background: transparent;
+      --background-activated: transparent;
+      --ripple-color: transparent;
     }
     .dragged .handle {
       cursor: grabbing;
@@ -226,51 +249,94 @@ interface Drag {
         [attr.data-depth]="depthOf(row)"
         [style.--depth]="depthOf(row)"
         [style.transform]="shifts().get(row.task.id)"
+        [class.movable]="canMove(row)"
+        (pointerdown)="hold(row, $event)"
         [class.finished]="row.task.status === 'finished'"
         [class.dragged]="drag()?.id === row.task.id"
         [class.carried]="drag()?.carried?.has(row.task.id)"
         [class.target]="drag()?.slot?.parent === row.task.id"
       >
-        <ion-item [routerLink]="['/tasks', row.task.id]" button lines="none" [detail]="false">
-          <ion-checkbox
-            slot="start"
-            [checked]="row.task.status === 'finished'"
-            [attr.aria-label]="'tasks.toggle' | translate: { name: row.task.name }"
-            [disabled]="!categories.canEdit(row.task.category)"
-            (click)="toggle(row.task, $event)"
-          />
-          <ion-label>
-            <span class="name">{{ row.task.name }}</span>
-            @if (dueDate(row.task) || showCategory()) {
-              <p class="meta">
-                @if (dueDate(row.task); as due) {
-                  <span [class.overdue]="isOverdue(row.task)"
-                    ><ion-icon name="time-outline" aria-hidden="true" />{{
-                      due | localDate: 'short'
-                    }}</span
-                  >
-                }
-                @if (showCategory()) {
-                  <app-category-label [id]="row.task.category" />
-                }
-              </p>
-            }
-          </ion-label>
-          @if (row.task.priority) {
-            <ion-badge slot="end" [color]="priorityColor(row.task.priority)">
-              {{ 'tasks.priorities.' + row.task.priority | translate }}
-            </ion-badge>
-          }
-          @if (markers.marker('tasks', row.task.id); as marker) {
-            <ion-icon
-              slot="end"
-              class="marker"
-              [name]="marker === 'conflict' ? 'warning-outline' : 'cloud-upload-outline'"
-              [color]="marker === 'conflict' ? 'warning' : 'medium'"
-              [attr.aria-label]="'sync.marker.' + marker | translate"
+        <ion-item-sliding #sliding [disabled]="!swipe() || !categories.canEdit(row.task.category)">
+          <ion-item [routerLink]="['/tasks', row.task.id]" button lines="none" [detail]="false">
+            <ion-checkbox
+              slot="start"
+              [checked]="row.task.status === 'finished'"
+              [attr.aria-label]="'tasks.toggle' | translate: { name: row.task.name }"
+              [disabled]="!categories.canEdit(row.task.category)"
+              (click)="toggle(row.task, $event)"
             />
+            <ion-label>
+              <span class="name">{{ row.task.name }}</span>
+              @if (dueDate(row.task) || showCategory()) {
+                <p class="meta">
+                  @if (parentElsewhere(row); as parent) {
+                    <span
+                      ><ion-icon name="git-branch-outline" aria-hidden="true" />{{ parent }}</span
+                    >
+                  }
+                  @if (dueDate(row.task); as due) {
+                    <span [class.overdue]="isOverdue(row.task)"
+                      ><ion-icon name="time-outline" aria-hidden="true" />{{
+                        due | localDate: 'short'
+                      }}</span
+                    >
+                  }
+                  @if (showCategory()) {
+                    <app-category-label [id]="row.task.category" />
+                  }
+                </p>
+              }
+            </ion-label>
+            @if (row.task.priority) {
+              <ion-badge slot="end" [color]="priorityColor(row.task.priority)">
+                {{ 'tasks.priorities.' + row.task.priority | translate }}
+              </ion-badge>
+            }
+            @if (markers.marker('tasks', row.task.id); as marker) {
+              <ion-icon
+                slot="end"
+                class="marker"
+                [name]="marker === 'conflict' ? 'warning-outline' : 'cloud-upload-outline'"
+                [color]="marker === 'conflict' ? 'warning' : 'medium'"
+                [attr.aria-label]="'sync.marker.' + marker | translate"
+              />
+            }
+          </ion-item>
+          @if (swipe()) {
+            <ion-item-options side="end">
+              <ion-item-option
+                [routerLink]="['/tasks', row.task.id, 'edit']"
+                (click)="sliding.close()"
+              >
+                <ion-icon
+                  slot="icon-only"
+                  name="create-outline"
+                  [attr.aria-label]="'common.edit' | translate"
+                />
+              </ion-item-option>
+              <ion-item-option color="danger" (click)="sliding.close(); delete.emit(row.task)">
+                <ion-icon
+                  slot="icon-only"
+                  name="trash-outline"
+                  [attr.aria-label]="'common.delete' | translate"
+                />
+              </ion-item-option>
+            </ion-item-options>
           }
-        </ion-item>
+        </ion-item-sliding>
+        @if (canMove(row)) {
+          <button
+            type="button"
+            class="handle"
+            [attr.aria-label]="'tasks.tree.move' | translate: { name: row.task.name }"
+            (touchstart)="$event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            (pointerdown)="grab(row, $event)"
+            (keydown)="key(row, $event)"
+          >
+            <ion-icon name="reorder-two-outline" aria-hidden="true" />
+          </button>
+        }
         @if (row.subtasks) {
           <button
             type="button"
@@ -284,21 +350,8 @@ interface Drag {
             }
             <ion-icon name="chevron-down-outline" aria-hidden="true" />
           </button>
-        }
-        @if (movable() && categories.canEdit(row.task.category)) {
-          <button
-            type="button"
-            class="handle"
-            [attr.aria-label]="'tasks.tree.move' | translate: { name: row.task.name }"
-            (touchstart)="$event.stopPropagation()"
-            (mousedown)="$event.stopPropagation()"
-            (pointerdown)="grab(row, $event)"
-            (pointermove)="move($event)"
-            (contextmenu)="$event.preventDefault()"
-            (keydown)="key(row, $event)"
-          >
-            <ion-icon name="reorder-two-outline" aria-hidden="true" />
-          </button>
+        } @else {
+          <span class="expand"></span>
         }
       </div>
     }
@@ -310,6 +363,9 @@ export class TaskTree {
   readonly root = input<number | null>(null);
   readonly movable = input(true);
   readonly showCategory = input(false);
+  /** Offers to edit and delete a task by swiping it. */
+  readonly swipe = input(false);
+  readonly delete = output<Task>();
 
   protected readonly store = inject(TasksStore);
   protected readonly categories = inject(CategoriesStore);
@@ -363,6 +419,9 @@ export class TaskTree {
   private scroller: HTMLElement | null = null;
   private scrolledFrom = 0;
   private frame = 0;
+  /** A finger that may be about to pick up a task. */
+  private held: { id: number; x: number; y: number; timer: number } | null = null;
+  private dropped = -Infinity;
 
   /** How far the rows are moved out of the way, and the dragged one to its new place. */
   protected readonly shifts = computed(() => {
@@ -384,6 +443,51 @@ export class TaskTree {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cancel());
+    // Outside, or every move over the list would check the page for changes.
+    this.zone.runOutsideAngular(() => this.listen());
+  }
+
+  private listen(): void {
+    const host = this.host.nativeElement;
+    host.addEventListener('pointermove', (event) => this.move(event));
+    // While dragging, the browser must not scroll and Ionic must not see a swipe (of the row,
+    // the menu or the refresher).
+    host.addEventListener(
+      'touchmove',
+      (event) => {
+        if (!this.pointer) return;
+        if (event.cancelable) event.preventDefault();
+        event.stopPropagation();
+      },
+      { capture: true, passive: false },
+    );
+    // Letting go isn't a click on the task.
+    host.addEventListener(
+      'click',
+      (event) => {
+        if (performance.now() - this.dropped > 100) return;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      { capture: true },
+    );
+    // What the browser does itself with a link that is held.
+    for (const type of ['contextmenu', 'dragstart']) {
+      host.addEventListener(type, (event) => {
+        if (this.held || this.pointer) event.preventDefault();
+      });
+    }
+  }
+
+  protected canMove(row: TreeRow): boolean {
+    return this.movable() && this.categories.canEdit(row.task.category);
+  }
+
+  /** The name of the task it is part of, when that isn't the one it is shown under. */
+  protected parentElsewhere(row: TreeRow): string | undefined {
+    const { parent } = row.task;
+    if (parent === null || parent === row.parent || parent === this.root()) return undefined;
+    return this.store.byId().get(parent)?.name;
   }
 
   /** Hides the subtasks of all tasks of the first level, or shows them again. */
@@ -414,11 +518,36 @@ export class TaskTree {
   // Dragging
 
   protected grab(row: TreeRow, event: PointerEvent): void {
-    if (this.drag() || event.button !== 0 || !event.isPrimary) return;
-    const drag = this.lift(row);
-    if (!drag) return;
+    if (event.button !== 0 || !event.isPrimary) return;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    this.start(row, event.pointerId, event.clientX, event.clientY);
+  }
+
+  /** With a mouse only the handle drags: holding a button down on a text means other things. */
+  protected hold(row: TreeRow, event: PointerEvent): void {
+    this.letGo();
+    if (this.drag() || !event.isPrimary || event.pointerType === 'mouse' || !this.canMove(row)) {
+      return;
+    }
     const { pointerId: id, clientX: x, clientY: y } = event;
+    const timer = this.zone.runOutsideAngular(() =>
+      window.setTimeout(() => {
+        this.held = null;
+        this.zone.run(() => this.start(row, id, x, y));
+        navigator.vibrate?.(10);
+      }, HOLD_MS),
+    );
+    this.held = { id, x, y, timer };
+  }
+
+  private letGo(): void {
+    window.clearTimeout(this.held?.timer);
+    this.held = null;
+  }
+
+  private start(row: TreeRow, id: number, x: number, y: number): void {
+    const drag = this.drag() ? null : this.lift(row);
+    if (!drag) return;
     this.pointer = { id, x, y, lastX: x, lastY: y };
     this.drag.set(drag);
     this.scroller = null;
@@ -433,7 +562,11 @@ export class TaskTree {
     this.zone.runOutsideAngular(() => this.autoScroll());
   }
 
-  protected move(event: PointerEvent): void {
+  private move(event: PointerEvent): void {
+    if (this.held?.id === event.pointerId) {
+      const { x, y } = this.held;
+      if (Math.hypot(event.clientX - x, event.clientY - y) > HOLD_MOVES) this.letGo();
+    }
     if (this.pointer?.id !== event.pointerId) return;
     this.pointer.lastX = event.clientX;
     this.pointer.lastY = event.clientY;
@@ -441,6 +574,7 @@ export class TaskTree {
   }
 
   protected drop(event: PointerEvent): void {
+    this.letGo();
     if (this.pointer?.id !== event.pointerId) return;
     if (!this.rows().some((row) => row.task.id === this.drag()?.id)) return this.cancel();
     this.release();
@@ -448,6 +582,7 @@ export class TaskTree {
   }
 
   protected cancel(): void {
+    this.letGo();
     if (!this.pointer) return;
     this.release();
     this.drag.set(null);
@@ -557,6 +692,7 @@ export class TaskTree {
 
   private release(): void {
     this.pointer = null;
+    this.dropped = performance.now();
     cancelAnimationFrame(this.frame);
   }
 

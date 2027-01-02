@@ -57,10 +57,10 @@ describe('TaskTree', () => {
   };
   const handle = (id: number): HTMLElement =>
     fixture.nativeElement.querySelector(`[data-task="${id}"] .handle`);
-  const pointer = (id: number, type: string, x: number, y: number) => {
+  const pointer = (id: number, type: string, x: number, y: number, on = handle(id)) => {
     const event = new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true });
-    Object.assign(event, { pointerId: 1, isPrimary: true });
-    handle(id).dispatchEvent(event);
+    Object.assign(event, { pointerId: 1, isPrimary: true, pointerType: 'touch' });
+    on.dispatchEvent(event);
     fixture.detectChanges();
   };
   /** Drags a row by this many rows down and levels to the right. */
@@ -151,6 +151,32 @@ describe('TaskTree', () => {
     await flushPromises();
     expect(update).not.toHaveBeenCalled();
     await drag(2, 0, 1);
+    expect(update.mock.calls).toEqual([[2, { parent: 1 }]]);
+  });
+
+  it('a finger held on a task picks it up; one that moves scrolls', async () => {
+    await render([task(1), task(2), task(3)]);
+    const name = (id: number): HTMLElement =>
+      fixture.nativeElement.querySelector(`[data-task="${id}"] .name`);
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    pointer(2, 'pointerdown', 100, 100, name(2));
+    pointer(2, 'pointermove', 100, 120, name(2));
+    await wait(400);
+    pointer(2, 'pointermove', 140, 120, name(2));
+    expect(shown()).toEqual(['1', '2', '3']);
+    pointer(2, 'pointerup', 140, 120, name(2));
+
+    pointer(2, 'pointerdown', 100, 100, name(2));
+    await wait(400);
+    pointer(2, 'pointermove', 140, 100, name(2));
+    expect(shown()).toEqual(['1', '-2', '3']);
+    pointer(2, 'pointerup', 140, 100, name(2));
+    const opened = vi.fn();
+    name(2).addEventListener('click', opened);
+    name(2).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(opened).not.toHaveBeenCalled();
+    await flushPromises();
     expect(update.mock.calls).toEqual([[2, { parent: 1 }]]);
   });
 

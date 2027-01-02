@@ -47,23 +47,38 @@ const shown = (page: Page) =>
         ),
     );
 
-/** Drags a task by its handle: with a finger on the phone, with the mouse elsewhere. */
-async function drag(page: Page, name: string, right: number, down: number) {
+/**
+ * Drags a task: by its handle with the mouse, or on the phone by holding a finger on its name
+ * (or on the handle).
+ */
+async function drag(page: Page, name: string, right: number, down: number, byHandle = false) {
+  const touch = test.info().project.name === 'mobile';
   const handle = page.getByRole('button', { name: `Move “${name}”` });
-  await handle.scrollIntoViewIfNeeded();
-  const box = (await handle.boundingBox())!;
+  const grip =
+    touch && !byHandle
+      ? page.locator('.ion-page:not(.ion-page-hidden) app-task-tree .name', { hasText: name })
+      : handle;
+  await grip.scrollIntoViewIfNeeded();
+  const box = (await grip.boundingBox())!;
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const steps = [0.25, 0.5, 0.75, 1].map((part) => ({
+  const steps = [0.1, 0.25, 0.5, 0.75, 1].map((part) => ({
     x: from.x + right * part,
     y: from.y + down * part,
   }));
-  if (test.info().project.name === 'mobile') {
+  // A finger can't leave the screen, and near its sides Android takes the gesture.
+  const width = page.viewportSize()!.width;
+  for (const { x } of [from, ...steps]) {
+    expect(x).toBeGreaterThan(8);
+    expect(x).toBeLessThan(width - 8);
+  }
+  if (touch) {
     const client = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: typeof steps) =>
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: typeof steps) =>
       client.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    await touch('touchStart', [from]);
-    for (const step of steps) await touch('touchMove', [step]);
-    await touch('touchEnd', []);
+    await send('touchStart', [from]);
+    if (!byHandle) await expect(page.locator('.row.dragged')).toBeVisible();
+    for (const step of steps) await send('touchMove', [step]);
+    await send('touchEnd', []);
   } else {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -79,7 +94,7 @@ test('tasks are dragged into subtasks, out again and into another order', async 
   // To the right: a subtask of the one above.
   await drag(page, 'Milk', 40, 0);
   await expect.poll(() => shown(page)).toEqual(['Shop', '-Milk', 'Eggs', 'Call']);
-  await drag(page, 'Eggs', 40, 0);
+  await drag(page, 'Eggs', 40, 0, true);
   await expect.poll(() => shown(page)).toEqual(['Shop', '-Milk', '-Eggs', 'Call']);
   await drag(page, 'Eggs', 40, 0);
   await expect.poll(() => shown(page)).toEqual(['Shop', '-Milk', '--Eggs', 'Call']);
@@ -112,13 +127,23 @@ test('tasks are dragged into subtasks, out again and into another order', async 
   await page.reload();
   await expect.poll(() => shown(page)).toEqual(order);
 
-  // The Tasks page has the same order as a choice, and keeps the choice.
+  // The Tasks page has the same order, and dragging too.
   await page.goto('/tasks');
-  await page.locator('app-task-list .sort ion-select').click();
-  await page.getByRole('radio', { name: 'My order' }).click();
   await expect.poll(() => shown(page)).toEqual(order);
+  await drag(page, 'Shop', 40, 0);
+  const nested = ['Call', '-Shop', '--Eggs', '--Milk'];
+  await expect.poll(() => shown(page)).toEqual(nested);
+  await drag(page, 'Shop', -40, 0);
+  await expect.poll(() => shown(page)).toEqual(order);
+  await expect(page).toHaveURL(/\/tasks$/);
+
+  // Another sort order is remembered.
+  const sort = page.locator('app-task-list .sort ion-select');
+  await sort.click();
+  await page.getByRole('radio', { name: 'Name' }).click();
+  await expect(page.locator('app-task-tree')).toHaveCount(0);
   await page.reload();
-  await expect.poll(() => shown(page)).toEqual(order);
+  await expect(page.locator('app-task-list h2')).toHaveText(['Call', 'Eggs', 'Milk', 'Shop']);
 
   // The page of a task has all its subtasks.
   await page.goto(`/tasks/${ids['Shop']}`);
@@ -146,6 +171,7 @@ test('finishing a task finishes and hides its subtasks', async ({ page }) => {
   // Opened, they are crossed out.
   await page.getByRole('button', { name: 'Subtasks of “Shop”' }).click();
   await expect.poll(() => shown(page)).toEqual(['Shop', '-Milk', 'Call']);
+  await expect(page.locator('.row.closing')).toHaveCount(0);
   await expect(page.locator('app-task-tree .name', { hasText: 'Milk' })).toHaveCSS(
     'text-decoration-line',
     'line-through',
@@ -173,4 +199,36 @@ test('subtasks are hidden one by one or all at once, and stay so', async ({ page
   await expect.poll(() => shown(page)).toEqual(['Shop', 'Trip']);
   await page.getByRole('button', { name: 'Show subtasks' }).click();
   await expect.poll(() => shown(page)).toEqual(some);
+});
+
+test('on the phone, moving a finger over tasks still scrolls and swipes', async ({ page }) => {
+  test.skip(test.info().project.name !== 'mobile', 'touch only');
+  const names = Array.from({ length: 25 }, (_, index) => `Task ${index}`);
+  await openCategory(page, names);
+  await page.goto('/tasks');
+  const list = page.locator('app-task-list');
+  const name = list.locator('.name', { hasText: /^Task 5$/ });
+  await expect(name).toBeVisible();
+  const client = await page.context().newCDPSession(page);
+  const swipe = async (x: number, y: number) => {
+    const box = (await name.boundingBox())!;
+    const from = { x: 250, y: box.y + box.height / 2 };
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (const part of [0.1, 0.25, 0.5, 0.75, 1]) {
+      const touchPoints = [{ x: from.x + x * part, y: from.y + y * part }];
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints });
+      await page.waitForTimeout(16);
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+
+  const before = (await name.boundingBox())!.y;
+  await swipe(0, -150);
+  await expect.poll(async () => before - (await name.boundingBox())!.y).toBeGreaterThan(80);
+  await swipe(-150, 0);
+  const row = list.locator('.row', { has: page.getByText('Task 5', { exact: true }) });
+  await row.locator('ion-item-option[color="danger"]').click();
+  await page.locator('ion-alert').getByRole('button', { name: 'Delete' }).click();
+  await expect(name).toHaveCount(0);
+  await expect(page).toHaveURL(/\/tasks$/);
 });

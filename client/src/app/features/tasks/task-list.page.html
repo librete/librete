@@ -48,7 +48,14 @@
       </ion-button>
     }
     <!-- What a search leaves out could end up anywhere. -->
-    <app-task-tree #tree [tasks]="tasks()" [movable]="!search()" [showCategory]="true" />
+    <app-task-tree
+      #tree
+      [tasks]="tasks()"
+      [movable]="!search()"
+      [showCategory]="true"
+      [swipe]="true"
+      (delete)="remove($event)"
+    />
   }
 
   @for (row of rows(); track row.key) {

@@ -79,7 +79,7 @@ test('deleting an item opened directly leads to the list', async ({ page }) => {
   await signUp(page);
   await seed(page);
   await page.goto('/tasks');
-  await visiblePage(page).getByRole('heading', { name: 'Plant trees' }).click();
+  await visiblePage(page).locator('.row', { hasText: 'Plant trees' }).click();
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
   await page.reload();
   await expect(visiblePage(page).getByRole('heading', { name: 'Plant trees' })).toBeVisible();

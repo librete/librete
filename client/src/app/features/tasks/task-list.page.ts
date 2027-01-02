@@ -79,7 +79,7 @@ export default class TaskListPage {
   protected readonly markers = inject(SyncMarkers);
 
   protected readonly filter = signal<Filter>('active');
-  protected readonly order = signal<Order>('due');
+  protected readonly order = signal<Order>('manual');
   protected readonly search = signal('');
   protected readonly priorityColor = priorityColor;
   protected readonly dueDate = dueDate;

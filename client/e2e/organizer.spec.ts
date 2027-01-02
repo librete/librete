@@ -126,6 +126,9 @@ test('tasks are grouped by due date and overdue ones stand out', async ({ page }
 
   await page.goto('/tasks'); // a fresh start loads the tasks created above
   const main = page.getByRole('main');
+  await main.locator('ion-select').click();
+  await page.getByRole('radio', { name: 'Due date' }).click();
+  await expect(page.locator('ion-popover')).toHaveCount(0);
   await expect(main.locator('ion-item-divider, app-swipe-item h2')).toHaveText([
     'Overdue',
     'Pay rent',
